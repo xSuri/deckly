@@ -1,0 +1,217 @@
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/sora-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Sora";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/sora-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 800;
+  src: url("../fonts/jetbrains-mono-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+  --logo-bg: #0b0e14;
+  --neon-plate: #0c1017;
+  --bg-img-dim: rgba(8, 9, 13, 0.42);
+
+  --cyan: #22d3ee;
+  --blue: #60a5fa;
+  --violet: #a78bfa;
+  --pink: #f472b6;
+  --rose: #fb7185;
+  --orange: #fb923c;
+  --claude: #e0875f;
+  --gold: #fbbf24;
+  --lime: #a3e635;
+  --green: #34d399;
+  --slate: #94a3b8;
+  --danger: #f43f5e;
+  --success: #34d399;
+  --warning: #fbbf24;
+
+  --brand-1: var(--cyan);
+  --brand-2: var(--violet);
+  --brand: linear-gradient(120deg, var(--brand-1), var(--brand-2));
+  --brand-ink: #061018;
+  --on-color: #061018;
+  --tip-bg: #0c1222;
+  --tip-ink: #f4f7ff;
+  --player-bg: #070b16;
+  --player-ink: #f5f7ff;
+  --player-c: #5b6cff;
+  --player-deep: #120a2a;
+  --player-play-ink: #0a0d18;
+  --focus: color-mix(in oklab, var(--brand-1) 70%, white);
+
+  --bg: #08090d;
+  --bg-2: #0d0f14;
+  --panel: rgba(17, 19, 25, 0.9);
+  --panel-solid: #121419;
+  --surface: rgba(255, 255, 255, 0.04);
+  --surface-2: rgba(255, 255, 255, 0.065);
+  --surface-3: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.075);
+  --line-2: rgba(255, 255, 255, 0.13);
+  --line-3: rgba(255, 255, 255, 0.22);
+  --input-bg: rgba(0, 0, 0, 0.3);
+  --text: #edf0f6;
+  --text-2: rgba(232, 236, 245, 0.76);
+  --text-3: rgba(222, 228, 240, 0.6);
+  --scrim: rgba(3, 4, 8, 0.64);
+  --tour-scrim: rgba(3, 4, 8, 0.72);
+  --tile-bg: #111318;
+  --tile-top: rgba(255, 255, 255, 0.055);
+  --tile-bottom: rgba(255, 255, 255, 0.012);
+  --tile-depth: rgba(0, 0, 0, 0.5);
+  --tile-hi: rgba(255, 255, 255, 0.06);
+  --shadow-lg: 0 24px 60px -12px rgba(0, 0, 0, 0.7), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+  --aurora-1: rgba(34, 211, 238, 0.075);
+  --aurora-2: rgba(167, 139, 250, 0.085);
+  --aurora-3: rgba(251, 191, 36, 0.035);
+  --grid-dot: rgba(255, 255, 255, 0.055);
+
+  --font-head: "Sora", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-press: 140ms;
+  --dur-fast: 160ms;
+  --dur-med: 240ms;
+
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --ctl-sm: 32px;
+  --ctl: 40px;
+  --ctl-lg: 48px;
+  --ctl-r: 12px;
+  --gap: 12px;
+  --tile-min: 100px;
+  --tile-max: 190px;
+  --pad: max(14px, env(safe-area-inset-left, 0px));
+  --topbar-h: 64px;
+  --dock-h: 0px;
+  --side-w: 256px;
+  --font-ui: var(--font-body);
+}
+
+@property --fx-fill { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fx-glow { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --tab-c1 { syntax: "<color>"; inherits: false; initial-value: #22d3ee; }
+@property --tab-c2 { syntax: "<color>"; inherits: false; initial-value: #a78bfa; }
+@property --lamp-c { syntax: "<color>"; inherits: false; initial-value: #ffd29a; }
+
+:root {
+  --fx-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --fx-ease-fill: cubic-bezier(0.32, 0.72, 0, 1);
+  --fx-dur-fill: 650ms;
+  --fx-dur-glow: 520ms;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.4%, 1);
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --neon-plate: #ffffff;
+  --bg: #eef2fb;
+  --bg-2: #e4e9f6;
+  --panel: rgba(255, 255, 255, 0.9);
+  --panel-solid: #ffffff;
+  --surface: rgba(10, 18, 48, 0.04);
+  --surface-2: rgba(10, 18, 48, 0.065);
+  --surface-3: rgba(10, 18, 48, 0.1);
+  --line: rgba(10, 18, 48, 0.09);
+  --line-2: rgba(10, 18, 48, 0.14);
+  --line-3: rgba(10, 18, 48, 0.24);
+  --input-bg: rgba(255, 255, 255, 0.85);
+  --text: #0b1226;
+  --text-2: rgba(11, 18, 38, 0.78);
+  --text-3: rgba(11, 18, 38, 0.6);
+  --scrim: rgba(20, 28, 56, 0.32);
+  --tour-scrim: rgba(14, 20, 42, 0.5);
+  --tile-bg: #ffffff;
+  --tile-top: rgba(255, 255, 255, 0.9);
+  --tile-bottom: rgba(240, 243, 250, 0.6);
+  --tile-depth: rgba(20, 30, 70, 0.1);
+  --tile-hi: rgba(255, 255, 255, 0.9);
+  --grid-dot: rgba(10, 18, 48, 0.07);
+  --shadow-lg: 0 24px 60px -16px rgba(20, 30, 70, 0.28), 0 2px 8px rgba(20, 30, 70, 0.08);
+  --shadow-md: 0 12px 30px -10px rgba(20, 30, 70, 0.22);
+  --aurora-1: rgba(34, 211, 238, 0.14);
+  --aurora-2: rgba(167, 139, 250, 0.14);
+  --aurora-3: rgba(251, 191, 36, 0.1);
+  --focus: color-mix(in oklab, var(--brand-1) 80%, black);
+}
+
+:root[data-accent="sunset"] { --brand-1: var(--gold); --brand-2: var(--rose); --aurora-1: rgba(251, 191, 36, 0.07); --aurora-2: rgba(251, 113, 133, 0.085); }
+:root[data-accent="mint"] { --brand-1: var(--green); --brand-2: var(--cyan); --aurora-1: rgba(52, 211, 153, 0.075); --aurora-2: rgba(34, 211, 238, 0.07); }
+:root[data-accent="orchid"] { --brand-1: var(--pink); --brand-2: var(--violet); --aurora-1: rgba(244, 114, 182, 0.075); --aurora-2: rgba(167, 139, 250, 0.09); }
+:root[data-accent="ocean"] { --brand-1: var(--blue); --brand-2: var(--cyan); --aurora-1: rgba(96, 165, 250, 0.085); --aurora-2: rgba(34, 211, 238, 0.065); }
+:root[data-accent="mono"] { --brand-1: #e2e8f0; --brand-2: #94a3b8; --aurora-1: rgba(148, 163, 184, 0.06); --aurora-2: rgba(226, 232, 240, 0.04); }
+:root[data-theme="light"][data-accent="mono"] { --brand-1: #334155; --brand-2: #0f172a; --brand-ink: #fff; }
+
+@property --tile-min { syntax: "<length>"; inherits: true; initial-value: 100px; }
+@property --tile-max { syntax: "<length>"; inherits: true; initial-value: 190px; }
+@property --gap { syntax: "<length>"; inherits: true; initial-value: 12px; }
+
+:root[data-density="compact"] { --tile-min: 84px; --tile-max: 150px; --gap: 10px; }
+:root[data-density="large"] { --tile-min: 128px; --tile-max: 240px; --gap: 14px; }
+@media (min-width: 720px) {
+  :root { --tile-min: 128px; --gap: 14px; }
+  :root[data-density="compact"] { --tile-min: 104px; }
+  :root[data-density="large"] { --tile-min: 160px; --gap: 16px; }
+}
+@media (min-width: 1200px) {
+  :root { --tile-min: clamp(140px, 8.6vw, 210px); --tile-max: 260px; --gap: 16px; }
+  :root[data-density="compact"] { --tile-min: clamp(108px, 6.6vw, 168px); --tile-max: 210px; }
+  :root[data-density="large"] { --tile-min: clamp(170px, 11vw, 270px); --tile-max: 320px; --gap: 18px; }
+}

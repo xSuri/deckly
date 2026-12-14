@@ -1,0 +1,75 @@
+{
+  "id": "Deckly",
+  "formerIds": ["StreamDeck"],
+  "name": "Deckly",
+  "closeLabel": "Zamknij Deckly",
+  "exe": "Deckly",
+  "description": "Deckly, panel sterowania komputerem z telefonu",
+  "icon": "public/icons/app.ico",
+  "flyArt": "public/img/fly",
+  "run": {
+    "command": [
+      "runtime\\node.exe",
+      "node.exe"
+    ],
+    "args": [
+      "server.js"
+    ],
+    "uninstall": [
+      "lib/uninstall.js"
+    ]
+  },
+  "window": {
+    "profile": "okno",
+    "width": 1280,
+    "height": 860
+  },
+  "startTimeout": 40,
+  "watchIgnore": [
+    "node_modules",
+    ".git",
+    ".cache",
+    ".claude",
+    "dist",
+    "docs",
+    "test",
+    "launcher",
+    "installer",
+    "scripts",
+    "admin",
+    "audio",
+    "design"
+  ],
+  "package": [
+    "server.js",
+    "actions.js",
+    "package.json",
+    "package-lock.json",
+    "config.default.json",
+    "lib",
+    "public",
+    "node_modules",
+    "admin/deck-admin.exe",
+    "admin/deck-admin.exe.config",
+    "admin/lib",
+    "admin/THIRD-PARTY.md",
+    "audio/deck-audio.exe",
+    "launcher/webview2",
+    "launcher/THIRD-PARTY.md",
+    "LICENSE",
+    "THIRD-PARTY.md"
+  ],
+  "update": {
+    "channel": "https://github.com/xSuri/deckly/releases/latest/download",
+    "publicKey": {
+      "kty": "RSA",
+      "n": "4utwv0rMb6ae5vPkb0k0OvXPwJXuqpr7y6lXfKaBfXtMfKl01hlH7OR7H-4TYOrScLkkBmxYeoWe3vQhQSGriGcZg0HM9xikC4bCjse3_guIc53u_8hvMYSpy-6z-AYLxuExWSXZOY-z4aoWqdK2dKBbWrrlZBRprtl-Di72FFaRsqbK8_hfNYO29rLAkwl_X_BPhXt-cFjc_nVCyxLySqpx4ECnhQ83ZamQoFMyOAdy9W4teozO3Issu-AvGf3r58M06WDLB4cHSyH8w9SarUc-96v7TDtzKJJIJ6kTQLMsGVp0lOJISuOrsmFOKmyGZI0454zuM9VVuywFpmKkzk9D_47pILjLdvqG4kgBlBO1b8aHTCwoPaMbdQ8nAaMUDFt6jXDLCh1C8C-8OkBdqK7K92nD1NqXhuorWmL3uI2nZrUW-WkH5fiKedTyOww_SUr11EF_dfJUeQkLZtznmxWIICSB-lrxnQmB5LFqxIYRRPfrp4bwZH8X3Dcr2xol",
+      "e": "AQAB"
+    },
+    "intervalHours": 6,
+    "backup": [
+      "config.json",
+      "config.smarthome.json"
+    ]
+  }
+}

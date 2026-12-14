@@ -1,0 +1,43 @@
+node_modules/
+config.json
+config.bak.json
+config.json.tmp
+*.uszkodzony-*.json
+*.log
+
+# klucze smarthome (Tuya Access ID / Secret)
+*.smarthome.json
+*.smarthome.json.tmp
+
+# cache ikon aplikacji i log serwera uruchomionego w tle
+.cache/
+deck.log
+
+# program startowy (budowany: npm run build:app) i wydania
+/*.exe
+launcher/obj/
+# biblioteki WebView2 z NuGet (pobiera launcher/fetch-webview2.js, licencja w launcher/THIRD-PARTY.md)
+launcher/webview2/
+dist/
+
+# kopia configu sprzed porządków w stronach (PIN, realne przyciski)
+config.przed-*.json
+
+# pomocnicy budowani z kodu (npm install, npm run build:admin / build:audio)
+admin/*.exe
+audio/*.exe
+# klucze i zmienne środowiska
+*.pem
+.env*
+
+# film przeglądowy (duży plik: wrzuca się go do wydania albo do README na GitHubie, nie do historii)
+docs/media/*.mp4
+
+# pamięć modułów PowerShella (powstaje, gdy test uruchamia PowerShell z folderem danych w projekcie)
+/Microsoft/
+
+# notatki robocze i instrukcje dla Claude Code: zostają na komputerze autora, nie w publicznym repozytorium
+/CLAUDE.md
+/.claude/
+/docs/*.md
+/docs/kod/

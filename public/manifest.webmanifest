@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "Deckly",
+  "short_name": "Deckly",
+  "description": "Lokalny panel sterowania komputerem z telefonu lub tabletu",
+  "lang": "pl",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#08090d",
+  "theme_color": "#08090d",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Odtwarzacz", "short_name": "Odtwarzacz", "url": "/?open=player", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Monitor komputera", "short_name": "Monitor", "url": "/?open=monitor", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Dodaj aplikacje", "short_name": "Aplikacje", "url": "/?open=apps", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

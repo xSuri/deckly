@@ -1,0 +1,199 @@
+import { h, icon, animate, EASE, reduceMotion, finePointer } from "./utils.js";
+import { state, on, currentPage, findButton, CLIENT_ID } from "./state.js";
+import { flashTile } from "./run.js";
+import { loadSmartDevices } from "./smarthome.js";
+import { mediaView } from "./media.js";
+import { presetActive } from "./presets.js";
+
+let grid = null;
+const smart = new Map();
+let smartT = 0;
+let smartRefreshT = 0;
+
+const DEVICE_ICON = { phone: "smartphone", tablet: "tablet", desktop: "laptop" };
+const DEVICE_NAME = { phone: "telefonie", tablet: "tablecie", desktop: "komputerze" };
+const WARM = "#ffd29a";
+
+const tileOf = (id) => (id && grid ? grid.querySelector(`.tile[data-id="${CSS.escape(id)}"]`) : null);
+
+export function decorateTile(tile, b) {
+  const a = b.action || {};
+  if (a.type === "open") {
+    tile.dataset.live = "app";
+    tile.append(h("span", { class: "tile-dot", "aria-hidden": "true" }));
+  } else if (a.type === "audio" && a.op === "mic") {
+    tile.dataset.live = "mic";
+    tile.append(h("span", { class: "tile-mic", "aria-hidden": "true" }, icon("mic-off")));
+  } else if (a.type === "smart" && a.device) {
+    tile.dataset.live = "lamp";
+    tile.dataset.device = a.device;
+    tile.prepend(h("span", { class: "tile-glow", "aria-hidden": "true" }));
+  } else if (a.type === "media" && a.key === "playpause") {
+    tile.dataset.live = "media";
+  } else if (a.type === "macro" && a.restore !== false) {
+    tile.dataset.live = "preset";
+  } else if (a.type === "service") {
+    tile.dataset.live = "service";
+    tile.dataset.service = a.name;
+    tile.dataset.op = a.op || "toggle";
+    tile.append(h("span", { class: "tile-dot", "aria-hidden": "true" }));
+  }
+  paintTile(tile);
+}
+
+function setSub(tile, text, tone = "") {
+  const sub = tile.querySelector(".tile-sub");
+  if (!sub) return;
+  if (sub.dataset.live === undefined) sub.dataset.static = sub.textContent;
+  const next = text || sub.dataset.static || "";
+  if (sub.textContent !== next) sub.textContent = next;
+  if ((sub.dataset.live || "") !== tone) sub.dataset.live = tone;
+}
+
+function paintTile(tile) {
+  const kind = tile.dataset.live;
+  if (kind === "app") {
+    tile.classList.toggle("is-live", state.live.liveApps.has(tile.dataset.id));
+  } else if (kind === "mic") {
+    const m = state.live.mic;
+    tile.classList.toggle("is-mic-off", m === 1);
+    tile.classList.toggle("is-on", m === 1);
+    tile.classList.toggle("is-dim", m === -1);
+    setSub(tile, m === 1 ? "Wyciszony" : m === 0 ? "Włączony" : "", m === 1 ? "alert" : m === 0 ? "ok" : "");
+  } else if (kind === "lamp") {
+    const s = smart.get(tile.dataset.device);
+    const lit = Boolean(s?.on);
+    tile.classList.toggle("is-lamp-on", lit);
+    tile.classList.toggle("is-lamp-off", Boolean(s) && !lit);
+    setSub(tile, s ? (lit ? `Włączona · ${Math.round(s.level ?? 100)}%` : "Wyłączona") : "", lit ? "lamp" : "");
+    if (lit) {
+      const color = s.mode === "colour" && s.color ? s.color : WARM;
+      if (tile.style.getPropertyValue("--lamp") !== color) tile.style.setProperty("--lamp", color);
+      tile.style.setProperty("--lamp-a", String(Math.max(0.25, Math.min(1, (s.level ?? 100) / 100))));
+    }
+  } else if (kind === "media") {
+    const v = mediaView();
+    const playing = Boolean(v?.active && v.playing);
+    tile.classList.toggle("is-on", playing);
+    setSub(tile, playing ? v.title || "Gra" : "", playing ? "accent" : "");
+  } else if (kind === "service") {
+    const s = state.live.services?.[tile.dataset.service];
+    const on = s === "running";
+    const verb = finePointer() ? "kliknij" : "dotknij";
+    tile.classList.toggle("is-on", on);
+    tile.classList.toggle("is-live", on);
+    tile.classList.toggle("is-pending", s === "pending");
+    tile.classList.toggle("is-dim", s === "missing");
+    const toggle = tile.dataset.op === "toggle";
+    const text =
+      s === "running" ? (toggle ? `Działa · ${verb}, by zatrzymać` : "Działa")
+      : s === "stopped" ? (toggle ? `Zatrzymany · ${verb}, by włączyć` : "Zatrzymany")
+      : s === "pending" ? "Chwileczkę…"
+      : s === "missing" ? "Nie zainstalowano"
+      : "";
+    setSub(tile, text, on ? "ok" : s === "pending" ? "accent" : "");
+  } else if (kind === "preset") {
+    const active = presetActive(tile.dataset.id);
+    if (tile.classList.contains("is-on") !== active) {
+      tile.classList.toggle("is-on", active);
+      if (active) tile.dataset.tipWas ??= tile.dataset.tip || "";
+      tile.dataset.tip = active ? "Działa. Kliknij, aby wrócić do stanu sprzed presetu" : tile.dataset.tipWas || tile.dataset.tip;
+    }
+    setSub(tile, active ? `Działa · ${finePointer() ? "kliknij" : "dotknij"}, by wrócić` : "", active ? "accent" : "");
+  }
+}
+
+export function paintLiveTiles() {
+  if (!grid) return;
+  for (const t of grid.querySelectorAll(".tile[data-live]")) paintTile(t);
+}
+
+const pageHasLamps = () => (currentPage()?.buttons || []).some((b) => b.action?.type === "smart" && b.action.device);
+
+async function pollSmart({ refresh = false } = {}) {
+  clearTimeout(smartT);
+  if (!pageHasLamps() || document.visibilityState !== "visible") return;
+  try {
+    const list = await loadSmartDevices({ refresh });
+    for (const d of list) if (d.state) smart.set(d.id, { ...d.state, online: d.online });
+    paintLiveTiles();
+  } catch {
+  } finally {
+    smartT = setTimeout(() => pollSmart(), 30000);
+  }
+}
+
+export function smartOptimistic(action) {
+  if (action?.type !== "smart" || !action.device) return;
+  const cur = { ...(smart.get(action.device) || { on: false, level: 100, color: null, mode: "white" }) };
+  if (action.op === "on") cur.on = true;
+  else if (action.op === "off") cur.on = false;
+  else if (action.op === "toggle") cur.on = !cur.on;
+  else if (action.op === "brightness") Object.assign(cur, { on: true, level: action.level });
+  else if (action.op === "brighter") Object.assign(cur, { on: true, level: cur.on ? Math.min(100, (cur.level ?? 50) + (action.step ?? 20)) : cur.level });
+  else if (action.op === "dimmer") cur.level = cur.on ? Math.max(1, (cur.level ?? 50) - (action.step ?? 20)) : cur.level;
+  else if (action.op === "color") Object.assign(cur, { on: true, color: action.color, mode: "colour" }, action.level ? { level: action.level } : {});
+  else if (action.op === "white") Object.assign(cur, { on: true, mode: "white" });
+  else if (action.op === "scene") Object.assign(cur, { on: true, mode: "scene" });
+  smart.set(action.device, cur);
+  paintLiveTiles();
+  clearTimeout(smartRefreshT);
+  smartRefreshT = setTimeout(() => pollSmart({ refresh: true }), 2500);
+}
+
+export const lampLevel = (device) => smart.get(device)?.level ?? null;
+
+function echo(tile, entry) {
+  tile.querySelector(".tile-echo")?.remove();
+  const badge = h(
+    "span",
+    { class: `tile-echo${entry.ok === false ? " is-err" : ""}`, "aria-hidden": "true" },
+    h("i", { class: "tile-echo-ring" }),
+    h("b", {}, icon(DEVICE_ICON[entry.device] || "smartphone"))
+  );
+  tile.append(badge);
+  tile.setAttribute("data-echo", `Kliknięto na ${DEVICE_NAME[entry.device] || "innym urządzeniu"}`);
+  const ring = badge.firstChild;
+  const chip = badge.lastChild;
+  if (!reduceMotion()) {
+    animate(ring, [{ opacity: 1, transform: "scale(0.86)" }, { opacity: 0.9, transform: "scale(1)", offset: 0.55 }, { opacity: 0, transform: "scale(1)" }], { duration: 1000, easing: EASE.out, fill: "forwards" });
+    animate(chip, [{ opacity: 0, transform: "scale(0.4)" }, { opacity: 1, transform: "scale(1)" }], { duration: 380, easing: EASE.spring });
+    animate(tile, [{ transform: "scale(1)" }, { transform: "scale(0.97)" }, { transform: "scale(1)" }], { duration: 360, easing: EASE.out });
+  }
+  clearTimeout(tile._echoT);
+  tile._echoT = setTimeout(() => {
+    tile.removeAttribute("data-echo");
+    const a = animate(chip, [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.6)" }], { duration: 220, easing: "ease-in" });
+    Promise.resolve(a.finished).catch(() => {}).then(() => badge.remove());
+  }, 1800);
+}
+
+export function mountLiveTiles(gridEl) {
+  grid = gridEl;
+  on("live:running", paintLiveTiles);
+  on("live:services", () => grid?.querySelectorAll('.tile[data-live="service"]').forEach(paintTile));
+  on("live:mic", paintLiveTiles);
+  on("live:presets", () => grid?.querySelectorAll('.tile[data-live="preset"]').forEach(paintTile));
+  on("live:media", () => grid?.querySelectorAll('.tile[data-live="media"]').forEach(paintTile));
+  on("grid-rendered", () => {
+    paintLiveTiles();
+    if (pageHasLamps()) pollSmart();
+    else clearTimeout(smartT);
+  });
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && pageHasLamps() && pollSmart());
+
+  on("action-done", ({ button }) => smartOptimistic(button?.action));
+  on("ws:executed", ({ entry }) => {
+    if (!entry?.buttonId) return;
+    const tile = tileOf(entry.buttonId);
+    if (!tile) return;
+    if (entry.source === "harmonogram" || entry.source === "minutnik") {
+      flashTile(tile, entry.ok);
+      return;
+    }
+    if (entry.client && entry.client !== CLIENT_ID) {
+      echo(tile, entry);
+      if (entry.ok) smartOptimistic(findButton(entry.buttonId)?.button?.action);
+    }
+  });
+}

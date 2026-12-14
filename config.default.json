@@ -1,0 +1,72 @@
+{
+  "version": 2,
+  "settings": {
+    "name": "Deckly",
+    "port": 7788,
+    "onboarded": false
+  },
+  "pages": [
+    {
+      "id": "p-media",
+      "name": "Media",
+      "emoji": "🎧",
+      "buttons": [
+        { "id": "w-np", "label": "Teraz odtwarzane", "emoji": "🎵", "color": "violet", "size": "2x2", "action": { "type": "widget", "widget": "nowplaying" } },
+        { "id": "b1", "label": "Play / Pauza", "emoji": "⏯️", "icon": "circle-play", "color": "cyan", "action": { "type": "media", "key": "playpause" } },
+        { "id": "b2", "label": "Następny", "emoji": "⏭️", "icon": "skip-forward", "color": "cyan", "action": { "type": "media", "key": "next" } },
+        { "id": "b3", "label": "Poprzedni", "emoji": "⏮️", "icon": "skip-back", "color": "cyan", "action": { "type": "media", "key": "prev" } },
+        { "id": "b7", "label": "Wycisz", "emoji": "🔇", "icon": "volume-x", "color": "rose", "action": { "type": "volume", "key": "mute" } },
+        { "id": "w-vol", "label": "Głośność", "emoji": "🔊", "color": "blue", "size": "2x1", "action": { "type": "widget", "widget": "volume" } },
+        { "id": "b8", "label": "Spotify", "emoji": "🎵", "icon": "music", "color": "green", "action": { "type": "open", "target": "spotify:" } },
+        { "id": "b4", "label": "Stop", "emoji": "⏹️", "icon": "circle-stop", "color": "slate", "action": { "type": "media", "key": "stop" } }
+      ]
+    },
+    {
+      "id": "p-apps",
+      "name": "Aplikacje",
+      "emoji": "🚀",
+      "buttons": [
+        { "id": "b10", "label": "Przeglądarka", "emoji": "🌐", "icon": "globe", "color": "cyan", "action": { "type": "open", "target": "https://www.google.com" } },
+        { "id": "b11", "label": "YouTube", "emoji": "▶️", "icon": "tv-minimal-play", "color": "rose", "action": { "type": "open", "target": "https://www.youtube.com" } },
+        { "id": "b12", "label": "Eksplorator", "emoji": "📁", "icon": "folder-open", "color": "gold", "action": { "type": "open", "target": "explorer.exe" } },
+        { "id": "b13", "label": "Notatnik", "emoji": "📝", "icon": "notebook-pen", "color": "slate", "action": { "type": "open", "target": "notepad.exe" } },
+        { "id": "b14", "label": "Kalkulator", "emoji": "🧮", "icon": "calculator", "color": "violet", "action": { "type": "open", "target": "calc.exe" } },
+        { "id": "b15", "label": "Terminal", "emoji": "⌨️", "icon": "square-terminal", "color": "green", "action": { "type": "open", "target": "wt.exe" } },
+        { "id": "b16", "label": "Wycinek ekranu", "emoji": "📸", "icon": "scissors", "color": "orange", "action": { "type": "hotkey", "combo": ["SHIFT", "WIN", "S"] } },
+        { "id": "b17", "label": "Menu Start", "emoji": "🖥️", "icon": "layout-grid", "color": "blue", "action": { "type": "hotkey", "combo": ["WIN"] } }
+      ]
+    },
+    {
+      "id": "p-keys",
+      "name": "Skróty",
+      "emoji": "⌨️",
+      "buttons": [
+        { "id": "b30", "label": "Pokaż pulpit", "emoji": "🖼️", "icon": "monitor", "color": "cyan", "action": { "type": "hotkey", "combo": ["WIN", "D"] } },
+        { "id": "b31", "label": "Przełącz okno", "emoji": "🔀", "icon": "app-window", "color": "violet", "action": { "type": "hotkey", "combo": ["ALT", "TAB"] } },
+        { "id": "b32", "label": "Schowek", "emoji": "📋", "icon": "clipboard", "color": "gold", "action": { "type": "hotkey", "combo": ["WIN", "V"] } },
+        { "id": "b33", "label": "Menedżer zadań", "emoji": "📊", "icon": "activity", "color": "green", "action": { "type": "hotkey", "combo": ["CTRL", "SHIFT", "ESC"] } },
+        { "id": "b34", "label": "Kopiuj", "emoji": "📄", "icon": "copy", "color": "slate", "action": { "type": "hotkey", "combo": ["CTRL", "C"] } },
+        { "id": "b35", "label": "Wklej", "emoji": "📌", "icon": "clipboard-paste", "color": "slate", "action": { "type": "hotkey", "combo": ["CTRL", "V"] } },
+        { "id": "b36", "label": "Zamknij okno", "emoji": "❌", "icon": "x", "color": "rose", "confirm": true, "action": { "type": "hotkey", "combo": ["ALT", "F4"] } },
+        { "id": "b37", "label": "Nagraj klip", "emoji": "🎬", "icon": "clapperboard", "color": "pink", "action": { "type": "hotkey", "combo": ["ALT", "WIN", "G"] } }
+      ]
+    },
+    {
+      "id": "p-system",
+      "name": "System",
+      "emoji": "⚙️",
+      "buttons": [
+        { "id": "w-clock", "label": "Zegar", "emoji": "🕒", "color": "cyan", "size": "2x1", "action": { "type": "widget", "widget": "clock" } },
+        { "id": "w-stats", "label": "Komputer", "emoji": "📈", "color": "green", "size": "2x1", "action": { "type": "widget", "widget": "stats" } },
+        { "id": "b20", "label": "Zablokuj", "emoji": "🔒", "icon": "lock", "color": "cyan", "action": { "type": "system", "key": "lock" } },
+        { "id": "b21", "label": "Wygaś ekran", "emoji": "🌙", "icon": "moon-star", "color": "violet", "action": { "type": "system", "key": "displayoff" } },
+        { "id": "b22", "label": "Uśpij", "emoji": "😴", "icon": "bed", "color": "slate", "confirm": true, "action": { "type": "system", "key": "sleep" } },
+        { "id": "b23", "label": "Opróżnij kosz", "emoji": "🗑️", "icon": "trash-2", "color": "gold", "confirm": true, "action": { "type": "system", "key": "emptybin" } },
+        { "id": "b24", "label": "Restart", "emoji": "🔄", "icon": "rotate-cw", "color": "orange", "confirm": true, "action": { "type": "system", "key": "restart" } },
+        { "id": "b25", "label": "Wyłącz PC", "emoji": "⏻", "icon": "power", "color": "rose", "confirm": true, "action": { "type": "system", "key": "shutdown" } },
+        { "id": "b26", "label": "Anuluj wyłączenie", "emoji": "🛟", "icon": "undo-2", "color": "green", "action": { "type": "system", "key": "abort" } }
+      ]
+    }
+  ],
+  "schedules": []
+}

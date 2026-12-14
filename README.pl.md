@@ -1,0 +1,296 @@
+<div align="center">
+
+<img src="public/icons/icon.svg" width="96" alt="Logo Deckly">
+
+# Deckly
+
+**Panel sterowania komputerem z Windows, który działa w przeglądarce telefonu albo tabletu w Twojej sieci domowej.**
+Uruchamiasz programy i terminale, sterujesz muzyką i głośnością, widzisz stan komputera i sesje Claude Code.
+Bez chmury, bez konta, bez budowania.
+
+[![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-22d3ee)](LICENSE)
+![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-a78bfa)
+![Node.js 20.11+](https://img.shields.io/badge/Node.js-20.11%2B-34d399)
+[![Wesprzyj @xSuri](https://img.shields.io/badge/Wesprzyj-%40xSuri-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/xSuri)
+
+[English](README.md)
+
+<img src="docs/media/tour-desktop.webp" alt="Deckly na komputerze: kafelki, widżety, zmiana stron i odtwarzacz" width="100%">
+
+</div>
+
+Serwer działa na Twoim komputerze i wykonuje akcje, a panel otwierasz na dowolnym urządzeniu w tym samym Wi-Fi.
+Deckly powstał dla wygody pracy programisty: kafelki z terminalem, serwerami na portach, projektami z VS Code
+i sesjami Claude Code stoją obok muzyki, głośności i skrótów.
+
+<div align="center">
+<img src="docs/media/phones.webp" alt="Deckly na telefonie: strona główna, muzyka, odtwarzacz i okno Claude" width="100%">
+</div>
+
+## Instalacja
+
+1. Pobierz **`Deckly-<wersja>-setup.exe`** z [najnowszego wydania](https://github.com/xSuri/deckly/releases/latest).
+   Instaluje się tylko dla Twojego konta Windows (bez uprawnień administratora) i ma w sobie Node.js.
+2. Windows SmartScreen może napisać, że ochronił komputer, bo instalator nie ma jeszcze podpisu cyfrowego. Wybierz
+   **Więcej informacji**, potem **Uruchom mimo to**. Wszystko w instalatorze jest zbudowane z tego repozytorium.
+3. Deckly startuje jako ikona obok zegara i otwiera panel.
+
+## Z kodu źródłowego
+
+Wymagania: **Windows 10 albo 11** i **Node.js 20.11** lub nowszy.
+
+```bash
+git clone https://github.com/xSuri/deckly.git
+cd deckly
+npm install
+npm start
+```
+
+albo dwuklik na `start-deck.bat`. `npm install` buduje też `Deckly.exe` i małych pomocników kompilatorem C#,
+który jest w każdym Windows (.NET Framework 4.8), oraz pobiera biblioteki WebView2 z NuGet (przypięta wersja
+i skrót SHA-512, sprawdzany podpis Microsoftu).
+
+W konsoli zobaczysz adresy, np.:
+
+```
+Na tym komputerze:  http://localhost:7788
+Z tabletu/telefonu: http://192.168.1.20:7788
+```
+
+Na telefonie (ta sama sieć Wi-Fi) wpisz adres z IP albo zeskanuj kod QR z **Połącz telefon** (menu ikony obok zegara
+albo logo w panelu). Przy pierwszym uruchomieniu prowadzi Cię kreator startowy, a po nim krótki **samouczek**.
+
+**Ważne:** przy pierwszym uruchomieniu Windows zapyta o dostęp w zaporze. Kliknij **Zezwól** dla sieci prywatnych,
+inaczej telefon się nie połączy. Od razu ustaw też **PIN** w Ustawienia > Bezpieczeństwo.
+
+## Jako aplikacja na komputerze
+
+Dwuklik na **`Deckly.exe`** (albo skrót "Deckly" na pulpicie lub w menu Start, włączasz go w Ustawienia > Urządzenia)
+uruchamia Deckly jak zwykłą aplikację:
+
+- ikona w zasobniku obok zegara; kliknięcie otwiera panel we własnym oknie (WebView2, czyli silnik Edge wbudowany
+  w Windows; pasek tytułu w kolorach panelu, krzyżyk tylko chowa okno),
+- menu ikony: Otwórz panel, Połącz telefon, Kopiuj adres, przełączniki paska zadań, Uruchamiaj z Windows,
+  Tryb administratora, Wentylatory, Szybkie akcje, Wesprzyj Deckly, Uruchom ponownie, Zamknij Deckly,
+- na pasku zadań: prawy klik na oknie daje listę skoków (panel, telefon, monitor, szybkie akcje), a podgląd okna ma
+  przyciski Poprzedni, Odtwórz / Pauza i Następny,
+- obok zegara wiersze **CPU** i **GPU**: wykres, obciążenie i temperatura; najechanie myszą otwiera okienko ze
+  szczegółami (kliknięcie kafelka odwraca go na szczegóły, kółko myszy pokazuje ostatnią godzinę). Do 4 parametrów,
+  wykres, animacja i kolory w Ustawienia > Komputer,
+- osobne wskaźniki **Claude** (limit i liczniki sesji) z własnym okienkiem,
+- druga kopia nie startuje, tylko pokazuje okno pierwszej; po awarii Deckly wstaje sam.
+
+<div align="center">
+<img src="docs/media/taskbar-flyouts.webp" alt="Okienka nad paskiem zadań: komputer i limity Claude Code" width="78%">
+<img src="docs/media/tray-menu.png" alt="Menu ikony" width="20%">
+</div>
+
+Temperaturę procesora Windows podaje tylko programom z uprawnieniami administratora, więc Deckly czyta ją z **HWiNFO**
+(wersja darmowa wystarczy): w oknie czujników **Configure Sensors**, karta **HWiNFO Gadget**, zaznacz **Enable
+reporting to Gadget**, potem odczyt **CPU (Tctl/Tdie)** (Intel: **CPU Package**) i **Report value in Gadget**.
+W trybie administratora temperatura działa także bez HWiNFO.
+
+Dziennik: `%LOCALAPPDATA%\Deckly\logs\app.log`. Po zmianach w `launcher/` przebuduj program przez `npm run build:app`
+(działająca kopia sama się podmieni). `Deckly.exe --quit` zamyka aplikację.
+
+**Aktualizacje same się wczytują:** gdy podmienisz pliki, otwarte panele odświeżą się, kiedy nic w nich nie robisz,
+a serwer uruchomi się ponownie, gdy nie trwa żadna akcja ani minutnik. Nowy kod z błędem nie zastąpi działającego.
+Wyłączenie: zmienna `DECK_WATCH=0`.
+
+## Aktualizacje
+
+- **Wersja z instalatora:** Deckly co 6 godzin sprawdza [wydania na GitHubie](https://github.com/xSuri/deckly/releases),
+  a od razu po kliknięciu *Sprawdź aktualizacje* w menu ikony. Instaluje tylko wydania podpisane kluczem projektu,
+  uruchamia nową wersję na próbę i wraca do poprzedniej, jeśli nowa nie wstanie. Ustawienia leżą w
+  `%LOCALAPPDATA%\Deckly` i zostają.
+- **Z kodu źródłowego:** `git pull` i `npm install`. Działający Deckly sam uruchomi serwer ponownie, gdy nie trwa żadna
+  akcja ani minutnik, a otwarte panele odświeżą się, kiedy nic w nich nie robisz. Po zmianach w `launcher/` uruchom
+  `npm run build:app` (przebuduje `Deckly.exe` i przełączy działającą aplikację).
+- Gdy nowa wersja przynosi nowego pomocnika administratora, Windows raz zapyta o zgodę (UAC) przy następnym starcie
+  trybu administratora.
+
+## Odinstalowanie
+
+- **Wersja z instalatora:** Ustawienia Windows > Aplikacje > Deckly. **Z kodu źródłowego:** wyłącz *Uruchamiaj
+  z Windows* w menu ikony, zamknij Deckly i usuń folder.
+- Ustawienia i dziennik zostają w `%LOCALAPPDATA%\Deckly`, dopóki nie usuniesz tego folderu.
+- Tryb administratora (wentylatory, usługi) sprząta po sobie: odinstalowanie usuwa jego zadanie, pomocnika
+  z `%ProgramFiles%\Deckly` i klucz w rejestrze. Przy włączonym potwierdzaniu na komputerze najpierw pojawi się jedno
+  pytanie. W wersji z kodu źródłowego użyj *Ustawienia > Komputer > Usuń z komputera* przed usunięciem folderu. Gdyby
+  coś zostało, usuń to w PowerShellu uruchomionym jako administrator:
+
+  ```powershell
+  schtasks /Delete /TN "Deckly (tryb administratora)" /F
+  Remove-Item "$env:ProgramFiles\Deckly" -Recurse -Force
+  Remove-Item "HKLM:\SOFTWARE\Deckly" -Recurse -ErrorAction SilentlyContinue
+  ```
+
+### Własny instalator
+
+```bash
+npm run release -- keygen   # raz: klucz do podpisywania wydań (poza projektem, zrób jego kopię!)
+npm run release -- --node   # paczka, podpis i instalator (Inno Setup 6) z Node.js w dist/
+```
+
+Instalator wgrywa Deckly do `%LOCALAPPDATA%\Programs\Deckly`, a ustawienia trzyma w `%LOCALAPPDATA%\Deckly`.
+Kopia z własnym kluczem potrzebuje własnego kanału: `update.channel` w `app.json` wskazuje miejsce (adres https albo
+folder) z plikami `release.json`, `release.json.sig` i paczką zip.
+
+## Funkcje
+
+### Przyciski i strony
+- **Kreator przycisku krok po kroku:** typ akcji, szczegóły, wygląd (ikona, kolor, rozmiar od 1x1 do 6x6).
+  Przycisk przetestujesz przed zapisem.
+- **Tryb edycji (E):** przeciąganie kafelków na dowolne pole (mysz i dotyk), zamiana miejscami, zmiana rozmiaru
+  za róg albo Shift + strzałki, usuwanie z cofnięciem.
+- **Aplikacje z komputera:** lista zainstalowanych programów z ich prawdziwymi ikonami, dodawane jednym kliknięciem.
+- **Strony:** dowolna liczba, z ikonami; na telefonie dok i przesuwanie palcem, od 1000 px panel boczny.
+  Strona może podążać za programem na wierzchu komputera.
+
+### Typy akcji
+- **Uruchom:** program, plik, folder albo stronę (`notepad.exe`, `https://youtube.com`, `spotify:`); także zamykanie programu.
+- **Terminal:** PowerShell, pwsh albo cmd w wybranym folderze, z poleceniem wpisanym albo uruchomionym, także jako administrator.
+- **Multimedia, Głośność, Dźwięk:** odtwarzanie, głośność systemu i aplikacji, wyjście, mikrofon.
+- **Skrót klawiszowy** i **Wpisz tekst** (trafiają do aktywnego okna).
+- **System:** blokada, wygaszenie ekranu, uśpienie, restart, wyłączenie, kosz, pamięć DNS, plany zasilania.
+- **Preset:** kilka kroków jednym dotknięciem (np. "Skupienie" wycisza Discord i Slack i pauzuje muzykę);
+  drugie dotknięcie wraca do stanu sprzed presetu.
+- **Minutnik** (także "Pytaj o czas"), **Smarthome** (Smart Life / Tuya), **Usługa** (np. PostgreSQL),
+  **Wentylatory**, **Przejdź do strony**.
+- **Potwierdzenie** przed wykonaniem akcji niebezpiecznych.
+
+### Widżety
+Każdy widżet sam dobiera układ do rozmiaru kafelka.
+- **Teraz odtwarzane:** okładka, kolory z okładki, przewijanie, wybór źródła; okładka otwiera **odtwarzacz na pełnym
+  ekranie** z paskami dźwięku.
+- **Głośność**, **Mikser**, **Zegar**, **Komputer**, **Minutnik**.
+- **Serwery:** programy deweloperskie nasłuchujące na portach, nazwane po projekcie; otwórz w przeglądarce albo zatrzymaj.
+- **Projekty:** ostatnie foldery z VS Code z gałęzią i liczbą zmian; otwórz w VS Code, terminalu, Claude Code albo Eksploratorze.
+- **Claude:** sesje Claude Code na komputerze (czeka na Ciebie, pracuje, zadania w tle, gotowe), limity 5 godzin
+  i tygodnia, tokeny z podziałem na modele i miejsca.
+
+### Monitor komputera
+Na żywo (wątki procesora, pamięć, karta graficzna, dyski, sieć, ostatnia godzina), procesy, podzespoły (bez numerów
+seryjnych) i wentylatory.
+
+<div align="center">
+<img src="docs/media/monitor-live.webp" alt="Monitor komputera" width="100%">
+</div>
+
+### Wentylatory (tryb administratora)
+Profile BIOS, Cichy, Zrównoważony, Pełne obroty, Własna krzywa albo obroty ręcznie dla każdego złącza.
+- Pierwsze włączenie pokazuje okno Windows (UAC). Pomocnik zapisuje się w `Program Files` i w Harmonogramie zadań,
+  więc potem tryb włącza się sam, bez pytania. Uprawnienia ma tylko mały pomocnik (`admin/deck-admin.exe`),
+  nigdy panel ani telefon.
+- Bezpieczeństwo: minimum obrotów, złącze pompy zostaje przy BIOS, przy 85°C procesora albo 87°C karty pełne obroty,
+  a po wyłączeniu trybu, zamknięciu Deckly albo braku temperatury wentylatory wracają do BIOS.
+- Potrzebny jest sterownik **PawnIO** (https://pawnio.eu, `PawnIO_setup.exe -install -silent`).
+
+### Smarthome (Smart Life / Tuya)
+Lampki, taśmy LED i gniazdka z aplikacji **Smart Life** jako przyciski, bez Home Assistanta. Instrukcja krok po kroku
+jest w Ustawienia > Smarthome: darmowy projekt chmurowy na [platform.tuya.com](https://platform.tuya.com/), połączenie
+konta aplikacji kodem QR, potem **Access ID** i **Access Secret** w panelu. Klucze zostają tylko na komputerze
+(`config.smarthome.json`).
+
+### Telefon
+- Panel dodasz do ekranu początkowego (iPhone, iPad, Android) jak aplikację.
+- **Powiadomienia na telefon** (Ustawienia > Powiadomienia): Deckly ma własny bezpieczny adres w sieci domowej
+  z certyfikatem, któremu ufa tylko Twój telefon; powiadomienia przychodzą przez usługę Apple albo Google,
+  bez otwierania portu do internetu.
+- **Widżet na ekranie blokady iPhone'a** (Scriptable) z limitami Claude.
+- Touchpad i klawiatura, wspólny schowek, pasek pracy (Claude i komputer) nad stroną.
+
+### Wygoda
+- **Paleta poleceń (Ctrl + K albo /)**, "> polecenie" otwiera terminal z wpisanym poleceniem.
+- **Automatyzacje:** o godzinie, po starcie komputera, gdy na wierzchu jest wybrany program, po bezczynności
+  albo gdy jest za gorąco. Działają na komputerze, panel nie musi być otwarty.
+- **Historia** akcji, motyw ciemny, jasny albo systemowy, akcenty, ograniczenie animacji, kopia zapasowa configu.
+
+<div align="center">
+<img src="docs/media/arrange.webp" alt="Tryb edycji: przeciąganie kafelka" width="100%">
+</div>
+
+## Bezpieczeństwo
+
+- **Tylko sieć lokalna.** Nie wystawiaj portu 7788 (ani 7789) do internetu.
+- **PIN** zapisany jako skrót z solą, porównanie stałoczasowe, blokada po błędnych próbach. Osobny **PIN gościa**
+  uruchamia tylko przyciski z wybranych stron.
+- Kontrola nagłówków Host i Origin (bez CSRF i DNS rebinding), limity żądań, walidacja każdej akcji i całego configu
+  na serwerze. Panel nie wysyła ścieżek ani nazw procesów: serwer bierze je z własnych list.
+- Serwer nigdy nie działa jako administrator; rzeczy wymagające uprawnień robi mały pomocnik z zamkniętą listą poleceń.
+- **Bez telemetrii.** Wychodzą tylko połączenia, które sam włączysz: smarthome, powiadomienia, limity z konta Claude
+  i sprawdzanie aktualizacji w wersji z instalatora.
+
+Znalazłeś lukę w bezpieczeństwie? Zgłoś ją prywatnie, zobacz [SECURITY.md](SECURITY.md).
+
+## Claude Code
+
+Deckly czyta to, co Claude Code i tak trzyma na komputerze:
+
+- **Sesje** z `claude agents --json`, tylko gdy zmienią się pliki sesji.
+- **Limity** z linii stanu, którą Deckly ustawi jednym kliknięciem na komputerze (z kopią `settings.json`,
+  nigdy w miejsce cudzej linii stanu).
+- **Tokeny** z lokalnych transkryptów: tylko identyfikatory, nazwy modeli, liczby tokenów i czasy.
+  Treści rozmów Deckly nie czyta, nie zapisuje i nigdzie nie wysyła.
+- **Limity z konta (opcjonalnie, domyślnie wyłączone).** Przełącznik w oknie Claude: Deckly użyje logowania
+  Claude Code z tego komputera, żeby odczytać plan i limity z `api.anthropic.com/api/oauth/usage`, najwyżej co 5 minut,
+  tylko do odczytu. To nieopisany publicznie adres i może przestać działać. Token nie wychodzi poza moduł serwera.
+
+Deckly to niezależny projekt, niezwiązany z Anthropic ani z Elgato Stream Deck.
+
+## Skróty klawiszowe
+
+| Klawisz | Działanie |
+| --- | --- |
+| Ctrl + K albo / | Paleta poleceń |
+| E | Tryb edycji |
+| Shift + strzałki | Rozmiar zaznaczonego kafelka (w trybie edycji) |
+| Alt + strzałki | Przesuń kafelek o jedno pole (w trybie edycji) |
+| N | Nowy przycisk |
+| P | Odtwarzacz na pełnym ekranie |
+| F | Pełny ekran |
+| ? | Ustawienia, zakładka Informacje |
+| Esc | Zamknij okno |
+
+W odtwarzaczu: Spacja albo K odtwórz / pauza, strzałki w lewo i w prawo przewijają o 10 s (z Shift: poprzedni
+i następny utwór), strzałki w górę i w dół zmieniają głośność, M wycisza, S losowo, R powtarzanie.
+
+## Konfiguracja
+
+Konfiguracja zapisuje się w `config.json` w folderze projektu (wersja zainstalowana: `%LOCALAPPDATA%\Deckly`),
+poprzednia wersja trafia do `config.bak.json`. Chcesz zacząć od zera: usuń `config.json` i uruchom Deckly ponownie.
+
+- Port: `settings.port` w `config.json` albo zmienna `PORT`.
+- Inny plik konfiguracji: zmienna `DECK_CONFIG` (np. do testów, razem z innym `PORT`).
+- Klucze smarthome: `config.smarthome.json` obok konfiguracji.
+- Panel otwierany przez nazwę hosta zamiast IP: dopisz ją do `settings.allowedHosts`.
+
+## Autostart z Windows
+
+W panelu na tym komputerze (`http://localhost:7788`) w **Ustawienia > Urządzenia** włącz "Uruchamiaj z Windows"
+i "Skrót na pulpicie". Oba to zwykłe skróty do `Deckly.exe`; przy starcie z Windows widać tylko ikonę. Te przełączniki
+działają tylko z tego komputera.
+
+## Testy
+
+```bash
+npm test
+```
+
+Chcesz pomóc? Zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Licencje cudzych składników: [THIRD-PARTY.md](THIRD-PARTY.md).
+
+## Uwagi
+
+- "Uśpij" może hibernować, jeśli hibernacja jest włączona (`powercfg /h off` jako administrator ją wyłącza).
+- "Nie wygaszaj ekranu" działa przez HTTPS albo na localhost (wymóg przeglądarek). Na iPadzie jako stałym panelu
+  ustaw Autoblokadę na "Nigdy".
+- Temperatura, pobór mocy i pamięć karty graficznej: karty NVIDIA (`nvidia-smi`).
+
+## Wsparcie
+
+Deckly jest darmowy i otwarty (licencja [MIT](LICENSE)), a każda funkcja zostaje dla wszystkich. Jeśli oszczędza Ci czas
+albo po prostu umila pracę przy biurku, możesz wesprzeć jego rozwój na GitHubie:
+
+[![Wesprzyj @xSuri](https://img.shields.io/badge/Wesprzyj-%40xSuri-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/xSuri)
+
+Serce znajdziesz też w aplikacji: w górnym pasku panelu, w Ustawienia > Wesprzyj i w menu ikony.

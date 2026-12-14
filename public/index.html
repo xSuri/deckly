@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark" data-accent="aurora" data-density="normal" data-labels="on" data-icons="neon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#08090d" />
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#08090d" />
+  <meta name="description" content="Lokalny panel sterowania komputerem z telefonu lub tabletu" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Deckly" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Deckly</title>
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="preload" href="fonts/sora-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/app.css" />
+  <link rel="stylesheet" href="css/features.css" />
+  <link rel="stylesheet" href="css/fx.css" />
+  <script src="js/boot-theme.js"></script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span><i class="aurora-img"></i><i class="aurora-art"></i><i class="aurora-art"></i></div>
+
+  <div class="loader busy" role="status" aria-live="polite">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="loader-name">STREAM<b class="grad-text">DECK</b></div>
+    <div class="loader-msg"></div>
+  </div>
+
+  <div id="app" class="app"></div>
+
+  <noscript><p style="padding:24px">Panel wymaga włączonego JavaScriptu.</p></noscript>
+</body>
+</html>

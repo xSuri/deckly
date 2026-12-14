@@ -1,0 +1,127 @@
+import { h, icon, haptic, sound, animate, EASE } from "./utils.js";
+import { state, emit, CLIENT_ID, DEVICE, isGuest } from "./state.js";
+import { api } from "./api.js";
+import { toast } from "./ui/toast.js";
+import { confirmDialog } from "./ui/dialog.js";
+import { sparks } from "./ui/effects.js";
+import { playIcon } from "./ui/icon-fx.js";
+import { describeAction, isDangerous } from "./action-types.js";
+import { buttonIconName } from "./glyphs.js";
+import { presetActive, presetRestoreDialog } from "./presets.js";
+
+export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service"];
+const inFlight = new Set();
+
+export function flashTile(tile, ok) {
+  if (!tile) return;
+  tile.classList.remove("is-running", "has-progress", "is-ok", "is-err");
+  void tile.offsetWidth;
+  tile.classList.add(ok ? "is-ok" : "is-err");
+  tile.querySelector(".tile-status")?.remove();
+  const badge = h("span", { class: `tile-status ${ok ? "ok" : "err"}`, "aria-hidden": "true" }, icon(ok ? "check" : "x"));
+  tile.append(badge);
+  animate(badge, [{ opacity: 0, transform: "scale(0.5)" }, { opacity: 1, transform: "scale(1)" }], { duration: 300, easing: EASE.spring });
+  if (ok) {
+    sparks(tile, { count: 9 });
+    playIcon(tile);
+  }
+  clearTimeout(tile._flashT);
+  tile._flashT = setTimeout(() => {
+    tile.classList.remove("is-ok", "is-err");
+    const a = animate(badge, [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.7)" }], { duration: 200, easing: "ease-in" });
+    Promise.resolve(a.finished).catch(() => {}).then(() => badge.remove());
+  }, ok ? 1000 : 1700);
+}
+
+function shortResult(result) {
+  const s = String(result ?? "").trim();
+  if (!s) return "";
+  const lines = s.split(/\r?\n/).filter(Boolean);
+  const head = lines.slice(0, 3).join("\n");
+  return head.length > 220 ? `${head.slice(0, 220)}…` : head + (lines.length > 3 ? "\n…" : "");
+}
+
+export async function runButton(button, opts = {}) {
+  const { tile = null, source = "tile", skipConfirm = false } = opts;
+  const a = button.action;
+  if (!a) return false;
+
+  if (a.type === "page") {
+    emit("goto-page", { id: a.page, from: tile });
+    haptic(8);
+    return true;
+  }
+  if (a.type === "tool") {
+    haptic(10);
+    emit("open-tool", { tool: a.tool, from: tile });
+    return true;
+  }
+  if (a.type === "widget") return false;
+  if (!SERVER_TYPES.includes(a.type)) return false;
+  if (a.type === "macro" && !opts.test && presetActive(button.id)) return presetRestoreDialog(button, { tile });
+
+  if (button.confirm && !skipConfirm) {
+    const ok = await confirmDialog({
+      title: button.label ? `${button.label}?` : "Na pewno?",
+      message: describeAction(a),
+      confirmText: "Wykonaj",
+      danger: a.type === "system" || button.confirm,
+      iconName: (button.icon || button.emoji) ? buttonIconName(button) : a.type === "system" ? "power" : undefined,
+    });
+    if (!ok) return false;
+  }
+
+  let action = a;
+  if (a.type === "timer" && a.ask && !isGuest()) {
+    const { askTimerMinutes } = await import("./timers.js");
+    const m = await askTimerMinutes({ minutes: a.minutes, label: button.label || a.label, then: a.then });
+    if (!m) return false;
+    action = { ...a, minutes: m };
+  }
+
+  const key = button.id || button.label;
+  if (inFlight.has(key) && a.type !== "media" && a.type !== "volume") return false;
+  inFlight.add(key);
+  haptic(14);
+  sound.tap();
+
+  const runT = tile ? setTimeout(() => tile.classList.add("is-running"), 140) : 0;
+
+  try {
+    const body = {
+      action,
+      label: button.label || describeAction(action),
+      icon: buttonIconName(button),
+      color: button.color || "",
+      buttonId: button.id || "",
+      test: Boolean(opts.test),
+      client: CLIENT_ID,
+      device: DEVICE,
+    };
+    const res = await api("/action", { method: "POST", body });
+    clearTimeout(runT);
+    flashTile(tile, true);
+    sound.ok();
+    emit("action-done", { button, result: res.result });
+    const out = shortResult(res.result);
+    if (a.type === "ps" && out && !isGuest()) toast(button.label || "PowerShell", { type: "info", icon: "square-terminal", detail: out, duration: 6000 });
+    else if ((a.type === "terminal" || a.type === "open") && a.admin) toast(button.label || "Terminal", { type: "info", icon: "shield", detail: "Kliknij Tak w oknie zgody na komputerze." });
+    else if (!tile || source !== "tile") toast(button.label || describeAction(action), { type: "ok", icon: buttonIconName(button), detail: out || undefined });
+    return true;
+  } catch (err) {
+    clearTimeout(runT);
+    flashTile(tile, false);
+    sound.err();
+    haptic([30, 50, 30]);
+    if (err.status === 429 && !err.pin) toast("Za dużo kliknięć naraz", { type: "err", detail: "Odczekaj chwilę i spróbuj ponownie." });
+    else if (!err.pin) toast(button.label ? `${button.label}: nie udało się` : "Nie udało się", { type: "err", detail: err.message });
+    return false;
+  } finally {
+    inFlight.delete(key);
+    state.running.delete(button.id);
+  }
+}
+
+export function testAction(action, label = "Test") {
+  return runButton({ id: "", label, action, confirm: isDangerous(action) }, { source: "test", test: true });
+}

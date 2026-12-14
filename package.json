@@ -1,0 +1,32 @@
+{
+  "name": "deckly",
+  "version": "2.0.0",
+  "description": "Deckly, sterowanie komputerem z tabletu lub telefonu przez przeglądarkę",
+  "license": "MIT",
+  "author": "xSuri (https://github.com/xSuri)",
+  "homepage": "https://github.com/xSuri/deckly",
+  "repository": { "type": "git", "url": "https://github.com/xSuri/deckly.git" },
+  "funding": { "type": "github", "url": "https://github.com/sponsors/xSuri" },
+  "main": "server.js",
+  "private": true,
+  "engines": {
+    "node": ">=20.11"
+  },
+  "os": [
+    "win32"
+  ],
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "build:app": "node launcher/fetch-webview2.js --if-missing && node launcher/build.js --relaunch",
+    "build:admin": "node admin/build.js",
+    "build:audio": "node audio/build.js",
+    "release": "node scripts/release.js",
+    "postinstall": "node launcher/fetch-webview2.js --if-missing --quiet && node launcher/build.js --if-missing --quiet && node admin/build.js --if-missing --quiet && node audio/build.js --if-missing --quiet"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.1"
+  }
+}

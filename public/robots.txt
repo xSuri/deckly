@@ -1,0 +1,3 @@
+# Panel lokalny (LAN) - nie powinien byc indeksowany.
+User-agent: *
+Disallow: /
