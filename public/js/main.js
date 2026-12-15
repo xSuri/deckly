@@ -924,8 +924,7 @@ async function boot() {
 }
 
 function shortcutRun(what) {
-  if (isGuest()) return { player: () => openPlayer() }[what];
-  return {
+  const shortcuts = isGuest() ? { player: () => openPlayer() } : {
     player: () => openPlayer(),
     monitor: () => openSysMonitor(),
     fans: () => openSysMonitor("fans"),
@@ -936,7 +935,8 @@ function shortcutRun(what) {
     claude: () => document.querySelector("dialog[open] .cl-host") || openClaude(),
     push: () => openSettings("push"),
     widget: () => openSettings("widget"),
-  }[what];
+  };
+  return Object.hasOwn(shortcuts, what) ? shortcuts[what] : null;
 }
 
 function openShortcut(what) {
