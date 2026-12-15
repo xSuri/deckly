@@ -215,4 +215,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { signRelease, verifyRelease, compareVersions, releaseJson, defaultKey, blocked };
+module.exports = { signRelease, verifyRelease, compareVersions, releaseJson, defaultKey, blocked, release, sha256File };

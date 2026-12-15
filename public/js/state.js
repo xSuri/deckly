@@ -36,7 +36,7 @@ function deviceId() {
     let id = localStorage.getItem("deckly-device");
     if (!DEVICE_RE.test(id || "")) {
       const bytes = crypto.getRandomValues(new Uint8Array(16));
-      id = `d${[...bytes].map((b) => (b % 36).toString(36)).join("")}`;
+      id = `d${[...bytes].map((b) => (b & 31).toString(32)).join("")}`;
       localStorage.setItem("deckly-device", id);
     }
     return id;
@@ -133,7 +133,7 @@ export function emit(evt, data) {
     try {
       fn(data);
     } catch (err) {
-      console.error(`[deck] ${evt}:`, err);
+      console.error("[deck]", evt, err);
     }
   }
 }

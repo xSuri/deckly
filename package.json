@@ -22,6 +22,7 @@
     "build:admin": "node admin/build.js",
     "build:audio": "node audio/build.js",
     "release": "node scripts/release.js",
+    "publish:release": "node scripts/publish.js",
     "postinstall": "node launcher/fetch-webview2.js --if-missing --quiet && node launcher/build.js --if-missing --quiet && node admin/build.js --if-missing --quiet && node audio/build.js --if-missing --quiet"
   },
   "dependencies": {
