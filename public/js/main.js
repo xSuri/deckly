@@ -5,6 +5,7 @@ import { api, connectWS, reconnectNow, hasPendingSave, flushPendingSave, wsSend 
 import { createMiniPlayer } from "./miniplayer.js";
 import { toast } from "./ui/toast.js";
 import { dialogOpen } from "./ui/dialog.js";
+import { openMenu } from "./ui/popover.js";
 import { initTooltips } from "./ui/tooltip.js";
 import { initHoverFx } from "./ui/hover-fx.js";
 import { initIconFx } from "./ui/icon-fx.js";
@@ -211,7 +212,6 @@ function buildShell() {
   const guest = isGuest();
   Object.assign(ui, { connDots: [], connTexts: [], brandNames: [] });
 
-  ui.tabsTop = h("div", { class: "tabs", role: "tablist", "aria-label": "Strony", id: "tabs-top" });
   ui.tabsDock = h("div", { class: "tabs", role: "tablist", "aria-label": "Strony", id: "tabs-dock" });
   ui.tabsSide = h("div", { class: "tabs tabs--v", role: "tablist", "aria-label": "Strony", "aria-orientation": "vertical", id: "tabs-side" });
 
@@ -243,7 +243,7 @@ function buildShell() {
 
   const btn = (iconName, label, onClick, extra = {}, tip = label) => h("button", { class: "icon-btn", type: "button", "aria-label": label, "data-tip": tip, onClick, ...extra }, icon(iconName));
   ui.editBtn = h("button", { class: "icon-btn edit-btn", type: "button", "aria-label": "Tryb edycji", "data-tip": "Układaj, zmieniaj rozmiar i dodawaj kafelki|E", onClick: () => setEditing(!state.editing) }, icon("pencil"), h("span", { class: "btn-text", text: "Edytuj" }));
-  ui.fsBtn = btn("maximize", "Pełny ekran", toggleFullscreen, { class: "icon-btn hide-sm" }, "Pełny ekran|F");
+  ui.fsBtn = btn("maximize", "Pełny ekran", toggleFullscreen, { class: "icon-btn hide-sm hide-md" }, "Pełny ekran|F");
   ui.playerBtn = btn("disc-3", "Odtwarzacz", () => openPlayer(), { class: "icon-btn player-btn" }, "Odtwarzacz na pełnym ekranie|P");
   const search = h(
     "button",
@@ -258,11 +258,12 @@ function buildShell() {
     sysChip,
     ui.playerBtn,
     search,
-    guest ? null : btn("workflow", "Automatyzacje", () => openSchedules(), { class: "icon-btn hide-sm" }, "Automatyzacje: o godzinie, po starcie, przy programie, gdy gorąco"),
-    guest ? null : btn("history", "Historia", () => openHistory(), { class: "icon-btn hide-sm" }),
+    guest ? null : btn("workflow", "Automatyzacje", () => openSchedules(), { class: "icon-btn hide-sm hide-md" }, "Automatyzacje: o godzinie, po starcie, przy programie, gdy gorąco"),
+    guest ? null : btn("history", "Historia", () => openHistory(), { class: "icon-btn hide-sm hide-md" }),
     guest ? h("span", { class: "guest-badge", "data-tip": "Tryb gościa: tylko wybrane strony, bez edycji" }, icon("user"), h("span", { class: "btn-text", text: "Gość" })) : ui.editBtn,
     document.fullscreenEnabled ? ui.fsBtn : null,
-    guest ? null : supportButton(),
+    guest ? null : moreSupport(supportButton()),
+    guest ? null : moreButton(),
     guest ? null : noticeButton(),
     btn("settings", "Ustawienia", () => openSettings())
   );
@@ -279,7 +280,7 @@ function buildShell() {
     h("div", { class: "side-foot" }, ui.miniSide.el, sysCard)
   );
 
-  const topbar = h("header", { class: "topbar" }, brandEl(), h("div", { class: "top-center" }, ui.tabsTop), actions);
+  const topbar = h("header", { class: "topbar" }, brandEl(), actions);
   ui.pageTitle = h("h1");
   ui.pageCount = h("span", { class: "count" });
   ui.grid = h("div", { class: "grid", role: "region" });
@@ -595,6 +596,25 @@ on("auth-required", async () => {
   if (state.config) reconnectNow();
 });
 
+function moreSupport(el) {
+  el.classList.add("hide-md");
+  return el;
+}
+
+function moreButton() {
+  const more = h("button", { class: "icon-btn more-btn", type: "button", "aria-label": "Więcej", "aria-haspopup": "menu", "data-tip": "Więcej" }, icon("ellipsis"));
+  more.addEventListener("click", () =>
+    openMenu(more, [
+      { label: "Automatyzacje", iconNode: icon("workflow"), onClick: () => openSchedules() },
+      { label: "Historia", iconNode: icon("history"), onClick: () => openHistory() },
+      document.fullscreenEnabled ? { label: document.fullscreenElement ? "Zamknij pełny ekran" : "Pełny ekran", iconNode: icon("maximize"), onClick: toggleFullscreen } : null,
+      projectLinks().sponsor ? "sep" : null,
+      projectLinks().sponsor ? { label: "Wesprzyj Deckly", iconNode: icon("heart"), onClick: () => openSponsor() } : null,
+    ])
+  );
+  return more;
+}
+
 async function toggleFullscreen() {
   try {
     if (document.fullscreenElement) await document.exitFullscreen();
@@ -849,7 +869,7 @@ async function boot() {
   mountAutoPage();
   ui.net.start();
   registerCommands();
-  mountDeck({ grid: ui.grid, tabHosts: [ui.tabsSide, ui.tabsTop, ui.tabsDock], pageTitle: ui.pageTitle, pageCount: ui.pageCount });
+  mountDeck({ grid: ui.grid, tabHosts: [ui.tabsSide, ui.tabsDock], pageTitle: ui.pageTitle, pageCount: ui.pageCount });
   tickClock();
   connectWS();
   hideLoader();
