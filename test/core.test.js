@@ -2890,3 +2890,9 @@ test("wszystkie pliki JS mają poprawną składnię, a importy panelu prowadzą 
   const run = spawnSync(process.execPath, ["--experimental-vm-modules", "--no-warnings", script], { encoding: "utf8", windowsHide: true });
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
 });
+
+test("serwer startuje na czystych danych, podaje panel i powitanie na żywo, zamyka się sam", async () => {
+  const path = require("path");
+  const { smoke } = require("../scripts/smoke");
+  assert.equal(await smoke({ dir: path.join(__dirname, "..") }), require("../package.json").version);
+});
