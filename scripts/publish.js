@@ -5,10 +5,12 @@ const os = require("os");
 const path = require("path");
 const { spawnSync } = require("child_process");
 const { release, verifyRelease, compareVersions, sha256File, blocked } = require("./release");
+const { smoke } = require("./smoke");
 
 const root = path.join(__dirname, "..");
 const dist = path.join(root, "dist");
 const channel = path.join(dist, "publish");
+const tar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 function run(command, args, { allowFail = false, inherit = false } = {}) {
@@ -31,11 +33,30 @@ function preflight(version, notesFile) {
   if (git("ls-remote", "--tags", "origin", `refs/tags/v${version}`)) throw new Error(`Wydanie v${version} już istnieje. Podnieś wersję w package.json.`);
   const latest = run("gh", ["release", "view", "--json", "tagName", "--jq", ".tagName"]).out.replace(/^v/, "");
   if (compareVersions(version, latest) <= 0) throw new Error(`Na GitHubie jest już ${latest}, a w package.json ${version}. Podnieś wersję.`);
+  checkModules();
   return head;
 }
 
+function checkModules() {
+  const wanted = readJson(path.join(root, "package-lock.json")).packages;
+  const installed = readJson(path.join(root, "node_modules", ".package-lock.json")).packages;
+  const names = new Set([...Object.keys(wanted), ...Object.keys(installed)].filter(Boolean));
+  const different = [...names].filter((name) => wanted[name]?.version !== installed[name]?.version || wanted[name]?.integrity !== installed[name]?.integrity);
+  if (different.length) throw new Error(`node_modules różni się od package-lock.json (${different.slice(0, 5).join(", ")}). Uruchom npm ci.`);
+}
+
+async function startPackage(zip) {
+  const dir = path.join(channel, "smoke");
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    run(tar, ["-xf", zip, "-C", dir]);
+    await smoke({ dir, node: path.join(dir, "runtime", "node.exe") });
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}
+
 function checkPackage(zip) {
-  const tar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
   const names = run(tar, ["-tf", zip]).out.split(/\r?\n/);
   const forbidden = names.filter((name) => !name.startsWith("node_modules/") && blocked(path.posix.basename(name)));
   if (forbidden.length) throw new Error(`W paczce są pliki, których nie wolno wydać: ${forbidden.join(", ")}`);
@@ -81,6 +102,7 @@ async function main() {
   fs.rmSync(channel, { recursive: true, force: true });
   release({ root, channel, key: null, withNode: true, setup: true });
   const files = releaseFiles(manifest, version);
+  await startPackage(files[2]);
   if (argv.includes("--dry-run")) {
     console.log(`Próba udana: ${files.map((file) => path.basename(file)).join(", ")}. Nic nie zostało opublikowane.`);
     return;
