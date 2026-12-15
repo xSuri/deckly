@@ -15,7 +15,9 @@ Bez chmury, bez konta, bez budowania.
 
 [English](README.md)
 
-<img src="docs/media/tour-desktop.webp" alt="Deckly na komputerze: kafelki, widżety, zmiana stron i odtwarzacz" width="100%">
+<a href="https://xsuri.cclabs.pl/projects/deckly"><img src="docs/media/film.webp" alt="Sceny z filmu o Deckly: kafelki, muzyka, sesje Claude, panel na telefonie i na komputerze" width="100%"></a>
+
+[Obejrzyj cały film z dźwiękiem (41 s)](https://xsuri.cclabs.pl/projects/deckly)
 
 </div>
 
@@ -24,6 +26,7 @@ Deckly powstał dla wygody pracy programisty: kafelki z terminalem, serwerami na
 i sesjami Claude Code stoją obok muzyki, głośności i skrótów.
 
 <div align="center">
+<img src="docs/media/tour-desktop.webp" alt="Deckly na komputerze: kafelki, widżety, zmiana stron i odtwarzacz" width="100%">
 <img src="docs/media/phones.webp" alt="Deckly na telefonie: strona główna, muzyka, odtwarzacz i okno Claude" width="100%">
 </div>
 
