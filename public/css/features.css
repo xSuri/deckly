@@ -1596,3 +1596,68 @@ html.is-calm .w-sheen::before { animation-play-state: paused; }
 .sup-title { font-size: 20px; font-weight: 700; color: var(--text); }
 .sup-text { font-size: 14px; line-height: 1.55; color: var(--text-2); max-width: 54ch; }
 .sup-actions { margin-top: 6px; }
+
+:root[data-strip="off"] .pstrip { display: none; }
+.tile.is-hidden-here { border-style: dashed; }
+.tile.is-hidden-here > :not(.tile-edit) { opacity: 0.38; }
+.editing .tile-hid { pointer-events: auto; }
+.tile-hid {
+  position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 16px);
+  padding: 3px 8px 3px 6px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden;
+  color: var(--text-2); background-color: var(--surface-2); border: 1px solid var(--line-2);
+}
+.tile-hid svg.i { width: 13px; height: 13px; flex: none; }
+.tile-hid span { overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 96px) { .tile-hid span { display: none; } }
+
+.dev-list .dev-row { min-height: 64px; }
+.dev-ico { --accent: var(--blue); }
+.dev-ico::after {
+  content: ""; position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%;
+  background: var(--surface-3); border: 2px solid var(--surface);
+}
+.dev-ico.is-on::after { background: var(--success); }
+.dev-row .li-title { display: flex; align-items: center; gap: 8px; }
+.dev-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dev-here {
+  flex: none; height: 20px; padding: 0 7px; border-radius: 6px; display: inline-flex; align-items: center;
+  font-size: 11px; font-weight: 700; color: var(--brand-1); background: color-mix(in oklab, var(--brand-1) 15%, transparent);
+}
+.dev-row > svg.i:last-child { flex: none; color: var(--text-3); }
+.dev-empty { padding: 14px 4px; font-size: 13.5px; color: var(--text-3); }
+
+.dev-dlg .dlg-body { gap: 18px; }
+.dev-head { display: flex; flex-direction: column; gap: 6px; }
+.dev-name-field { margin: 0; }
+.dev-meta { margin: 0; }
+.dev-panes, .dev-pane { display: flex; flex-direction: column; gap: 22px; }
+
+.dev-page { min-height: 58px; gap: 10px; }
+.dev-page.is-off .li-icon, .dev-page.is-off .li-text { opacity: 0.5; }
+.dev-start { color: var(--text-3); flex: none; }
+.dev-start.is-on { color: var(--gold); background-color: color-mix(in oklab, var(--gold) 14%, transparent); }
+.dev-start:disabled { opacity: 0.3; }
+.dev-switch { flex: none; display: grid; place-items: center; padding: 6px 0 6px 4px; border-radius: 99px; position: relative; }
+@media (pointer: coarse) { .dev-switch::before { content: ""; position: absolute; inset: -8px; } }
+
+.dev-group { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); overflow: hidden; flex-shrink: 0; }
+.dev-sum {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; min-height: 56px; cursor: pointer; list-style: none;
+}
+.dev-sum::-webkit-details-marker { display: none; }
+.dev-sum .li-icon { width: 34px; height: 34px; border-radius: 10px; }
+.dev-sum .li-icon svg.i { width: 18px; height: 18px; }
+.dev-sum-name { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev-tag { flex: none; font-size: 11px; font-weight: 700; color: var(--text-3); padding: 2px 7px; border-radius: 6px; background: var(--surface-3); }
+.dev-count { flex: none; font-size: 12.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.dev-sum > svg.i:last-child { flex: none; width: 18px; height: 18px; color: var(--text-3); transition: transform 280ms var(--ease-out); }
+.dev-group[open] > .dev-sum > svg.i:last-child { transform: rotate(180deg); }
+.dev-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 12px 14px; }
+.dev-chip { max-width: 100%; }
+.dev-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dev-chip svg.i { flex: none; }
+.dev-chip[aria-pressed="false"] { color: var(--text-3); border-style: dashed; background-color: transparent; }
+.dev-chip[aria-pressed="false"] svg.i { opacity: 0.55; }
+@media (max-width: 420px) {
+  .dev-count { display: none; }
+}

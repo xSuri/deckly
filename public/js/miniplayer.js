@@ -1,5 +1,5 @@
 import { h, icon, haptic, animate, EASE, swapIcon } from "./utils.js";
-import { on } from "./state.js";
+import { on, state } from "./state.js";
 import { mediaView, mediaPosition, mediaCmd, currentArt } from "./media.js";
 import { openPlayer } from "./player.js";
 import { morphOpen } from "./morph.js";
@@ -43,7 +43,7 @@ export function createMiniPlayer(variant = "float") {
   }
   function paint() {
     const v = mediaView();
-    const active = Boolean(v?.active && (v.title || v.artist));
+    const active = Boolean(v?.active && (v.title || v.artist)) && (variant !== "float" || state.prefs.miniFloat !== false);
     const wasHidden = el.hidden;
     el.hidden = !active;
     document.documentElement.classList.toggle(`has-mp-${variant}`, active);
@@ -64,6 +64,6 @@ export function createMiniPlayer(variant = "float") {
   }
 
   paint();
-  const offs = [on("live:media", paint), on("live:art", paintArt), onTick(() => !el.hidden && paintBar())];
+  const offs = [on("live:media", paint), on("live:art", paintArt), on("prefs", ({ key }) => key === "miniFloat" && paint()), onTick(() => !el.hidden && paintBar())];
   return { el, destroy: () => offs.forEach((f) => f()) };
 }

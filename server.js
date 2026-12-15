@@ -43,6 +43,7 @@ const { Host, pageFromPath } = require("./lib/host");
 const x509 = require("./lib/x509");
 const { PushService } = require("./lib/webpush");
 const { WidgetKeys, widgetData, widgetScript } = require("./lib/widget");
+const { DeviceStore, parseHello } = require("./lib/devices");
 const { createTouchpad } = require("./lib/touchpad");
 const { SecureServer } = require("./lib/secure-server");
 
@@ -78,6 +79,7 @@ const TRAY = Boolean(host);
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || PORT + 1);
 const push = new PushService({ dir: desktop.dataDir(), log: (m) => console.log(`   ${m}`) });
 const widget = new WidgetKeys({ dir: desktop.dataDir() });
+const devices = new DeviceStore({ dir: desktop.dataDir() });
 const extraHosts = () => (Array.isArray(config.settings?.allowedHosts) ? config.settings.allowedHosts : []);
 
 const authLimiter = new sec.AuthLimiter();
@@ -845,6 +847,47 @@ api.post("/system/startup", async (req, res) => {
 
 api.get("/clients", (req, res) => res.json({ ok: true, list: clientList() }));
 
+const onlineDevices = () => new Set([...wss.clients].filter((c) => c.readyState === 1 && c.deviceId).map((c) => c.deviceId));
+const configIds = () => ({
+  pageIds: new Set(config.pages.map((p) => p.id)),
+  buttonIds: new Set(config.pages.flatMap((p) => p.buttons.map((b) => b.id))),
+});
+
+api.get("/devices", (req, res) => {
+  const on = onlineDevices();
+  const list = devices.list.map((d) => devices.view(d, on.has(d.id))).sort((a, b) => Number(b.online) - Number(a.online) || b.seen - a.seen);
+  res.json({ ok: true, list });
+});
+
+api.patch("/devices/:id", (req, res) => {
+  if (overLimit(req, res)) return;
+  const id = String(req.params.id || "");
+  if (!devices.get(id)) return res.status(404).json({ ok: false, error: "Nie ma takiego urządzenia" });
+  let d;
+  try {
+    d = devices.update(id, req.body || {}, configIds());
+  } catch {
+    return res.status(500).json({ ok: false, error: "Nie udało się zapisać ustawień urządzenia" });
+  }
+  deviceChanged(id);
+  res.json({ ok: true, device: devices.view(d, onlineDevices().has(id)) });
+});
+
+api.delete("/devices/:id", (req, res) => {
+  if (overLimit(req, res)) return;
+  const id = String(req.params.id || "");
+  if (onlineDevices().has(id)) return res.status(409).json({ ok: false, error: "To urządzenie jest teraz połączone. Możesz przywrócić jego ustawienia domyślne." });
+  let removed;
+  try {
+    removed = devices.remove(id);
+  } catch {
+    return res.status(500).json({ ok: false, error: "Nie udało się usunąć urządzenia" });
+  }
+  if (!removed) return res.status(404).json({ ok: false, error: "Nie ma takiego urządzenia" });
+  sendAdmins({ type: "devices" });
+  res.json({ ok: true });
+});
+
 api.post("/app/quit", (req, res) => {
   if (!isLocal(req)) return res.status(403).json({ ok: false, error: "Deckly można zamknąć tylko na komputerze z panelem" });
   const restart = req.body?.restart === true;
@@ -948,6 +991,8 @@ wss.on("connection", (ws, req) => {
   ws.local = ["127.0.0.1", "::1"].includes(ws.ip);
   ws.device = desktop.deviceKind(req.headers["user-agent"]);
   ws.since = Date.now();
+  const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local, guest: role === "guest", online: onlineDevices(), ip: ws.ip });
+  ws.deviceId = known?.device.id || "";
   ws.on("close", () => {
     viz.drop(ws);
     clientsChanged();
@@ -992,8 +1037,23 @@ wss.on("connection", (ws, req) => {
     delete snap.presets;
     delete snap.services;
   }
-  ws.send(JSON.stringify({ type: "hello", ...snap, timers: timers.list(), role, version: pkg.version, build: updater?.build || "" }));
+  const device = ws.deviceId ? devices.view(devices.get(ws.deviceId), true) : null;
+  ws.send(JSON.stringify({ type: "hello", ...snap, timers: timers.list(), role, device, version: pkg.version, build: updater?.build || "" }));
 });
+
+function sendAdmins(msg) {
+  const data = JSON.stringify(msg);
+  for (const c of wss.clients) if (c.readyState === 1 && c.role === "admin") c.send(data);
+}
+
+function deviceChanged(id) {
+  const d = devices.get(id);
+  if (d) {
+    const data = JSON.stringify({ type: "device", device: devices.view(d, true) });
+    for (const c of wss.clients) if (c.readyState === 1 && c.deviceId === id) c.send(data);
+  }
+  sendAdmins({ type: "devices", id });
+}
 
 const forGuest = (msg) => sec.guestMessage(msg, () => store.guestButtons(config));
 
@@ -1044,9 +1104,15 @@ function clientList() {
 
 let clientsTimer = null;
 let lastClients = "";
+let lastDevices = "";
 function clientsChanged() {
   clearTimeout(clientsTimer);
   clientsTimer = setTimeout(() => {
+    const online = [...onlineDevices()].sort().join(",");
+    if (online !== lastDevices) {
+      lastDevices = online;
+      sendAdmins({ type: "devices" });
+    }
     const list = clientList();
     const sig = JSON.stringify(list.map((c) => [c.id, c.tabs, c.role]));
     if (sig === lastClients) return;
@@ -1606,6 +1672,7 @@ function stopAll() {
   gpu.stop();
   viz.stop();
   secure.stop();
+  devices.flush();
 }
 
 let closing = false;

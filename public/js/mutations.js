@@ -1,4 +1,4 @@
-import { state, emit, pages, findButton } from "./state.js";
+import { state, emit, pages, viewPages, currentPage, findButton } from "./state.js";
 import { saveConfig } from "./api.js";
 import { uid } from "./utils.js";
 
@@ -196,7 +196,8 @@ export function deletePage(id) {
   state.config.schedules = (state.config.schedules || [])
     .map((s) => ({ ...s, buttons: s.buttons.filter((x) => !ids.has(x)) }))
     .filter((s) => s.buttons.length);
-  if (state.pageIndex >= list.length) state.pageIndex = list.length - 1;
+  const shown = viewPages().length;
+  if (state.pageIndex >= shown) state.pageIndex = Math.max(0, shown - 1);
   commit({ pageDeleted: id });
   return () => {
     list.splice(Math.min(index, list.length), 0, removed);
@@ -208,10 +209,10 @@ export function deletePage(id) {
 export function movePage(from, to) {
   const list = state.config.pages;
   if (to < 0 || to >= list.length || from === to) return;
-  const current = list[state.pageIndex];
+  const current = currentPage()?.id;
   const [p] = list.splice(from, 1);
   list.splice(to, 0, p);
-  state.pageIndex = list.indexOf(current);
+  state.pageIndex = Math.max(0, viewPages().findIndex((x) => x.id === current));
   commit({ pagesMoved: true });
 }
 

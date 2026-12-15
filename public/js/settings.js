@@ -1,6 +1,6 @@
 import { h, icon, animate, EASE, debounce, haptic, isNarrow, stretchMove, plural, reduceMotion } from "./utils.js";
 import { sortable, settle } from "./ui/reorder.js";
-import { state, setPref, setPin, pages, emit, on, isGuest } from "./state.js";
+import { state, setPref, setPin, pages, emit, on, isGuest, DEVICE } from "./state.js";
 import { api, flushPendingSave } from "./api.js";
 import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
@@ -17,6 +17,7 @@ import { pushTab } from "./push.js";
 import { widgetTab } from "./lockwidget.js";
 import { computerTab, prefetchComputer } from "./settings-computer.js";
 import { supportTab, projectLinks } from "./support.js";
+import { devicesBlock } from "./device-editor.js";
 
 let settingsDlg = null;
 
@@ -39,45 +40,45 @@ function afterSettings(fn) {
   d.closed.then(() => fn());
 }
 
-function tabLook() {
+export function lookSections({ get = (k) => state.prefs[k], set = setPref, here = true, kind = DEVICE, editor = false } = {}) {
   const theme = createSegmented({
     full: true,
     label: "Motyw",
-    value: state.prefs.theme,
+    value: get("theme"),
     options: [
       { value: "dark", label: "Ciemny", icon: "moon" },
       { value: "light", label: "Jasny", icon: "sun" },
       { value: "auto", label: "Systemowy", icon: "monitor" },
     ],
-    onChange: (v) => setPref("theme", v),
+    onChange: (v) => set("theme", v),
   });
-  const accent = createSwatches({ colors: ACCENTS, gradient: true, value: state.prefs.accent, label: "Akcent", onChange: (v) => setPref("accent", v) });
+  const accent = createSwatches({ colors: ACCENTS, gradient: true, value: get("accent"), label: "Akcent", onChange: (v) => set("accent", v) });
   const density = createSegmented({
     full: true,
     label: "Rozmiar kafelków",
-    value: state.prefs.density,
+    value: get("density"),
     options: [
       { value: "compact", label: "Małe" },
       { value: "normal", label: "Średnie" },
       { value: "large", label: "Duże" },
     ],
-    onChange: (v) => setPref("density", v),
+    onChange: (v) => set("density", v),
   });
   const t = (key, title, desc, iconName, extra) =>
     toggleRow({
       title,
       desc,
       iconName,
-      checked: key === "motion" ? state.prefs.motion === "reduced" : Boolean(state.prefs[key]),
+      checked: key === "motion" ? get("motion") === "reduced" : Boolean(state.prefs[key]),
       onChange: (v) => {
-        setPref(key, key === "motion" ? (v ? "reduced" : "full") : v);
-        extra?.(v);
+        set(key, key === "motion" ? (v ? "reduced" : "full") : v);
+        if (here) extra?.(v);
       },
     }).el;
   const cols = createSegmented({
     full: true,
     label: "Kolumny",
-    value: String(state.prefs.cols || 0),
+    value: String(get("cols") || 0),
     options: [
       { value: "0", label: "Auto" },
       { value: "4", label: "4" },
@@ -86,35 +87,35 @@ function tabLook() {
       { value: "10", label: "10" },
       { value: "12", label: "12" },
     ],
-    onChange: (v) => setPref("cols", Number(v)),
+    onChange: (v) => set("cols", Number(v)),
   });
   const iconStyle = createSegmented({
     full: true,
     label: "Wygląd ikon",
-    value: state.prefs.iconStyle || "neon",
+    value: get("iconStyle") || "neon",
     options: [
       { value: "neon", label: "Neon", icon: "lightbulb" },
       { value: "plate", label: "Płytki", icon: "square" },
       { value: "glyph", label: "Symbole", icon: "circle-dot" },
     ],
-    onChange: (v) => setPref("iconStyle", v),
+    onChange: (v) => set("iconStyle", v),
   });
   const idle = createSegmented({
     full: true,
     label: "Odtwarzacz przy bezczynności",
-    value: String(state.prefs.playerIdle || 0),
+    value: String(get("playerIdle") || 0),
     options: [
       { value: "0", label: "Nigdy" },
       { value: "60", label: "1 min" },
       { value: "120", label: "2 min" },
       { value: "300", label: "5 min" },
     ],
-    onChange: (v) => setPref("playerIdle", Number(v)),
+    onChange: (v) => set("playerIdle", Number(v)),
   });
   const rest = createSegmented({
     full: true,
     label: "Ekran spoczynku",
-    value: String(state.prefs.restIdle || 0),
+    value: String(get("restIdle") || 0),
     options: [
       { value: "0", label: "Nigdy" },
       { value: "60", label: "1 min" },
@@ -122,14 +123,15 @@ function tabLook() {
       { value: "300", label: "5 min" },
       { value: "600", label: "10 min" },
     ],
-    onChange: (v) => setPref("restIdle", Number(v)),
+    onChange: (v) => set("restIdle", Number(v)),
   });
-  const restNow = h("button", { class: "btn btn-soft", type: "button", onClick: () => {
+  const restNow = here ? h("button", { class: "btn btn-soft", type: "button", onClick: () => {
     afterSettings(() => import("./rest.js").then((m) => m.openRest()));
-  } }, icon("moon"), "Pokaż teraz");
-  const unify =h("button", { class: "btn btn-soft", type: "button", onClick: () => unifyIcons() }, icon("app-window"), "Użyj prawdziwych ikon aplikacji");
+  } }, icon("moon"), "Pokaż teraz") : null;
+  const unify = here && !isGuest() ? h("button", { class: "btn btn-soft", type: "button", onClick: () => unifyIcons() }, icon("app-window"), "Użyj prawdziwych ikon aplikacji") : null;
+  const touch = kind !== "desktop";
   return [
-    section("Motyw", "Ustawienia wyglądu dotyczą tylko tego urządzenia.", theme.el),
+    section("Motyw", here && !editor ? "Dotyczy tylko tego urządzenia. Telefon i tablet ustawisz też z komputera, w sekcji Urządzenia." : "", theme.el),
     section("Akcent", "", accent.el),
     section("Kafelki", "", density.el, t("labels", "Podpisy na kafelkach", "Wyłącz, jeśli wolisz same ikony", "type")),
     section(
@@ -138,26 +140,34 @@ function tabLook() {
       cols.el,
       t("fit", "Większe kafelki, gdy jest ich mało", "Strona z kilkoma przyciskami wypełnia ekran większymi kafelkami. Działa przy kolumnach Auto.", "maximize-2")
     ),
-    isGuest()
+    isGuest() || !here || editor
       ? null
       : section(
           "Strony",
           "",
           t("autoPage", "Strona podąża za programem", "Gdy na komputerze przejdziesz do programu przypisanego stronie (w oknie edycji strony), panel sam ją pokaże, a potem wróci", "focus")
         ),
-    section("Ikony", "Spójne ikony: neonowa płytka, kolorowa płytka albo sam symbol. Przyciski uruchamiające aplikacje mogą mieć jej prawdziwą ikonę z komputera.", iconStyle.el, isGuest() ? null : unify),
+    section("Ikony", "Spójne ikony: neonowa płytka, kolorowa płytka albo sam symbol. Przyciski uruchamiające aplikacje mogą mieć jej prawdziwą ikonę z komputera.", iconStyle.el, unify),
     section("Odtwarzacz", "Gdy gra muzyka, a nikt nie dotyka panelu, pokaż odtwarzacz na pełnym ekranie (zamknie się sam po zatrzymaniu muzyki).", idle.el),
-    section("Ekran spoczynku", "Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz.", rest.el, h("div", {}, restNow)),
+    section("Ekran spoczynku", "Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz.", rest.el, restNow ? h("div", {}, restNow) : null),
+    isGuest() && here
+      ? null
+      : section(
+          "Dodatki",
+          "",
+          kind === "desktop" ? null : t("strip", "Pasek pracy", "Na telefonie nad tytułem strony: limit Claude, sesje i obciążenie komputera", "bot"),
+          t("miniFloat", "Pływający miniodtwarzacz", "Gdy gra muzyka, mały odtwarzacz nad dokiem (telefon, tablet i wąskie okno)", "music")
+        ),
     section(
       "Odczucia",
       "",
       t("bgImage", "Obraz w tle", "Ciemne szkło z turkusową i fioletową poświatą pod kafelkami (ciemny motyw, kolory Zorza, Ocean i Orchidea)", "image"),
       t("artColor", "Kolory z okładki", "Tło panelu przyjmuje kolory okładki grającego utworu", "palette"),
-      t("holdConfirm", "Przytrzymaj, aby potwierdzić", "Na ekranie dotykowym przyciski z potwierdzeniem wykonują się po przytrzymaniu, bez okna „Na pewno?”", "hand"),
-      t("haptics", "Wibracje", "Krótka wibracja po naciśnięciu (telefony z Androidem)", "vibrate", (v) => v && haptic(20)),
+      touch ? t("holdConfirm", "Przytrzymaj, aby potwierdzić", "Na ekranie dotykowym przyciski z potwierdzeniem wykonują się po przytrzymaniu, bez okna „Na pewno?”", "hand") : null,
+      touch ? t("haptics", "Wibracje", "Krótka wibracja po naciśnięciu (telefony z Androidem)", "vibrate", (v) => v && haptic(20)) : null,
       t("sounds", "Dźwięki", "Ciche kliknięcie i potwierdzenie", "volume-2"),
       t("motion", "Ograniczony ruch", "Mniej animacji (system też może to wymusić)", "eye-off"),
-      t("wakeLock", "Nie wygaszaj ekranu", "Ekran tabletu zostaje włączony, gdy panel jest otwarty (wymaga HTTPS albo localhost)", "sun", () => emit("wake-lock"))
+      touch ? t("wakeLock", "Nie wygaszaj ekranu", "Ekran tabletu zostaje włączony, gdy panel jest otwarty (wymaga HTTPS albo localhost)", "sun", () => emit("wake-lock")) : null
     ),
   ];
 }
@@ -541,6 +551,7 @@ function tabDevices() {
     afterSettings(openConnect);
   } }, icon("maximize"), "Duży kod i połączone urządzenia");
   return [
+    isGuest() ? null : devicesBlock(section, lookSections),
     section("Otwórz na telefonie lub tablecie", "Zeskanuj kod aparatem. Urządzenie musi być w tej samej sieci Wi-Fi co komputer.", h("div", { class: "qr-card" }, block.qr, block.addrs), h("div", {}, bigBtn)),
     section(standalone() ? "Panel działa jako aplikacja" : "Zainstaluj jak aplikację", standalone() ? "To urządzenie ma już panel na ekranie głównym." : "Ikona na ekranie głównym, pełny ekran, bez paska przeglądarki.", ...(standalone() ? [] : installGuide())),
     section("Uruchamianie na komputerze", "", startupSection()),
@@ -647,10 +658,10 @@ function tabPush() {
 }
 
 const TABS = [
-  { value: "look", label: "Wygląd", icon: "palette", color: "violet", desc: "Motyw, akcent, kafelki, wibracje", render: tabLook },
+  { value: "look", label: "Wygląd", icon: "palette", color: "violet", desc: "Motyw, akcent, kafelki, wibracje", render: () => lookSections() },
   { value: "panel", label: "Panel", icon: "layout-grid", color: "cyan", desc: "Nazwa panelu i kolejność stron", render: tabPanel },
   { value: "security", label: "Bezpieczeństwo", icon: "shield", color: "green", desc: "PIN do panelu", render: tabSecurity },
-  { value: "devices", label: "Urządzenia", icon: "smartphone", color: "blue", desc: "Kod QR, instalacja, autostart, zamykanie", render: tabDevices },
+  { value: "devices", label: "Urządzenia", icon: "smartphone", color: "blue", desc: "Wygląd i strony na każdym urządzeniu, kod QR", render: tabDevices },
   { value: "push", label: "Powiadomienia", icon: "bell-ring", color: "rose", desc: "Claude i limity na telefonie: powiadomienia i widżet", render: tabPush },
   { value: "pc", label: "Komputer", icon: "monitor-cog", color: "cyan", desc: "Pasek zadań, tryb administratora", render: () => computerTab({ section, afterSettings }) },
   { value: "smarthome", label: "Smarthome", icon: "lightbulb", color: "orange", desc: "Smart Life: lampki LED, gniazdka", render: tabSmarthome },

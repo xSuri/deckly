@@ -651,6 +651,12 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
   .top-actions .hide-sm { display: none; }
   .brand-name { letter-spacing: 0.1em; }
 }
+@media (max-width: 359px) {
+  .brand { position: relative; }
+  .brand-name, .brand-sub .conn-text { display: none; }
+  .brand-text { position: absolute; left: 33px; top: 3px; }
+  .brand-sub .conn-dot { width: 9px; height: 9px; outline: 2px solid var(--bg); }
+}
 
 .tile-icon.plate, .tile-icon.is-app { --ps: clamp(38px, 40cqmin, 104px); }
 .tile-icon.plate {
