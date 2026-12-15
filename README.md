@@ -15,11 +15,13 @@ No cloud, no account, no build step.
 
 [Polski opis](README.pl.md)
 
-<img src="docs/media/tour-desktop.webp" alt="Deckly on the desktop: tiles, widgets, page switching and the full screen player" width="100%">
+<a href="https://xsuri.cclabs.pl/images/projects/deckly/film.mp4"><img src="docs/media/film.webp" alt="Scenes from the Deckly film: tiles, music, Claude sessions, the panel on a phone and on a PC" width="100%"></a>
+
+[Watch the full film with sound (41 s)](https://xsuri.cclabs.pl/images/projects/deckly/film.mp4)
 
 </div>
 
-> **Heads up:** the panel speaks Polish today. An English UI is the next step on the [roadmap](#roadmap).
+> **Heads up:** the panel speaks Polish today, the film shows it with English texts. An English UI is the next step on the [roadmap](#roadmap).
 
 ## Why
 
@@ -29,6 +31,7 @@ that panel. A small Node server runs on your PC and executes actions; the panel 
 you open on any device in the same Wi-Fi.
 
 <div align="center">
+<img src="docs/media/tour-desktop.webp" alt="Deckly on the desktop: tiles, widgets, page switching and the full screen player" width="100%">
 <img src="docs/media/phones.webp" alt="Deckly on a phone: home page, music page, full screen player and the Claude window" width="100%">
 </div>
 
