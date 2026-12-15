@@ -545,7 +545,6 @@
   .step-card:not(:has(> .step-details[open])) > .step-tools { display: none; }
 }
 .step-details:not([open]) { gap: 0; }
-#tabs-top .tab-emoji { display: none; }
 
 .cn-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: start; }
 .cn-top > .qr-img { border-radius: 24px; padding: 10px; }
@@ -598,7 +597,7 @@
 .app-ctl-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .app-quit { color: var(--rose); }
 
-@media (max-width: 719px) {
+@media (max-width: 999px) {
   :root { --dock-h: 84px; }
   .dock { padding: 8px 10px max(8px, env(safe-area-inset-bottom)); }
   .dock .tabs {
@@ -621,6 +620,11 @@
   .dock .tab-ind::after { left: 38%; right: 38%; bottom: 3px; }
   :root[data-page-color] .dock { --dock-c: color-mix(in oklab, var(--page-c) 75%, white); }
   .editing .dock .tab:not(.add)[aria-selected="true"]::after { display: none; }
+}
+@media (min-width: 720px) and (max-width: 999px) {
+  .dock .tabs { max-width: 640px; margin-inline: auto; }
+  .dock .tab { min-width: calc((min(100vw, 640px) - 32px) / 5.4); }
+  .editing .dock .tab:not(.add) { min-width: calc((min(100vw, 640px) - 76px) / 5.4); }
 }
 
 @media (max-width: 719px) {

@@ -562,7 +562,7 @@ function showEditBar() {
   els.editBar = h(
     "div",
     { class: "edit-bar", role: "toolbar", "aria-label": "Tryb edycji" },
-    h("span", { class: "edit-bar-text" }, icon("move"), finePointer() ? "Przeciągnij kafelek, aby go przesunąć, a róg, aby zmienić rozmiar" : "Dotknij kafelka, aby go zmienić, albo przytrzymaj, aby przesunąć"),
+    h("span", { class: "edit-bar-text" }, icon("move"), h("span", { text: finePointer() ? "Przeciągnij kafelek, aby go przesunąć, a róg, aby zmienić rozmiar" : "Dotknij kafelka, aby go zmienić, albo przytrzymaj, aby przesunąć" })),
     h("button", { class: "btn btn-soft btn-sm", type: "button", "data-tip": "Nowy przycisk|N", onClick: () => openButtonEditor({ pageId: currentPage()?.id }) }, icon("plus"), h("span", { class: "btn-text", text: "Przycisk" })),
     h("button", { class: "btn btn-soft btn-sm", type: "button", "data-tip": "Dodaj aplikacje z komputera", onClick: () => openAppPicker() }, icon("app-window"), h("span", { class: "btn-text", text: "Aplikacje" })),
     h("button", { class: "btn btn-soft btn-sm", type: "button", "data-tip": "Nazwa, ikona i kolejność stron", onClick: () => openPageDialog(currentPage()?.id) }, icon("layers"), h("span", { class: "btn-text", text: "Strona" })),
@@ -575,7 +575,7 @@ function hideEditBar() {
   const bar = els.editBar;
   els.editBar = null;
   if (!bar) return;
-  const a = animate(bar, [{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 16px)" }], { duration: 180, easing: "ease-in" });
+  const a = animate(bar, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(16px)" }], { duration: 180, easing: "ease-in" });
   Promise.resolve(a.finished).catch(() => {}).then(() => bar.remove());
 }
 
