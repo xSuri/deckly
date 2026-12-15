@@ -991,7 +991,7 @@ wss.on("connection", (ws, req) => {
   ws.local = ["127.0.0.1", "::1"].includes(ws.ip);
   ws.device = desktop.deviceKind(req.headers["user-agent"]);
   ws.since = Date.now();
-  const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local });
+  const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local, guest: role === "guest", online: onlineDevices(), ip: ws.ip });
   ws.deviceId = known?.device.id || "";
   ws.on("close", () => {
     viz.drop(ws);

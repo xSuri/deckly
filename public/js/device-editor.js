@@ -15,12 +15,12 @@ const MODE_NAME = { app: "aplikacja z ekranu głównego", browser: "przeglądark
 let deps = null;
 
 function summary(d) {
-  const parts = [d.online ? "Połączone teraz" : d.seen ? `Ostatnio ${timeAgo(d.seen)}` : "Jeszcze się nie łączyło"];
+  const parts = [d.guest ? "Gość" : "", d.online ? "Połączone teraz" : d.seen ? `Ostatnio ${timeAgo(d.seen)}` : "Jeszcze się nie łączyło"];
   const hp = d.pages.hidden.length;
   const hb = d.hidden.length;
   if (hp) parts.push(`${hp} ${plural(hp, "strona ukryta", "strony ukryte", "stron ukrytych")}`);
   if (hb) parts.push(`${hb} ${plural(hb, "przycisk ukryty", "przyciski ukryte", "przycisków ukrytych")}`);
-  return parts.join(" · ");
+  return parts.filter(Boolean).join(" · ");
 }
 
 export function devicesBlock(section, look) {

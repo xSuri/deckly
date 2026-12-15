@@ -2824,12 +2824,51 @@ test("profile urządzeń: identyfikator z protokołu, nazwy, zapis i walidacja",
 
   for (let i = 0; i < 45; i++) {
     now += 10;
-    fresh.touch({ id: `dzz${String(i).padStart(9, "0")}`, kind: "phone", mode: "browser" }, { ua });
+    fresh.touch({ id: `dzz${String(i).padStart(9, "0")}`, kind: "phone", mode: "browser" }, { ua, ip: `10.0.0.${i}` });
   }
   assert.equal(fresh.list.length, 40);
   assert.equal(fresh.get("dzz000000044").kind, "phone");
   fresh.flush();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("profile urządzeń: gość nie zapełni listy ani nie wypchnie profili administratora", () => {
+  const { DeviceStore } = require("../lib/devices");
+  let now = 1000;
+  const store = new DeviceStore({ now: () => now });
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+  const hello = (n) => ({ id: `dg${String(n).padStart(10, "0")}`, kind: "phone", mode: "browser" });
+  const ids = { pageIds: new Set(["p1", "p2"]), buttonIds: new Set(["b1"]) };
+
+  for (let i = 0; i < 6; i++) assert.ok(store.touch(hello(i), { ua, ip: "10.0.0.9" }));
+  assert.equal(store.touch(hello(6), { ua, ip: "10.0.0.9" }), null);
+  now += 11 * 60e3;
+  assert.ok(store.touch(hello(6), { ua, ip: "10.0.0.9" }));
+
+  const admin = new DeviceStore({ now: () => now });
+  for (let i = 0; i < 40; i++) {
+    now += 1;
+    admin.touch({ id: `da${String(i).padStart(10, "0")}`, kind: "desktop", mode: "browser" }, { ua: "Windows", ip: `10.1.0.${i}` });
+    admin.update(`da${String(i).padStart(10, "0")}`, { hidden: ["b1"] }, ids);
+  }
+  assert.equal(admin.touch(hello(100), { ua, guest: true, ip: "10.2.0.1" }), null);
+  assert.equal(admin.list.length, 40);
+  assert.ok(admin.list.every((d) => d.id.startsWith("da")));
+
+  const g = new DeviceStore({ now: () => now });
+  for (let i = 0; i < 8; i++) assert.ok(g.touch(hello(200 + i), { ua, guest: true, ip: `10.3.0.${i}` }));
+  const online = new Set(g.list.map((d) => d.id));
+  assert.equal(g.touch(hello(300), { ua, guest: true, online, ip: "10.3.1.1" }), null);
+  online.delete(hello(203).id);
+  const made = g.touch(hello(301), { ua, guest: true, online, ip: "10.3.1.2" });
+  assert.equal(made.device.guest, true);
+  assert.equal(g.get(hello(203).id), null);
+  assert.equal(g.list.filter((d) => d.guest).length, 8);
+
+  g.touch({ id: "dadmin0000001", kind: "desktop", mode: "window" }, { ua: "Windows", ip: "10.4.0.1" });
+  g.touch({ id: "dadmin0000001", kind: "phone", mode: "app" }, { ua, guest: true });
+  assert.equal(g.get("dadmin0000001").kind, "desktop");
+  assert.equal(g.view(g.get("dadmin0000001")).guest, false);
 });
 
 test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer przyjmuje", () => {
