@@ -1,4 +1,4 @@
-import { state, emit } from "./state.js";
+import { state, emit, DEVICE, DEVICE_ID } from "./state.js";
 import { debounce } from "./utils.js";
 
 export class ApiError extends Error {
@@ -78,6 +78,11 @@ function b64url(str) {
   return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
+function deviceMode() {
+  if (window.chrome?.webview) return "window";
+  return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true ? "app" : "browser";
+}
+
 export function connectWS() {
   clearTimeout(retryTimer);
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
@@ -85,6 +90,7 @@ export function connectWS() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const protocols = ["deck.v2"];
   if (state.pin) protocols.push(`pin.${b64url(state.pin)}`);
+  if (DEVICE_ID) protocols.push(`dev.${DEVICE_ID}.${DEVICE}.${deviceMode()}`);
   emit("conn", "connecting");
   try {
     ws = new WebSocket(`${proto}://${location.host}/ws`, protocols);
