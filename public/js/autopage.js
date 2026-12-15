@@ -1,5 +1,5 @@
 import { h, icon, haptic } from "./utils.js";
-import { state, on, pages, currentPage, isGuest } from "./state.js";
+import { state, on, viewPages, currentPage, isGuest } from "./state.js";
 import { goToPage } from "./deck.js";
 import { dialogOpen } from "./ui/dialog.js";
 import { openMenu } from "./ui/popover.js";
@@ -14,7 +14,7 @@ let auto = null;
 let waitT = 0;
 let chip = null;
 
-const pageForApp = (app) => pages().findIndex((p) => (p.apps || []).includes(app));
+const pageForApp = (app) => viewPages().findIndex((p) => (p.apps || []).includes(app));
 const busy = () => state.editing || dialogOpen() || Date.now() - lastTouch < QUIET_MS;
 
 function apply() {
@@ -29,14 +29,14 @@ function apply() {
   const idx = pageForApp(f.app);
   const cur = currentPage();
   if (idx >= 0) {
-    const target = pages()[idx];
+    const target = viewPages()[idx];
     if (target.id !== cur?.id) {
       const from = auto && auto.to === cur?.id ? auto.from : cur?.id;
       auto = { from, to: target.id, name: f.name };
       goToPage(idx, { quiet: true });
     } else if (auto?.to === target.id) auto.name = f.name;
   } else if (auto && cur?.id === auto.to) {
-    const back = pages().findIndex((p) => p.id === auto.from);
+    const back = viewPages().findIndex((p) => p.id === auto.from);
     auto = null;
     if (back >= 0) goToPage(back, { quiet: true });
   } else auto = null;

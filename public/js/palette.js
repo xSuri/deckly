@@ -1,5 +1,5 @@
 import { h, icon, fuzzy, fold, isNarrow } from "./utils.js";
-import { pages, allButtons } from "./state.js";
+import { viewPages, allButtons } from "./state.js";
 import { openDialog } from "./ui/dialog.js";
 import { runButton } from "./run.js";
 import { describeAction, accentVar } from "./action-types.js";
@@ -81,7 +81,7 @@ export function openPalette({ keyboard = false } = {}) {
         run: () => runButton(b, { source: "palette" }),
       });
     }
-    pages().forEach((p, i) => {
+    viewPages().forEach((p, i) => {
       const score = fuzzy(q, `strona ${p.name}`);
       if (score <= 0) return;
       const key = `p:${p.id}`;

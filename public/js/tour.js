@@ -39,7 +39,7 @@ function buildSteps() {
       text: "Muzyka z okładką, głośność, zegar i obciążenie komputera odświeżają się same. Niektóre otworzysz na pełnym ekranie przyciskiem w rogu.",
     },
     {
-      target: () => (pages().length > 1 ? firstVisible("#tabs-top, #tabs-dock") : null),
+      target: () => (pages().length > 1 ? firstVisible("#tabs-side, #tabs-dock") : null),
       icon: "layers",
       title: "Strony",
       text: mouse

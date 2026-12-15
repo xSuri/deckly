@@ -2771,3 +2771,114 @@ test("Claude: limity z konta tylko za zgodą (settings.claude.account), bez niej
   assert.deepEqual(validateConfig({ ...base, settings: { claude: { notify: false, account: true } } }, {}).settings.claude, { notify: false, account: true });
   assert.equal(validateConfig({ ...base, settings: { claude: { account: "tak" } } }, {}).settings.claude.account, false);
 });
+
+test("profile urządzeń: identyfikator z protokołu, nazwy, zapis i walidacja", () => {
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const { DeviceStore, parseHello } = require("../lib/devices");
+  assert.deepEqual(parseHello("deck.v2, pin.MTIz, dev.dabcdefghij12.phone.app"), { id: "dabcdefghij12", kind: "phone", mode: "app" });
+  assert.deepEqual(parseHello("deck.v2, dev.dabcdefghij12.toster.x"), { id: "dabcdefghij12", kind: "desktop", mode: "browser" });
+  assert.equal(parseHello("deck.v2, dev.../../etc.phone"), null);
+  assert.equal(parseHello("deck.v2, dev.dABC.phone"), null);
+  assert.equal(parseHello("deck.v2"), null);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-dev-"));
+  let now = 1000;
+  const store = new DeviceStore({ dir, now: () => now });
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+  const a = store.touch({ id: "daaaaaaaaaa1", kind: "phone", mode: "browser" }, { ua });
+  assert.equal(a.created, true);
+  assert.equal(a.device.name, "iPhone");
+  assert.equal(store.touch({ id: "daaaaaaaaaa2", kind: "phone", mode: "browser" }, { ua }).device.name, "iPhone 2");
+  assert.equal(store.touch({ id: "daaaaaaaaaa3", kind: "tablet", mode: "app" }, { ua: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" }).device.name, "iPad (aplikacja)");
+  assert.equal(store.touch({ id: "daaaaaaaaaa4", kind: "desktop", mode: "window" }, { ua: "Windows", local: true }).device.name, "Okno Deckly");
+  assert.equal(store.touch({ id: "daaaaaaaaaa1", kind: "phone", mode: "browser" }, { ua }).created, false);
+
+  const ids = { pageIds: new Set(["p1", "p2"]), buttonIds: new Set(["b1", "b2"]) };
+  const d = store.update("daaaaaaaaaa1", {
+    name: "  Telefon <b>Piotra</b>  ",
+    prefs: { theme: "light", cols: 6, labels: false, accent: "neon", density: 5, evil: "x", constructor: "y" },
+    pages: { hidden: ["p1", "p1", "../x"], order: ["p2", "p1"], start: "p9" },
+    hidden: ["b1", "b1", "b9", "bad id", 5],
+  }, ids);
+  assert.equal(d.name, "Telefon bPiotra/b");
+  assert.deepEqual(d.prefs, { theme: "light", cols: 6, labels: false });
+  assert.deepEqual(d.pages, { hidden: ["p1"], order: ["p2", "p1"], start: "" });
+  assert.deepEqual(d.hidden, ["b1"]);
+  assert.deepEqual(store.update("daaaaaaaaaa1", { pages: { hidden: ["p1", "p2"] } }, ids).pages.hidden, ["p1"]);
+  assert.deepEqual(store.update("daaaaaaaaaa1", { prefs: { theme: null, cols: 7 } }, ids).prefs, { cols: 6, labels: false });
+  assert.equal(store.update("daaaaaaaaaa1", { pages: { order: [] } }, ids).pages.order, null);
+  assert.equal(store.update("dnieznane0000", { name: "x" }, ids), null);
+
+  const fresh = new DeviceStore({ dir, now: () => now });
+  assert.equal(fresh.get("daaaaaaaaaa1").name, "Telefon bPiotra/b");
+  assert.deepEqual(fresh.get("daaaaaaaaaa1").hidden, ["b1"]);
+  const reset = fresh.update("daaaaaaaaaa1", { reset: true, prefs: { theme: "dark" } }, ids);
+  assert.deepEqual([reset.prefs, reset.pages, reset.hidden], [{ theme: "dark" }, { hidden: [], order: null, start: "" }, []]);
+  assert.equal(fresh.remove("daaaaaaaaaa2"), true);
+  assert.equal(fresh.remove("daaaaaaaaaa2"), false);
+  const v = fresh.view(fresh.get("daaaaaaaaaa1"), true);
+  v.hidden.push("b2");
+  assert.deepEqual(fresh.get("daaaaaaaaaa1").hidden, []);
+
+  for (let i = 0; i < 45; i++) {
+    now += 10;
+    fresh.touch({ id: `dzz${String(i).padStart(9, "0")}`, kind: "phone", mode: "browser" }, { ua, ip: `10.0.0.${i}` });
+  }
+  assert.equal(fresh.list.length, 40);
+  assert.equal(fresh.get("dzz000000044").kind, "phone");
+  fresh.flush();
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("profile urządzeń: gość nie zapełni listy ani nie wypchnie profili administratora", () => {
+  const { DeviceStore } = require("../lib/devices");
+  let now = 1000;
+  const store = new DeviceStore({ now: () => now });
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+  const hello = (n) => ({ id: `dg${String(n).padStart(10, "0")}`, kind: "phone", mode: "browser" });
+  const ids = { pageIds: new Set(["p1", "p2"]), buttonIds: new Set(["b1"]) };
+
+  for (let i = 0; i < 6; i++) assert.ok(store.touch(hello(i), { ua, ip: "10.0.0.9" }));
+  assert.equal(store.touch(hello(6), { ua, ip: "10.0.0.9" }), null);
+  now += 11 * 60e3;
+  assert.ok(store.touch(hello(6), { ua, ip: "10.0.0.9" }));
+
+  const admin = new DeviceStore({ now: () => now });
+  for (let i = 0; i < 40; i++) {
+    now += 1;
+    admin.touch({ id: `da${String(i).padStart(10, "0")}`, kind: "desktop", mode: "browser" }, { ua: "Windows", ip: `10.1.0.${i}` });
+    admin.update(`da${String(i).padStart(10, "0")}`, { hidden: ["b1"] }, ids);
+  }
+  assert.equal(admin.touch(hello(100), { ua, guest: true, ip: "10.2.0.1" }), null);
+  assert.equal(admin.list.length, 40);
+  assert.ok(admin.list.every((d) => d.id.startsWith("da")));
+
+  const g = new DeviceStore({ now: () => now });
+  for (let i = 0; i < 8; i++) assert.ok(g.touch(hello(200 + i), { ua, guest: true, ip: `10.3.0.${i}` }));
+  const online = new Set(g.list.map((d) => d.id));
+  assert.equal(g.touch(hello(300), { ua, guest: true, online, ip: "10.3.1.1" }), null);
+  online.delete(hello(203).id);
+  const made = g.touch(hello(301), { ua, guest: true, online, ip: "10.3.1.2" });
+  assert.equal(made.device.guest, true);
+  assert.equal(g.get(hello(203).id), null);
+  assert.equal(g.list.filter((d) => d.guest).length, 8);
+
+  g.touch({ id: "dadmin0000001", kind: "desktop", mode: "window" }, { ua: "Windows", ip: "10.4.0.1" });
+  g.touch({ id: "dadmin0000001", kind: "phone", mode: "app" }, { ua, guest: true });
+  assert.equal(g.get("dadmin0000001").kind, "desktop");
+  assert.equal(g.view(g.get("dadmin0000001")).guest, false);
+});
+
+test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer przyjmuje", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const { PREFS } = require("../lib/devices");
+  const src = fs.readFileSync(path.join(__dirname, "..", "public", "js", "state.js"), "utf8");
+  const keys = JSON.parse(src.match(/export const SYNC_KEYS = (\[[^\]]+\])/)[1]);
+  assert.deepEqual([...keys].sort(), Object.keys(PREFS).sort());
+  const settings = fs.readFileSync(path.join(__dirname, "..", "public", "js", "settings.js"), "utf8");
+  const accents = [...settings.matchAll(/\{ value: "(\w+)", label: "[^"]+", c1:/g)].map((m) => m[1]);
+  assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
+});

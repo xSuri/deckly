@@ -1,6 +1,7 @@
 import { h, icon, animate, EASE, haptic, isTyping, finePointer, reduceMotion, plural, clamp, flip, stretchMove } from "./utils.js";
 import { rollText } from "./ui/roll.js";
-import { state, on, emit, pages, currentPage, setPref, findButton, isGuest } from "./state.js";
+import { state, on, emit, pages, viewPages, hiddenHere, currentPage, setPref, findButton, isGuest } from "./state.js";
+import { canTailor, setHiddenHere, setPageHiddenHere, setOrderHere, hasOwnOrder, startPageIndex, listDevices, patchDevice } from "./device.js";
 import { runButton, SERVER_TYPES } from "./run.js";
 import { decorateTile, mountLiveTiles } from "./live-tiles.js";
 import { slideKind, startSlide, wheelSlide } from "./tile-slider.js";
@@ -24,7 +25,7 @@ const els = { grid: null, wrap: null, guides: null, tabHosts: [], pageTitle: nul
 let widgets = [];
 
 export function renderTabs() {
-  const list = pages();
+  const list = viewPages();
   for (const host of els.tabHosts) {
     const vertical = host.classList.contains("tabs--v");
     const ind = h("span", { class: "tab-ind", "aria-hidden": "true" });
@@ -351,8 +352,9 @@ function tileFor(b, i) {
   const label = b.label || (isWidget ? "" : describeAction(a));
   const pageName = (id) => pages().find((p) => p.id === id)?.name;
   const desc = isWidget ? "" : describeAction(a, { pageName });
+  const hidden = hiddenHere(b.id);
   const tile = h("div", {
-    class: `tile${isWidget ? " tile--widget" : ""}${b.appIcon ? " tile--app" : ""}`,
+    class: `tile${isWidget ? " tile--widget" : ""}${b.appIcon ? " tile--app" : ""}${hidden ? " is-hidden-here" : ""}`,
     role: isWidget ? "group" : "button",
     tabindex: "0",
     "aria-label": isWidget ? label || ACTION_TYPES.widget.label : label,
@@ -396,7 +398,8 @@ function tileFor(b, i) {
       { class: "tile-edit" },
       h("button", { class: "tile-del", type: "button", tabindex: "-1", "aria-label": `Usuń ${label}`, "data-tip": "Usuń", onClick: (e) => { e.stopPropagation(); removeTile(b.id); } }, icon("x")),
       h("button", { class: "tile-pen", type: "button", tabindex: "-1", "aria-label": `Edytuj ${label}`, "data-tip": "Edytuj", onClick: (e) => { e.stopPropagation(); openButtonEditor({ buttonId: b.id }); } }, icon("pencil")),
-      h("button", { class: "tile-size", type: "button", tabindex: "-1", "aria-label": `Rozmiar ${label}: ${sizeLabel(b.size)}`, "data-tip": "Ciągnij, aby zmienić rozmiar (albo kliknij)", onPointerdown: (e) => startResize(e, tile, b.id), onClick: (e) => e.stopPropagation() }, icon("move-diagonal-2"))
+      h("button", { class: "tile-size", type: "button", tabindex: "-1", "aria-label": `Rozmiar ${label}: ${sizeLabel(b.size)}`, "data-tip": "Ciągnij, aby zmienić rozmiar (albo kliknij)", onPointerdown: (e) => startResize(e, tile, b.id), onClick: (e) => e.stopPropagation() }, icon("move-diagonal-2")),
+      hidden ? h("button", { class: "tile-hid fx", type: "button", tabindex: "-1", "aria-label": `Pokaż ${label} na tym urządzeniu`, "data-tip": "Ukryty na tym urządzeniu. Kliknij, aby pokazać", onClick: (e) => { e.stopPropagation(); toggleTileHere(b); } }, icon("eye-off"), h("span", { text: "Ukryty tutaj" })) : null
     )
   );
   return tile;
@@ -433,8 +436,10 @@ export function renderGrid({ enter = false } = {}) {
   for (const w of widgets) w.destroy?.();
   widgets = [];
   const page = currentPage();
-  const buttons = page?.buttons || [];
-  document.documentElement.classList.toggle("page-has-np", buttons.some((b) => b.action?.type === "widget" && b.action.widget === "nowplaying"));
+  const all = page?.buttons || [];
+  const shown = all.filter((b) => !hiddenHere(b.id));
+  const buttons = state.editing ? all : shown;
+  document.documentElement.classList.toggle("page-has-np", shown.some((b) => b.action?.type === "widget" && b.action.widget === "nowplaying"));
   layoutGrid({ flipTiles: false });
 
   if (!buttons.length && !state.editing) {
@@ -453,7 +458,7 @@ export function renderGrid({ enter = false } = {}) {
   if (els.pageTitle) {
     els.pageTitle.replaceChildren(...[page ? h("span", { class: "page-title-ico", "aria-hidden": "true" }, icon(pageIconName(page))) : null, h("span", { text: page?.name || "" })].filter(Boolean));
   }
-  if (els.pageCount) rollText(els.pageCount, `${buttons.length} ${plural(buttons.length, "przycisk", "przyciski", "przycisków")}`);
+  if (els.pageCount) rollText(els.pageCount, `${shown.length} ${plural(shown.length, "przycisk", "przyciski", "przycisków")}`);
   syncEditOverlay();
   requestAnimationFrame(paintGuides);
   emit("grid-rendered", { page });
@@ -468,14 +473,14 @@ export function renderGrid({ enter = false } = {}) {
 }
 
 function syncEditOverlay() {
-  els.grid?.querySelectorAll(".tile-del, .tile-pen, .tile-size").forEach((b) => {
+  els.grid?.querySelectorAll(".tile-del, .tile-pen, .tile-size, .tile-hid").forEach((b) => {
     b.tabIndex = state.editing ? 0 : -1;
     b.toggleAttribute("aria-hidden", !state.editing);
   });
 }
 
 export function goToPage(index, { focus = false, swipeDir = 0, quiet = false } = {}) {
-  const list = pages();
+  const list = viewPages();
   if (!list.length) return;
   index = (index + list.length) % list.length;
   if (index === state.pageIndex) return;
@@ -562,7 +567,7 @@ function showEditBar() {
   els.editBar = h(
     "div",
     { class: "edit-bar", role: "toolbar", "aria-label": "Tryb edycji" },
-    h("span", { class: "edit-bar-text" }, icon("move"), finePointer() ? "Przeciągnij kafelek, aby go przesunąć, a róg, aby zmienić rozmiar" : "Dotknij kafelka, aby go zmienić, albo przytrzymaj, aby przesunąć"),
+    h("span", { class: "edit-bar-text" }, icon("move"), h("span", { text: finePointer() ? "Przeciągnij kafelek, aby go przesunąć, a róg, aby zmienić rozmiar" : "Dotknij kafelka, aby go zmienić, albo przytrzymaj, aby przesunąć" })),
     h("button", { class: "btn btn-soft btn-sm", type: "button", "data-tip": "Nowy przycisk|N", onClick: () => openButtonEditor({ pageId: currentPage()?.id }) }, icon("plus"), h("span", { class: "btn-text", text: "Przycisk" })),
     h("button", { class: "btn btn-soft btn-sm", type: "button", "data-tip": "Dodaj aplikacje z komputera", onClick: () => openAppPicker() }, icon("app-window"), h("span", { class: "btn-text", text: "Aplikacje" })),
     h("button", { class: "btn btn-soft btn-sm", type: "button", "data-tip": "Nazwa, ikona i kolejność stron", onClick: () => openPageDialog(currentPage()?.id) }, icon("layers"), h("span", { class: "btn-text", text: "Strona" })),
@@ -575,7 +580,7 @@ function hideEditBar() {
   const bar = els.editBar;
   els.editBar = null;
   if (!bar) return;
-  const a = animate(bar, [{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 16px)" }], { duration: 180, easing: "ease-in" });
+  const a = animate(bar, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(16px)" }], { duration: 180, easing: "ease-in" });
   Promise.resolve(a.finished).catch(() => {}).then(() => bar.remove());
 }
 
@@ -660,6 +665,8 @@ function openTileMenu(tile, b) {
           } })), { title: "Przenieś na stronę" });
         } }
       : null,
+    canTailor() ? { label: hiddenHere(b.id) ? "Pokaż na tym urządzeniu" : "Ukryj na tym urządzeniu", iconNode: icon(hiddenHere(b.id) ? "eye" : "eye-off"), onClick: () => toggleTileHere(b) } : null,
+    canTailor() ? { label: "Na urządzeniach…", iconNode: icon("smartphone"), onClick: () => openTileDevices(tile, b) } : null,
     { label: state.editing ? "Zakończ edycję" : "Tryb edycji", iconNode: icon("layout-grid"), onClick: () => setEditing(!state.editing) },
     "sep",
     { label: "Usuń", iconNode: icon("trash-2"), danger: true, onClick: () => removeTile(b.id) },
@@ -1007,7 +1014,7 @@ function holdHint(tile) {
 }
 
 function beginSwipe(e) {
-  if (pages().length < 1 || !swipe) return;
+  if (viewPages().length < 1 || !swipe) return;
   swipe.on = true;
   if (press) clearTimeout(press.timer);
   if (hold && !hold.done) cancelHold(false);
@@ -1029,7 +1036,7 @@ function followSwipe(e) {
   const s = swipe;
   const raw = e.clientX - s.x;
   const w = els.grid.clientWidth || window.innerWidth;
-  const dx = pages().length > 1 ? raw * 0.92 : Math.sign(raw) * w * 0.12 * (1 - Math.exp(-Math.abs(raw) / (w * 0.25)));
+  const dx = viewPages().length > 1 ? raw * 0.92 : Math.sign(raw) * w * 0.12 * (1 - Math.exp(-Math.abs(raw) / (w * 0.25)));
   s.dx = dx;
   const now = performance.now();
   s.samples.push({ x: e.clientX, t: now });
@@ -1044,7 +1051,7 @@ function endSwipe(e) {
   const first = s.samples[0];
   const v = first ? (e.clientX - first.x) / Math.max(1, performance.now() - first.t) : 0;
   const dx = s.dx;
-  const commit = pages().length > 1 && (Math.abs(dx) > w * 0.22 || (Math.abs(v) > 0.35 && Math.abs(dx) > 30 && Math.sign(v) === Math.sign(dx)));
+  const commit = viewPages().length > 1 && (Math.abs(dx) > w * 0.22 || (Math.abs(v) > 0.35 && Math.abs(dx) > 30 && Math.sign(v) === Math.sign(dx)));
   swallowNextClick();
   if (!commit) return springBack();
   const dir = dx < 0 ? 1 : -1;
@@ -1322,7 +1329,7 @@ function onKeyDown(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
 
   if (/^[1-9]$/.test(e.key) && !state.editing) {
-    const btns = (currentPage()?.buttons || []);
+    const btns = (currentPage()?.buttons || []).filter((x) => !hiddenHere(x.id));
     const b = btns[Number(e.key) - 1];
     if (b && b.action?.type !== "widget") {
       e.preventDefault();
@@ -1350,25 +1357,98 @@ function onKeyDown(e) {
 
 const sorters = new Map();
 
+function toggleTileHere(b) {
+  const hide = !hiddenHere(b.id);
+  const fail = (err) => toast("Nie udało się zapisać", { type: "err", detail: err.message });
+  setHiddenHere(b.id, hide).catch(fail);
+  toast(hide ? "Ukryto na tym urządzeniu" : "Przycisk znów widać na tym urządzeniu", {
+    type: "ok",
+    icon: hide ? "eye-off" : "eye",
+    detail: hide && !state.editing ? "Ukryte przyciski widać w trybie edycji." : "",
+    action: { label: "Cofnij", onClick: () => setHiddenHere(b.id, !hide).catch(fail) },
+  });
+}
+
+const KIND_ICON = { phone: "smartphone", tablet: "tablet", desktop: "monitor" };
+
+async function openTileDevices(tile, b) {
+  let list;
+  try {
+    list = await listDevices();
+  } catch (err) {
+    toast("Nie udało się wczytać urządzeń", { type: "err", detail: err.message });
+    return;
+  }
+  if (!tile.isConnected) return;
+  const here = state.device?.id;
+  openMenu(tile, [
+    { head: h("span", { class: "menu-title is-note", text: "Zaznaczone urządzenia pokazują ten przycisk" }) },
+    ...list.map((d) => {
+      const shown = !d.hidden.includes(b.id);
+      return {
+        label: d.id === here ? `${d.name} (to urządzenie)` : d.name,
+        iconNode: icon(KIND_ICON[d.kind] || "monitor"),
+        checked: shown,
+        onClick: () => {
+          const hidden = shown ? [...d.hidden, b.id] : d.hidden.filter((x) => x !== b.id);
+          const done = d.id === here ? setHiddenHere(b.id, shown) : patchDevice(d.id, { hidden });
+          done.then(
+            () => toast(shown ? `Ukryto na: ${d.name}` : `Widać na: ${d.name}`, { type: "ok", icon: shown ? "eye-off" : "eye" }),
+            (err) => toast("Nie udało się zapisać", { type: "err", detail: err.message })
+          );
+        },
+      };
+    }),
+  ], { title: "Na urządzeniach" });
+}
+
+function moveView(from, to) {
+  const view = viewPages();
+  const p = view[from];
+  const target = view[to];
+  if (!p || !target || p === target) return;
+  if (hasOwnOrder()) {
+    const ids = view.map((x) => x.id);
+    ids.splice(from, 1);
+    ids.splice(to, 0, p.id);
+    const rest = pages().map((x) => x.id).filter((id) => !ids.includes(id));
+    setOrderHere([...ids, ...rest]).catch((err) => toast("Nie udało się zapisać kolejności", { type: "err", detail: err.message }));
+    return;
+  }
+  const all = pages();
+  movePage(all.indexOf(p), all.indexOf(target));
+}
+
+function hidePageHere(p) {
+  const fail = (err) => toast("Nie udało się zapisać", { type: "err", detail: err.message });
+  setPageHiddenHere(p.id, true).catch(fail);
+  toast(`Ukryto stronę „${p.name}” na tym urządzeniu`, {
+    type: "ok",
+    icon: "eye-off",
+    detail: "Przywrócisz ją w Ustawieniach, w sekcji Urządzenia.",
+    action: { label: "Cofnij", onClick: () => setPageHiddenHere(p.id, false).catch(fail) },
+  });
+}
+
 function shiftPage(from, to, { host, dropRect, quiet = false } = {}) {
-  const n = pages().length;
+  const n = viewPages().length;
   to = clamp(to, 0, n - 1);
   if (from === to) return;
-  const p = pages()[from];
-  movePage(from, to);
+  const p = viewPages()[from];
+  moveView(from, to);
   haptic(10);
   if (host && dropRect) settle(host.querySelector(`.tab[data-page="${CSS.escape(p.id)}"]`), dropRect);
   if (quiet) return;
   toast(`Przeniesiono stronę „${p.name}”`, {
     type: "ok",
     icon: "arrow-right-left",
-    action: { label: "Cofnij", onClick: () => movePage(pages().findIndex((x) => x.id === p.id), from) },
+    action: { label: "Cofnij", onClick: () => moveView(viewPages().findIndex((x) => x.id === p.id), from) },
   });
 }
 
 function openTabMenu(tab) {
   if (isGuest()) return;
-  const list = pages();
+  const list = viewPages();
   const i = list.findIndex((p) => p.id === tab.dataset.page);
   const p = list[i];
   if (!p) return;
@@ -1387,6 +1467,7 @@ function openTabMenu(tab) {
     { label: "Edytuj stronę…", iconNode: icon("pencil"), onClick: () => openPageDialog(p.id) },
     { label: "Nowa strona…", iconNode: icon("plus"), onClick: () => openNewPageDialog() },
     { label: state.editing ? "Zakończ edycję" : "Tryb edycji", iconNode: icon("layout-grid"), onClick: () => setEditing(!state.editing) },
+    canTailor() && n > 1 ? { label: "Ukryj na tym urządzeniu", iconNode: icon("eye-off"), onClick: () => hidePageHere(p) } : null,
     n > 1 ? "sep" : null,
     n > 1 ? { label: "Usuń stronę", iconNode: icon("trash-2"), danger: true, onClick: () => askDeletePage(p.id) } : null,
   ], { title: p.name });
@@ -1397,7 +1478,7 @@ function mountTabSorting(host) {
   sorters.set(host, sortable(host, {
     item: ".tab[data-page]",
     axis: vertical ? "y" : "x",
-    enabled: () => !isGuest() && pages().length > 1,
+    enabled: () => !isGuest() && viewPages().length > 1,
     onMove: (from, to, dropRect) => shiftPage(from, to, { host, dropRect }),
     onHold: (tab) => openTabMenu(tab),
   }));
@@ -1418,9 +1499,9 @@ function onTabsKey(e) {
   if (d === undefined) return;
   e.preventDefault();
   e.stopPropagation();
-  const n = pages().length;
+  const n = viewPages().length;
   if (e.altKey && !isGuest()) {
-    const i = pages().findIndex((p) => p.id === tab.dataset.page);
+    const i = viewPages().findIndex((p) => p.id === tab.dataset.page);
     const to = d === -Infinity ? 0 : d === Infinity ? n - 1 : i + d;
     shiftPage(i, to, { quiet: true });
     requestAnimationFrame(() => els.tabHosts.find((t) => t.offsetParent)?.querySelector(`.tab[data-page="${CSS.escape(tab.dataset.page)}"]`)?.focus());
@@ -1441,8 +1522,7 @@ export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
   els.pageTitle = pageTitle;
   els.pageCount = pageCount;
 
-  const last = pages().findIndex((p) => p.id === state.prefs.lastPage);
-  state.pageIndex = last > -1 ? last : 0;
+  state.pageIndex = startPageIndex();
 
   new ResizeObserver(() => {
     layoutGrid();
@@ -1468,7 +1548,7 @@ export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
   }
 
   on("config", (detail = {}) => {
-    if (state.pageIndex >= pages().length) state.pageIndex = Math.max(0, pages().length - 1);
+    if (state.pageIndex >= viewPages().length) state.pageIndex = Math.max(0, viewPages().length - 1);
     if (detail.skipRender) return;
     renderTabs();
     renderGrid();
@@ -1479,9 +1559,9 @@ export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
     }
   });
   on("goto-page", ({ id }) => {
-    const i = pages().findIndex((p) => p.id === id);
+    const i = viewPages().findIndex((p) => p.id === id);
     if (i > -1) goToPage(i);
-    else toast("Ta strona już nie istnieje", { type: "err" });
+    else toast(pages().some((p) => p.id === id) ? "Ta strona jest ukryta na tym urządzeniu" : "Ta strona już nie istnieje", { type: "err" });
   });
   on("prefs", ({ key }) => {
     if (key === "density" || key === "cols" || key === "fit") requestAnimationFrame(() => layoutGrid());
