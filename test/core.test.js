@@ -2882,3 +2882,11 @@ test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer 
   const accents = [...settings.matchAll(/\{ value: "(\w+)", label: "[^"]+", c1:/g)].map((m) => m[1]);
   assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
 });
+
+test("wszystkie pliki JS mają poprawną składnię, a importy panelu prowadzą do istniejących eksportów", () => {
+  const path = require("path");
+  const { spawnSync } = require("child_process");
+  const script = path.join(__dirname, "..", "scripts", "check-modules.js");
+  const run = spawnSync(process.execPath, ["--experimental-vm-modules", "--no-warnings", script], { encoding: "utf8", windowsHide: true });
+  assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+});
