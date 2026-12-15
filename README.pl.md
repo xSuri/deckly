@@ -15,9 +15,9 @@ Bez chmury, bez konta, bez budowania.
 
 [English](README.md)
 
-<a href="https://xsuri.cclabs.pl/projects/deckly"><img src="docs/media/film.webp" alt="Sceny z filmu o Deckly: kafelki, muzyka, sesje Claude, panel na telefonie i na komputerze" width="100%"></a>
+<a href="https://xsuri.cclabs.pl/images/projects/deckly/film.mp4"><img src="docs/media/film.webp" alt="Sceny z filmu o Deckly: kafelki, muzyka, sesje Claude, panel na telefonie i na komputerze" width="100%"></a>
 
-[Obejrzyj cały film z dźwiękiem (41 s)](https://xsuri.cclabs.pl/projects/deckly)
+[Obejrzyj cały film z dźwiękiem (41 s)](https://xsuri.cclabs.pl/images/projects/deckly/film.mp4)
 
 </div>
 

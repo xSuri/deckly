@@ -15,9 +15,9 @@ No cloud, no account, no build step.
 
 [Polski opis](README.pl.md)
 
-<a href="https://xsuri.cclabs.pl/projects/deckly"><img src="docs/media/film.webp" alt="Scenes from the Deckly film: tiles, music, Claude sessions, the panel on a phone and on a PC" width="100%"></a>
+<a href="https://xsuri.cclabs.pl/images/projects/deckly/film.mp4"><img src="docs/media/film.webp" alt="Scenes from the Deckly film: tiles, music, Claude sessions, the panel on a phone and on a PC" width="100%"></a>
 
-[Watch the full film with sound (41 s)](https://xsuri.cclabs.pl/projects/deckly)
+[Watch the full film with sound (41 s)](https://xsuri.cclabs.pl/images/projects/deckly/film.mp4)
 
 </div>
 
