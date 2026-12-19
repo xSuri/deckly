@@ -25,6 +25,8 @@ Serwer działa na Twoim komputerze i wykonuje akcje, a panel otwierasz na dowoln
 Deckly powstał dla wygody pracy programisty: kafelki z terminalem, serwerami na portach, projektami z VS Code
 i sesjami Claude Code stoją obok muzyki, głośności i skrótów.
 
+Deckly mówi po **polsku**, **angielsku** i **niemiecku**. Bierze język Windows, a zmienisz go w Ustawienia > Panel.
+
 <div align="center">
 <img src="docs/media/tour-desktop.webp" alt="Deckly na komputerze: kafelki, widżety, zmiana stron i odtwarzacz" width="100%">
 <img src="docs/media/phones.webp" alt="Deckly na telefonie: strona główna, muzyka, odtwarzacz i okno Claude" width="100%">

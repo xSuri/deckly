@@ -21,7 +21,8 @@ No cloud, no account, no build step.
 
 </div>
 
-> **Heads up:** the panel speaks Polish today, the film shows it with English texts. An English UI is the next step on the [roadmap](#roadmap).
+Deckly speaks **English**, **German** and **Polish**. It follows the language of your Windows, and you can change it in Settings > Panel.
+Some of the pictures below were taken with the Polish version.
 
 ## Why
 
@@ -131,7 +132,7 @@ Logs live in `%LOCALAPPDATA%\Deckly\logs\app.log`.
 ## Updating
 
 - **Installed copy:** Deckly checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours, and
-  right away from the tray menu (*Sprawdź aktualizacje*). It installs only releases signed with the project key,
+  right away from the tray menu (*Check for updates*). It installs only releases signed with the project key,
   starts the new version on trial and goes back to the previous one if it does not come up. Your settings live in
   `%LOCALAPPDATA%\Deckly` and are kept.
 - **From source:** `git pull` and `npm install`. A running Deckly restarts its server when the files change (once no
@@ -141,12 +142,12 @@ Logs live in `%LOCALAPPDATA%\Deckly\logs\app.log`.
 
 ## Uninstall
 
-- **Installed copy:** Windows Settings > Apps > Deckly. **From source:** turn off *Uruchamiaj z Windows* in the tray
+- **Installed copy:** Windows Settings > Apps > Deckly. **From source:** turn off *Start with Windows* in the tray
   menu, quit Deckly and delete the folder.
 - Settings and logs stay in `%LOCALAPPDATA%\Deckly` until you delete that folder.
 - Admin mode (fans, services) cleans up after itself: uninstalling removes its scheduled task, the helper in
   `%ProgramFiles%\Deckly` and its registry key. With *confirm on this PC* turned on, Windows shows one question first.
-  From source, use *Settings > Komputer > Usuń z komputera* before deleting the folder. If something is left over,
+  From source, use *Settings > Computer > Remove from the computer* before deleting the folder. If something is left over,
   remove it from an administrator PowerShell:
 
   ```powershell
@@ -218,7 +219,7 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Third-party licenses: [THI
 
 ## Roadmap
 
-- English UI (the panel is in Polish today) and more languages.
+- More languages. [CONTRIBUTING.md](CONTRIBUTING.md#languages) explains how to add yours.
 - Linux and macOS servers, shipped as installers or built from source. No app stores.
 
 ## Support
@@ -228,4 +229,4 @@ or makes your desk a little nicer, consider sponsoring its development on GitHub
 
 [![Sponsor @xSuri](https://img.shields.io/badge/Sponsor-%40xSuri-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/xSuri)
 
-You can also find the heart in the app: in the panel's top bar, in Settings > Wesprzyj and in the tray menu.
+You can also find the heart in the app: in the panel's top bar, in Settings > Support and in the tray menu.

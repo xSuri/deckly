@@ -1,7 +1,7 @@
 {
   "name": "deckly",
   "version": "2.0.1",
-  "description": "Deckly, sterowanie komputerem z tabletu lub telefonu przez przeglądarkę",
+  "description": "A control deck for your PC that runs in the browser of any phone or tablet on your home network",
   "license": "MIT",
   "author": "xSuri (https://github.com/xSuri)",
   "homepage": "https://github.com/xSuri/deckly",
