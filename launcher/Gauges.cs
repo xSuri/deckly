@@ -497,7 +497,7 @@ namespace AppHost
             this.onMenu = onMenu;
             this.leftOf = leftOf;
             this.onPeek = onPeek;
-            thread = new Thread(Run) { IsBackground = true, Name = "pasek zadań" };
+            thread = new Thread(Run) { IsBackground = true, Name = "taskbar" };
             thread.SetApartmentState(ApartmentState.STA);
             thread.Start();
         }
@@ -532,7 +532,7 @@ namespace AppHost
                 Check();
                 Application.Run();
             }
-            catch (Exception e) { Log.Host("Pasek zadań: " + e.Message); }
+            catch (Exception e) { Log.Host("Taskbar: " + e.Message); }
             finally
             {
                 try
@@ -591,7 +591,7 @@ namespace AppHost
             catch (Exception e)
             {
                 createFailed = DateTime.Now;
-                if (!failLogged) Log.Host("Pasek zadań: nie mogę dodać parametrów (" + e.Message + ")");
+                if (!failLogged) Log.Host("Taskbar: could not add the gauges (" + e.Message + ")");
                 failLogged = true;
             }
         }
@@ -1437,7 +1437,7 @@ namespace AppHost
             {
                 var cp = new CreateParams { Caption = "", Style = unchecked((int)0x80000000), ExStyle = WS_EX_LAYERED | WS_EX_NOACTIVATE | 0x80 | 0x8, X = 0, Y = 0, Width = 1, Height = 1 };
                 try { fly.CreateHandle(cp); }
-                catch (Exception e) { Log.Host("Pasek zadań: okienko (" + e.Message + ")"); flySuppressed = true; flyTimer.Stop(); return; }
+                catch (Exception e) { Log.Host("Taskbar: flyout (" + e.Message + ")"); flySuppressed = true; flyTimer.Stop(); return; }
             }
             flyRolls = detail.Tiles.Select(t => { var r = new Roll(); r.Set(t.Value, t.Num, false, now); return r; }).ToArray();
             if (!LayoutFly()) { flyTimer.Stop(); return; }
@@ -1678,7 +1678,7 @@ namespace AppHost
                 var r = detail.Tiles[i].More[j];
                 return r.Tip.Length > 0 ? r.Tip : r.K;
             }
-            if (key >= 2000) return "Kliknij, aby wrócić";
+            if (key >= 2000) return Lang.T("Kliknij, aby wrócić");
             if (key >= 1100)
             {
                 int i = key - 1100;
@@ -1689,7 +1689,7 @@ namespace AppHost
                 int i = key - 1000;
                 if (i >= n) return detail.Hint;
                 var t = detail.Tiles[i];
-                return t.Hint.Length > 0 ? t.Hint : t.More.Length > 0 ? "Kliknij, aby zobaczyć szczegóły" : detail.Hint;
+                return t.Hint.Length > 0 ? t.Hint : t.More.Length > 0 ? Lang.T("Kliknij, aby zobaczyć szczegóły") : detail.Hint;
             }
             return key == 1 && detail.Notes.Length > 0 ? detail.Notes[0] : detail.Hint;
         }
@@ -1773,7 +1773,7 @@ namespace AppHost
                     }
                 }
             }
-            catch (Exception e) { Log.Host("Pasek zadań: tło okienka (" + e.Message + ")"); }
+            catch (Exception e) { Log.Host("Taskbar: flyout background (" + e.Message + ")"); }
             return null;
         }
 

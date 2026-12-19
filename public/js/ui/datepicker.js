@@ -1,19 +1,22 @@
-import { h, icon, animate, EASE, toYMD, parseYMD, MONTHS, WEEKDAYS_SHORT, MONTHS_GEN, WEEKDAYS, isoDay, haptic, finePointer } from "../utils.js";
+import { h, icon, animate, EASE, toYMD, parseYMD, MONTHS, WEEKDAYS_SHORT, dayText, isoDay, haptic, finePointer } from "../utils.js";
 import { openPopover } from "./popover.js";
+import { tr } from "../i18n.js";
 
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+export const dayDiff = (d) => Math.round((startOfDay(d) - startOfDay(new Date())) / 86400000);
+
 export function relativeDay(d) {
-  const diff = Math.round((startOfDay(d) - startOfDay(new Date())) / 86400000);
-  if (diff === 0) return "dziś";
-  if (diff === 1) return "jutro";
-  if (diff === 2) return "pojutrze";
-  if (diff === -1) return "wczoraj";
-  if (diff > 0) return `za ${diff} dni`;
-  return `${-diff} dni temu`;
+  const diff = dayDiff(d);
+  if (diff === 0) return tr("dziś");
+  if (diff === 1) return tr("jutro");
+  if (diff === 2) return tr("pojutrze");
+  if (diff === -1) return tr("wczoraj");
+  if (diff > 0) return tr`za ${diff} dni`;
+  return tr`${-diff} dni temu`;
 }
 
 export function createCalendar({ value = null, min = null, onPick, quick = true } = {}) {
@@ -24,8 +27,8 @@ export function createCalendar({ value = null, min = null, onPick, quick = true 
   let view = new Date(focusDate.getFullYear(), focusDate.getMonth(), 1);
 
   const titleBox = h("div", { class: "cal-title", "aria-live": "polite" });
-  const prev = h("button", { class: "cal-nav", type: "button", "aria-label": "Poprzedni miesiąc", onClick: () => shift(-1) }, icon("chevron-left"));
-  const next = h("button", { class: "cal-nav", type: "button", "aria-label": "Następny miesiąc", onClick: () => shift(1) }, icon("chevron-right"));
+  const prev = h("button", { class: "cal-nav", type: "button", "aria-label": tr("Poprzedni miesiąc"), onClick: () => shift(-1) }, icon("chevron-left"));
+  const next = h("button", { class: "cal-nav", type: "button", "aria-label": tr("Następny miesiąc"), onClick: () => shift(1) }, icon("chevron-right"));
   const body = h("div", { class: "cal-body" });
   const el = h(
     "div",
@@ -56,7 +59,7 @@ export function createCalendar({ value = null, min = null, onPick, quick = true 
           tabindex: isFocus ? "0" : "-1",
           disabled: Boolean(disabled),
           "aria-selected": String(Boolean(sameDay(d, selected))),
-          "aria-label": `${WEEKDAYS[isoDay(d) - 1]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]} ${d.getFullYear()}`,
+          "aria-label": dayText(d, { weekday: true, year: true }),
           dataset: { ymd: toYMD(d) },
           onClick: () => pick(d),
         },
@@ -180,9 +183,9 @@ export function createCalendar({ value = null, min = null, onPick, quick = true 
   if (quick) {
     const today = startOfDay(new Date());
     const q = [
-      ["Dziś", today],
-      ["Jutro", addDays(today, 1)],
-      ["Za tydzień", addDays(today, 7)],
+      [tr("Dziś"), today],
+      [tr("Jutro"), addDays(today, 1)],
+      [tr("Za tydzień"), addDays(today, 7)],
     ].filter(([, d]) => !minDay || d >= minDay);
     el.append(h("div", { class: "cal-quick" }, q.map(([label, d]) => h("button", { class: "chip", type: "button", onClick: () => pick(d) }, label))));
   }
@@ -202,10 +205,10 @@ export function createCalendar({ value = null, min = null, onPick, quick = true 
 export function describeDate(d) {
   if (!d) return { label: "", desc: "" };
   const thisYear = d.getFullYear() === new Date().getFullYear();
-  return { label: cap(`${WEEKDAYS[isoDay(d) - 1]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}${thisYear ? "" : ` ${d.getFullYear()}`}`), desc: cap(relativeDay(d)) };
+  return { label: cap(dayText(d, { weekday: true, year: !thisYear })), desc: cap(relativeDay(d)) };
 }
 
-export function createDateField({ value = "", onChange, min = null, label = "Data", placeholder = "Wybierz datę" } = {}) {
+export function createDateField({ value = "", onChange, min = null, label = tr("Data"), placeholder = tr("Wybierz datę") } = {}) {
   let current = parseYMD(value);
   const lbl = h("span", { class: "select-label" });
   const desc = h("span", { class: "select-desc" });

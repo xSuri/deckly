@@ -75,7 +75,7 @@ namespace AppHost
                 }
                 Dir = dst;
             }
-            catch (Exception e) { Log.Host("Biblioteki okna WebView2: " + e.Message); }
+            catch (Exception e) { Log.Host("WebView2 libraries: " + e.Message); }
         }
 
         public static Assembly Resolve(object sender, ResolveEventArgs e)
@@ -103,11 +103,11 @@ namespace AppHost
                 CoreWebView2Environment.SetLoaderDllFolderPath(WebViewFiles.Dir);
                 var v = CoreWebView2Environment.GetAvailableBrowserVersionString();
                 runtime = !string.IsNullOrEmpty(v);
-                if (runtime.Value) Log.Host("Okno panelu: WebView2 " + v);
+                if (runtime.Value) Log.Host("Panel window: WebView2 " + v);
             }
             catch (Exception e)
             {
-                Log.Host("WebView2 niedostępne (" + e.Message + "), okno w przeglądarce");
+                Log.Host("WebView2 is not available (" + e.Message + "), using a browser window");
                 runtime = false;
             }
             return runtime.Value;
@@ -198,7 +198,7 @@ namespace AppHost
                     if (Path.GetFileName(f).Equals("LOCK", StringComparison.OrdinalIgnoreCase)) continue;
                     try { File.Copy(f, Path.Combine(dst, Path.GetFileName(f))); } catch { }
                 }
-                Log.Host("Ustawienia panelu przeniesione z poprzedniego okna");
+                Log.Host("Panel settings moved from the previous window");
             }
             catch { }
         }
@@ -251,7 +251,7 @@ namespace AppHost
                 };
                 core.ProcessFailed += (s, e) =>
                 {
-                    Log.Host("Okno panelu: proces przeglądarki zakończył się (" + e.ProcessFailedKind + ")");
+                    Log.Host("Panel window: the browser process ended (" + e.ProcessFailedKind + ")");
                     if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke((Action)Release);
                     else try { core.Reload(); } catch { }
                 };
@@ -260,7 +260,7 @@ namespace AppHost
             }
             catch (Exception e)
             {
-                Log.Host("Okno WebView2 nie wystartowało: " + e.Message);
+                Log.Host("The WebView2 window did not start: " + e.Message);
                 var fail = onFail;
                 Release();
                 if (fail != null) fail(target ?? "");

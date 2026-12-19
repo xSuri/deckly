@@ -8,12 +8,13 @@ const { processCandidates, closableProcesses } = require("./lib/procs");
 const { terminalScript } = require("./lib/terminal");
 const { TuyaCloud } = require("./lib/tuya");
 const { SMARTHOME_PATH } = require("./lib/config");
+const { tr, N, plural } = require("./lib/i18n");
 
 const smarthome = new TuyaCloud({ file: SMARTHOME_PATH });
 
 const worker = new PSWorker({ log: (m) => console.log(`   ${m}`) });
-const aux = new PSWorker({ log: (m) => console.log(`   ${m}`), name: "Worker pomocniczy", init: AUX_INIT, lazy: true, idleMs: 600000, probeMedia: false });
-const input = new PSWorker({ log: (m) => console.log(`   ${m}`), name: "Worker touchpada", init: INPUT_INIT, lazy: true, idleMs: 120000, probeMedia: false });
+const aux = new PSWorker({ log: (m) => console.log(`   ${m}`), name: N("Worker pomocniczy"), init: AUX_INIT, lazy: true, idleMs: 600000, probeMedia: false });
+const input = new PSWorker({ log: (m) => console.log(`   ${m}`), name: N("Worker touchpada"), init: INPUT_INIT, lazy: true, idleMs: 120000, probeMedia: false });
 
 const MEDIA_VK = { playpause: 0xb3, next: 0xb0, prev: 0xb1, stop: 0xb2 };
 const MUTE_MODE = { unmute: 0, mute: 1, toggle: 2 };
@@ -23,15 +24,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function closeProgram(action) {
   const names = closableProcesses(action.target);
-  if (!names.length) throw new Error("Nie wiem, który program zamknąć. Wybierz aplikację z listy albo podaj plik .exe");
+  if (!names.length) throw new Error(tr("Nie wiem, który program zamknąć. Wybierz aplikację z listy albo podaj plik .exe"));
   const list = names.map((n) => `'${psq(n)}'`).join(",");
   const script = action.force
     ? `$all = @(Get-Process -Name @(${list}) -ErrorAction SilentlyContinue); $all | Stop-Process -Force -ErrorAction SilentlyContinue; "$($all.Count),$($all.Count)"`
     : `$all = @(Get-Process -Name @(${list}) -ErrorAction SilentlyContinue); $n = 0; foreach ($p in $all) { if ($p.MainWindowHandle -ne 0 -and $p.CloseMainWindow()) { $n++ } }; "$($all.Count),$n"`;
   const [found, closed] = String(await runFast(script, 10000)).trim().split(",").map(Number);
-  if (!found) return "Program nie był uruchomiony";
-  if (closed) return action.force ? "Zamknięto (wymuszone)" : "Zamknięto";
-  return "Program działa w tle bez okna. Włącz wymuszone zamykanie";
+  if (!found) return tr("Program nie był uruchomiony");
+  if (closed) return action.force ? tr("Zamknięto (wymuszone)") : tr("Zamknięto");
+  return tr("Program działa w tle bez okna. Włącz wymuszone zamykanie");
 }
 
 async function runFast(script, timeout) {
@@ -55,10 +56,10 @@ async function run(action, ctx) {
         try {
           r = await viaSession();
         } catch (err) {
-          throw new Error(`Odtwarzacz nie odpowiada (${err.message})`);
+          throw new Error(tr`Odtwarzacz nie odpowiada (${err.message})`);
         }
-        if (r === "nomedia" || r === "nosession") throw new Error("Nic teraz nie gra");
-        if (r !== "ok") throw new Error("Ta aplikacja nie pozwala na tę zmianę");
+        if (r === "nomedia" || r === "nosession") throw new Error(tr("Nic teraz nie gra"));
+        if (r !== "ok") throw new Error(tr("Ta aplikacja nie pozwala na tę zmianę"));
         return "OK";
       }
       if (action.key === "pause") {
@@ -66,9 +67,9 @@ async function run(action, ctx) {
         try {
           r = await viaSession();
         } catch (err) {
-          throw new Error(`Odtwarzacz nie odpowiada (${err.message})`);
+          throw new Error(tr`Odtwarzacz nie odpowiada (${err.message})`);
         }
-        return r === "ok" ? "Pauza" : "Nic nie gra";
+        return r === "ok" ? tr("Pauza") : tr("Nic nie gra");
       }
       try {
         if ((await viaSession()) === "ok") return "OK";
@@ -81,7 +82,7 @@ async function run(action, ctx) {
     case "volume": {
       if (action.key === "set") {
         await runFast(`[Deck.Audio]::SetMute($false); [Deck.Audio]::SetLevel(${action.level})`);
-        return `Głośność ${action.level}%`;
+        return tr`Głośność ${action.level}%`;
       }
       const times = action.key === "mute" ? 1 : action.steps || 3;
       await runFast(`[Deck.Keys]::Tap(${VOLUME_VK[action.key]}, ${times})`);
@@ -93,7 +94,7 @@ async function run(action, ctx) {
       if (action.focus !== false && !action.admin && !action.args && worker.ready) {
         for (const name of processCandidates(action.target)) {
           try {
-            if ((await worker.run(`[Deck.Win]::Focus('${psq(name)}')`, 4000)) === "True") return "Przełączono na okno";
+            if ((await worker.run(`[Deck.Win]::Focus('${psq(name)}')`, 4000)) === "True") return tr("Przełączono na okno");
           } catch {
             break;
           }
@@ -111,7 +112,7 @@ async function run(action, ctx) {
             `'ok'`,
           ].join("\n")
         );
-        return "Potwierdź na komputerze (okno administratora)";
+        return tr("Potwierdź na komputerze (okno administratora)");
       }
       const script = action.args
         ? `Start-Process -FilePath '${psq(action.target)}' -ArgumentList '${psq(action.args)}'`
@@ -144,8 +145,8 @@ async function run(action, ctx) {
 
     case "terminal": {
       const out = await runFast(terminalScript(action), 8000);
-      if (action.admin) return "Potwierdź uruchomienie na komputerze";
-      return out === "console" && action.window !== "console" ? "Otwarto (brak Windows Terminal)" : "Otwarto terminal";
+      if (action.admin) return tr("Potwierdź uruchomienie na komputerze");
+      return out === "console" && action.window !== "console" ? tr("Otwarto (brak Windows Terminal)") : tr("Otwarto terminal");
     }
 
     case "system":
@@ -163,37 +164,37 @@ async function run(action, ctx) {
           return "OK";
         case "shutdown":
           await runPS("shutdown.exe /s /t 5");
-          return "Wyłączanie za 5 s";
+          return tr("Wyłączanie za 5 s");
         case "restart":
           await runPS("shutdown.exe /r /t 5");
-          return "Restart za 5 s";
+          return tr("Restart za 5 s");
         case "abort":
           await runPS("shutdown.exe /a");
-          return "Anulowano";
+          return tr("Anulowano");
         case "emptybin":
           await runPS("Clear-RecycleBin -Force -ErrorAction SilentlyContinue");
           return "OK";
         case "dnsflush":
           await runPS("ipconfig.exe /flushdns | Out-Null");
-          return "Wyczyszczono pamięć DNS";
+          return tr("Wyczyszczono pamięć DNS");
         case "explorer":
           await runPS("Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue");
-          return "Eksplorator uruchamia się ponownie";
+          return tr("Eksplorator uruchamia się ponownie");
         case "wslstop":
           await runPS("wsl.exe --shutdown");
-          return "WSL zatrzymany";
+          return tr("WSL zatrzymany");
         case "power-high":
         case "power-balanced":
         case "power-saver": {
           const scheme = { "power-high": "SCHEME_MIN", "power-balanced": "SCHEME_BALANCED", "power-saver": "SCHEME_MAX" }[action.key];
           await runPS(`powercfg.exe /setactive ${scheme}`);
-          return { "power-high": "Plan: wysoka wydajność", "power-balanced": "Plan: zrównoważony", "power-saver": "Plan: oszczędzanie energii" }[action.key];
+          return { "power-high": tr("Plan: wysoka wydajność"), "power-balanced": tr("Plan: zrównoważony"), "power-saver": tr("Plan: oszczędzanie energii") }[action.key];
         }
         default: {
           const svc = ADMIN_SYSTEM_KEYS[action.key];
           if (svc && ctx.admin) return ctx.admin.service(svc);
-          if (svc) throw new Error("Ta akcja działa w trybie administratora");
-          throw new Error(`Nieznana akcja systemowa: ${action.key}`);
+          if (svc) throw new Error(tr("Ta akcja działa w trybie administratora"));
+          throw new Error(tr`Nieznana akcja systemowa: ${action.key}`);
         }
       }
 
@@ -201,9 +202,9 @@ async function run(action, ctx) {
       return runService(action, { services: ctx.services, admin: ctx.admin });
 
     case "fans": {
-      if (!ctx.admin) throw new Error("Ta akcja działa w trybie administratora");
+      if (!ctx.admin) throw new Error(tr("Ta akcja działa w trybie administratora"));
       await ctx.admin.profile(action.profile);
-      return { auto: "Wentylatory: ustawienia BIOS", quiet: "Wentylatory: cicho", balanced: "Wentylatory: zrównoważone", full: "Wentylatory: pełne obroty", custom: "Wentylatory: własna krzywa" }[action.profile];
+      return { auto: tr("Wentylatory: ustawienia BIOS"), quiet: tr("Wentylatory: cicho"), balanced: tr("Wentylatory: zrównoważone"), full: tr("Wentylatory: pełne obroty"), custom: tr("Wentylatory: własna krzywa") }[action.profile];
     }
 
     case "macro": {
@@ -214,12 +215,12 @@ async function run(action, ctx) {
         try {
           await run(step.action, ctx);
         } catch (err) {
-          throw new Error(`Krok ${i + 1}: ${err.message}`);
+          throw new Error(tr`Krok ${i + 1}: ${err.message}`);
         }
         if (step.delay) await sleep(step.delay);
       }
       ctx.onStep?.(total, total);
-      return `Preset: ${total} ${total === 1 ? "krok" : total < 5 ? "kroki" : "kroków"}`;
+      return tr`Preset: ${total} ${plural(total, "krok", "kroki", "kroków")}`;
     }
 
     case "smart":
@@ -229,19 +230,19 @@ async function run(action, ctx) {
       return runAudio(action);
 
     case "timer": {
-      if (!ctx.timers) throw new Error("Minutnik jest niedostępny");
-      const t = ctx.timers.start({ minutes: action.minutes, then: action.then, button: action.button, label: action.label, source: ctx.source || "przycisk" });
+      if (!ctx.timers) throw new Error(tr("Minutnik jest niedostępny"));
+      const t = ctx.timers.start({ minutes: action.minutes, then: action.then, button: action.button, label: action.label, source: ctx.source || tr("przycisk") });
       ctx.startedTimers?.push({ id: t.id, minutes: t.minutes, label: t.label });
-      return `Minutnik: ${t.minutes} min`;
+      return tr`Minutnik: ${t.minutes} min`;
     }
 
     case "page":
     case "widget":
     case "tool":
-      throw new Error("Ta akcja działa tylko w panelu");
+      throw new Error(tr("Ta akcja działa tylko w panelu"));
 
     default:
-      throw new Error(`Nieznany typ akcji: ${action.type}`);
+      throw new Error(tr`Nieznany typ akcji: ${action.type}`);
   }
 }
 
@@ -250,48 +251,50 @@ async function execute(rawAction, ctx = {}) {
   return run(action, ctx);
 }
 
+const appLabel = (a) => (a.app === "_system" ? tr("Dźwięki systemowe") : a.name || a.app);
+
 async function runAudio(a) {
-  if (!worker.ready) throw new Error("Mikser jest niedostępny (worker PowerShell nie działa)");
+  if (!worker.ready) throw new Error(tr("Mikser jest niedostępny (worker PowerShell nie działa)"));
   switch (a.op) {
     case "output": {
       const name = await worker.run(`[Deck.Mixer]::SetDefault('${psq(a.device)}', '${psq(a.name || "")}')`);
       audioCache = null;
-      return `Wyjście: ${name || a.name || "zmienione"}`;
+      return tr`Wyjście: ${name || a.name || tr("zmienione")}`;
     }
     case "cycle": {
       const name = await worker.run("[Deck.Mixer]::Cycle()");
       audioCache = null;
-      return `Wyjście: ${name}`;
+      return tr`Wyjście: ${name}`;
     }
     case "mic": {
       const muted = (await worker.run(`[Deck.Mixer]::SetMic(${MUTE_MODE[a.mode] ?? 2})`)) === "True";
-      return muted ? "Mikrofon wyciszony" : "Mikrofon włączony";
+      return muted ? tr("Mikrofon wyciszony") : tr("Mikrofon włączony");
     }
     case "appmute": {
       let muted;
       try {
         muted = (await worker.run(`[Deck.Mixer]::SetAppMute('${psq(a.app)}', ${MUTE_MODE[a.mode] ?? 2})`)) === "True";
       } catch (err) {
-        if (a.mode === "mute" && /nie odtwarza/.test(String(err.message))) return `${a.name || a.app}: cisza`;
+        if (a.mode === "mute" && err.message === tr("Ta aplikacja teraz nie odtwarza dźwięku")) return tr`${appLabel(a)}: cisza`;
         throw err;
       }
       audioCache = null;
-      return `${a.name || a.app}: ${muted ? "wyciszona" : "dźwięk włączony"}`;
+      return `${appLabel(a)}: ${muted ? tr("wyciszona") : tr("dźwięk włączony")}`;
     }
     case "appvol": {
       await worker.run(`[Deck.Mixer]::SetAppLevel('${psq(a.app)}', ${Number(a.level) || 0})`);
       audioCache = null;
-      return `${a.name || a.app}: ${a.level}%`;
+      return `${appLabel(a)}: ${a.level}%`;
     }
     default:
-      throw new Error("Nieznane działanie dźwięku");
+      throw new Error(tr("Nieznane działanie dźwięku"));
   }
 }
 
 let audioCache = null;
 async function readAudio() {
   if (audioCache && Date.now() - audioCache.at < 800) return audioCache.data;
-  if (!worker.ready) throw new Error("Mikser jest niedostępny");
+  if (!worker.ready) throw new Error(tr("Mikser jest niedostępny"));
   const out = await worker.run("'{\"devices\":' + [Deck.Mixer]::Devices() + ',\"apps\":' + [Deck.Mixer]::Apps() + ',\"mic\":' + [Deck.Mixer]::MicState() + '}'", 5000);
   const data = JSON.parse(out);
   audioCache = { at: Date.now(), data };

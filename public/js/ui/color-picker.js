@@ -1,5 +1,6 @@
 import { h, icon, clamp, haptic } from "../utils.js";
 import { openPopover } from "./popover.js";
+import { tr } from "../i18n.js";
 
 const HEX = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i;
 
@@ -68,7 +69,7 @@ function drag(el, fn, done) {
   });
 }
 
-export function openColorPicker(anchor, { value = "#22d3ee", title = "Własny kolor", onInput, onChange, previewEl = null, preview } = {}) {
+export function openColorPicker(anchor, { value = "#22d3ee", title = tr("Własny kolor"), onInput, onChange, previewEl = null, preview } = {}) {
   let hsv = hexToHsv(value);
   let hex = normHex(value) || hsvToHex(hsv);
   let sent = hex;
@@ -76,16 +77,16 @@ export function openColorPicker(anchor, { value = "#22d3ee", title = "Własny ko
   const dot = h("span", { class: "cp-dot" });
   const sv = h(
     "div",
-    { class: "cp-sv", tabindex: "0", role: "slider", "aria-label": "Nasycenie i jasność", "aria-valuetext": "" },
+    { class: "cp-sv", tabindex: "0", role: "slider", "aria-label": tr("Nasycenie i jasność"), "aria-valuetext": "" },
     h("span", { class: "cp-sv-move", "aria-hidden": "true" }, dot)
   );
   const hueKnob = h("span", { class: "cp-knob" });
   const hue = h(
     "div",
-    { class: "cp-hue", tabindex: "0", role: "slider", "aria-label": "Odcień", "aria-valuemin": "0", "aria-valuemax": "360" },
+    { class: "cp-hue", tabindex: "0", role: "slider", "aria-label": tr("Odcień"), "aria-valuemin": "0", "aria-valuemax": "360" },
     h("span", { class: "cp-hue-move", "aria-hidden": "true" }, hueKnob)
   );
-  const field = h("input", { class: "input input-mono cp-hex", type: "text", maxlength: "7", autocomplete: "off", spellcheck: "false", autocapitalize: "none", "aria-label": "Kolor w zapisie szesnastkowym", value: hex });
+  const field = h("input", { class: "input input-mono cp-hex", type: "text", maxlength: "7", autocomplete: "off", spellcheck: "false", autocapitalize: "none", "aria-label": tr("Kolor w zapisie szesnastkowym"), value: hex });
 
   function paint({ keepField = false, silent = false } = {}) {
     hex = hsvToHex(hsv);
@@ -95,7 +96,7 @@ export function openColorPicker(anchor, { value = "#22d3ee", title = "Własny ko
     sv.style.setProperty("--c", hex);
     hue.style.setProperty("--h", (hsv.h / 360).toFixed(4));
     hue.style.setProperty("--hue", String(Math.round(hsv.h)));
-    sv.setAttribute("aria-valuetext", `nasycenie ${Math.round(hsv.s * 100)}%, jasność ${Math.round(hsv.v * 100)}%`);
+    sv.setAttribute("aria-valuetext", tr`nasycenie ${Math.round(hsv.s * 100)}%, jasność ${Math.round(hsv.v * 100)}%`);
     hue.setAttribute("aria-valuenow", String(Math.round(hsv.h)));
     if (!keepField) {
       field.value = hex;
@@ -157,7 +158,7 @@ export function openColorPicker(anchor, { value = "#22d3ee", title = "Własny ko
         { class: "cp" },
         sv,
         hue,
-        h("div", { class: "cp-row" }, field, h("button", { class: "btn btn-primary cp-done", type: "button", onClick: () => { commit(); c.close(); } }, icon("check"), "Gotowe")),
+        h("div", { class: "cp-row" }, field, h("button", { class: "btn btn-primary cp-done", type: "button", onClick: () => { commit(); c.close(); } }, icon("check"), tr("Gotowe"))),
         previewEl
       ),
     onClose: commit,

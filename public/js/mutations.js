@@ -1,6 +1,7 @@
 import { state, emit, pages, viewPages, currentPage, findButton } from "./state.js";
 import { saveConfig } from "./api.js";
 import { uid } from "./utils.js";
+import { tr } from "./i18n.js";
 
 function commit(detail = {}) {
   saveConfig();
@@ -93,7 +94,7 @@ export function duplicateButton(id) {
   const hit = findButton(id);
   if (!hit) return null;
   const copy = structuredClone(hit.button);
-  copy.label = copy.label ? `${copy.label} (kopia)`.slice(0, 40) : "";
+  copy.label = copy.label ? tr`${copy.label} (kopia)`.slice(0, 40) : "";
   return addButton(hit.page.id, copy, hit.index + 1);
 }
 

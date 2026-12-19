@@ -10,6 +10,7 @@ import { nextRun, openSchedules } from "./schedules.js";
 import { relativeDay } from "./ui/datepicker.js";
 import { activePresets, presetRestoreDialog } from "./presets.js";
 import { buttonIconName } from "./glyphs.js";
+import { tr } from "./i18n.js";
 
 function nextSchedule() {
   let best = null;
@@ -24,12 +25,12 @@ function nextSchedule() {
 function scheduleName(s) {
   if (s.name) return s.name;
   const first = findButton(s.buttons?.[0])?.button;
-  return first?.label || "Zadanie";
+  return first?.label || tr("Zadanie");
 }
 
 function whenShort(at) {
   const secs = Math.ceil((at.getTime() - Date.now()) / 1000);
-  if (secs < 60) return `za ${Math.max(1, secs)} s`;
+  if (secs < 60) return tr`za ${Math.max(1, secs)} s`;
   if (secs < 3600 * 3) return timeUntil(at.getTime());
   return `${relativeDay(at)} ${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
 }
@@ -38,7 +39,7 @@ export function createQuickPanel() {
   const guest = isGuest();
 
   const val = h("b", { class: "qk-val", text: "-" });
-  const mute = h("button", { class: "qk-ico fx", type: "button", "aria-label": "Wycisz / przywróć dźwięk", "data-tip": "Wycisz / przywróć" }, icon("volume-2"));
+  const mute = h("button", { class: "qk-ico fx", type: "button", "aria-label": tr("Wycisz / przywróć dźwięk"), "data-tip": tr("Wycisz / przywróć") }, icon("volume-2"));
   const send = throttle((level) => setVolume(level, { quiet: true }), 120);
   let pending = null;
   let pendingT = 0;
@@ -46,7 +47,7 @@ export function createQuickPanel() {
     min: 0,
     max: 100,
     value: state.live.volume?.level ?? 50,
-    label: "Głośność komputera",
+    label: tr("Głośność komputera"),
     format: (v) => `${v}%`,
     className: "qk-slider",
     onInput: (v) => {
@@ -66,7 +67,7 @@ export function createQuickPanel() {
     animate(mute, [{ transform: "scale(0.85)" }, { transform: "scale(1)" }], { duration: 260, easing: EASE.spring });
     toggleMute();
   });
-  const mic = guest ? null : h("button", { class: "qk-ico qk-mic fx", type: "button", "aria-label": "Mikrofon", "data-tip": "Wycisz / włącz mikrofon" }, icon("mic"));
+  const mic = guest ? null : h("button", { class: "qk-ico qk-mic fx", type: "button", "aria-label": tr("Mikrofon"), "data-tip": tr("Wycisz / włącz mikrofon") }, icon("mic"));
   mic?.addEventListener("click", () => {
     haptic(10);
     animate(mic, [{ transform: "scale(0.85)" }, { transform: "scale(1)" }], { duration: 260, easing: EASE.spring });
@@ -99,22 +100,22 @@ export function createQuickPanel() {
       mic.replaceChildren(icon(name));
     }
     mic.setAttribute("aria-pressed", String(m === 1));
-    mic.setAttribute("aria-label", m === 1 ? "Mikrofon wyciszony. Włącz" : "Mikrofon włączony. Wycisz");
+    mic.setAttribute("aria-label", m === 1 ? tr("Mikrofon wyciszony. Włącz") : tr("Mikrofon włączony. Wycisz"));
   }
 
   const rows = h("div", { class: "qk-rows" });
   const presetRows = new Map();
   const timerRows = new Map();
   const sched = { t: h("span", { class: "qk-meta" }), n: h("span", { class: "qk-name" }) };
-  const schedRow = guest ? null : h("button", { class: "qk-row fx", type: "button", "data-tip": "Automatyzacje", onClick: () => openSchedules() }, h("span", { class: "qk-ri" }, icon("calendar-clock")), sched.n, sched.t);
+  const schedRow = guest ? null : h("button", { class: "qk-row fx", type: "button", "data-tip": tr("Automatyzacje"), onClick: () => openSchedules() }, h("span", { class: "qk-ri" }, icon("calendar-clock")), sched.n, sched.t);
 
   function presetRow(p) {
     let r = presetRows.get(p.buttonId);
     const b = findButton(p.buttonId)?.button;
     if (!r) {
       const name = h("span", { class: "qk-name" });
-      const back = h("span", { class: "qk-act" }, icon("undo-2"), "Wróć");
-      const el = h("button", { class: "qk-row is-preset fx", type: "button", "data-tip": "Preset działa. Kliknij, aby zobaczyć, co wróci" }, h("span", { class: "qk-ri" }, icon(b ? buttonIconName(b) : "workflow")), name, back);
+      const back = h("span", { class: "qk-act" }, icon("undo-2"), tr("Wróć"));
+      const el = h("button", { class: "qk-row is-preset fx", type: "button", "data-tip": tr("Preset działa. Kliknij, aby zobaczyć, co wróci") }, h("span", { class: "qk-ri" }, icon(b ? buttonIconName(b) : "workflow")), name, back);
       el.addEventListener("click", () => {
         const btn = findButton(p.buttonId)?.button;
         if (btn) presetRestoreDialog(btn);
@@ -132,16 +133,16 @@ export function createQuickPanel() {
     if (!r) {
       const time = h("span", { class: "qk-meta qk-clock" });
       const bar = h("span", { class: "qk-tbar", "aria-hidden": "true" });
-      const main = h("button", { class: "qk-tmain", type: "button", "aria-label": "Otwórz minutniki", onClick: () => openTimers() }, h("span", { class: "qk-ri" }, icon("timer")), h("span", { class: "qk-name", text: t.label || `Minutnik ${t.minutes} min` }), time);
-      const add = h("button", { class: "qk-tbtn fx", type: "button", "aria-label": "Dodaj 5 minut", "data-tip": "Jeszcze 5 minut" }, icon("plus"), h("span", { text: "5" }));
-      const stop = h("button", { class: "qk-tbtn is-stop fx", type: "button", "aria-label": "Zatrzymaj minutnik", "data-tip": "Zatrzymaj" }, icon("x"));
+      const main = h("button", { class: "qk-tmain", type: "button", "aria-label": tr("Otwórz minutniki"), onClick: () => openTimers() }, h("span", { class: "qk-ri" }, icon("timer")), h("span", { class: "qk-name", text: t.label || tr`Minutnik ${t.minutes} min` }), time);
+      const add = h("button", { class: "qk-tbtn fx", type: "button", "aria-label": tr("Dodaj 5 minut"), "data-tip": tr("Jeszcze 5 minut") }, icon("plus"), h("span", { text: "5" }));
+      const stop = h("button", { class: "qk-tbtn is-stop fx", type: "button", "aria-label": tr("Zatrzymaj minutnik"), "data-tip": tr("Zatrzymaj") }, icon("x"));
       add.addEventListener("click", () => {
         haptic(8);
         animate(add, [{ transform: "scale(0.86)" }, { transform: "scale(1)" }], { duration: 260, easing: EASE.spring });
         extendTimer(t.id, 300);
       });
       stop.addEventListener("click", () => cancelTimer(t.id));
-      const el = h("div", { class: "qk-row is-timer fx", role: "group", "aria-label": "Minutnik" }, main, h("span", { class: "qk-tacts" }, add, stop), bar);
+      const el = h("div", { class: "qk-row is-timer fx", role: "group", "aria-label": tr("Minutnik") }, main, h("span", { class: "qk-tacts" }, add, stop), bar);
       r = { el, time, bar };
       timerRows.set(t.id, r);
     }
@@ -174,7 +175,7 @@ export function createQuickPanel() {
     rows.hidden = !rows.childElementCount;
   }
 
-  const el = h("section", { class: "side-quick", "aria-label": "Na skróty" }, h("span", { class: "side-label" }, icon("zap"), "Na skróty"), h("div", { class: "qk-card" }, volRow, rows));
+  const el = h("section", { class: "side-quick", "aria-label": tr("Na skróty") }, h("span", { class: "side-label" }, icon("zap"), tr("Na skróty")), h("div", { class: "qk-card" }, volRow, rows));
 
   paintVolume();
   paintMic();

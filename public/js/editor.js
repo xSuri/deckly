@@ -19,6 +19,7 @@ import { addButton, updateButton, addPage, updatePage, deletePage, movePage } fr
 import { galleryPicker, exportPage, importPageFile } from "./gallery.js";
 import { glyphFor, pageIconName } from "./glyphs.js";
 import { pageAppsField } from "./autopage.js";
+import { tr } from "./i18n.js";
 
 function previewSize(size) {
   const [sw, sh] = parseSize(size);
@@ -58,7 +59,7 @@ function typeBadge(type, meta) {
 export function openButtonEditor({ pageId, buttonId, template, at = null, prepare = null } = {}) {
   const hit = buttonId ? findButton(buttonId) : null;
   if (buttonId && !hit) {
-    toast("Ten przycisk już nie istnieje", { type: "err" });
+    toast(tr("Ten przycisk już nie istnieje"), { type: "err" });
     return;
   }
   const isNew = !hit;
@@ -77,7 +78,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
   const typeHost = h("div");
   function paintTypeCards() {
     typeCards = radioCards({
-      label: "Typ akcji",
+      label: tr("Typ akcji"),
       value: draft.action?.type,
       options: TYPE_ORDER.map((t) => ({ value: t, label: ACTION_TYPES[t].label, desc: ACTION_TYPES[t].desc, icon: ACTION_TYPES[t].icon, art: typeArt(t), color: ACTION_TYPES[t].color })),
       onChange: (t) => setType(t, true),
@@ -114,7 +115,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
     paintLook();
     refreshPreview();
     haptic(10);
-    toast(`Szablon „${t.label}” wczytany`, { type: "ok", icon: t.icon, detail: "Sprawdź szczegóły i zapisz." });
+    toast(tr`Szablon „${t.label}” wczytany`, { type: "ok", icon: t.icon, detail: tr("Sprawdź szczegóły i zapisz.") });
     setTimeout(() => wiz.go(t.action.type === "widget" ? 2 : 1), 120);
   }
 
@@ -135,7 +136,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
       animate(grid, [{ opacity: 0.4 }, { opacity: 1 }], { duration: 160 });
     };
     const cats = createSegmented({
-      label: "Kategoria szablonów",
+      label: tr("Kategoria szablonów"),
       value: TEMPLATE_CATEGORIES[0],
       options: TEMPLATE_CATEGORIES.map((c) => ({ value: c, label: c })),
       onChange: paintTpl,
@@ -144,9 +145,9 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
     return h(
       "div",
       { class: "form-stack" },
-      h("h3", { class: "section-title", text: "Co ma robić przycisk?" }),
+      h("h3", { class: "section-title", text: tr("Co ma robić przycisk?") }),
       typeHost,
-      h("div", { class: "divider-text" }, h("span", { text: "albo zacznij od gotowca" })),
+      h("div", { class: "divider-text" }, h("span", { text: tr("albo zacznij od gotowca") })),
       h("div", { class: "seg-scroll" }, cats.el),
       grid
     );
@@ -159,7 +160,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
     renderedVersion = formVersion;
     const meta = ACTION_TYPES[draft.action.type];
     detailsHost.replaceChildren(
-      h("div", { class: "type-chip", style: { "--accent": accentVar(meta.color) } }, typeBadge(draft.action.type, meta), h("span", {}, h("b", { text: meta.label }), h("small", { text: meta.desc })), h("button", { class: "btn btn-ghost btn-sm", type: "button", onClick: () => wiz.go(0) }, "Zmień")),
+      h("div", { class: "type-chip", style: { "--accent": accentVar(meta.color) } }, typeBadge(draft.action.type, meta), h("span", {}, h("b", { text: meta.label }), h("small", { text: meta.desc })), h("button", { class: "btn btn-ghost btn-sm", type: "button", onClick: () => wiz.go(0) }, tr("Zmień"))),
       renderActionForm(draft.action, {
         pages: pages(),
         onChange: (a, m = {}) => {
@@ -192,7 +193,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
   }
 
   const lookHost = h("div");
-  const stage = h("div", { class: "preview-stage", "aria-label": "Podgląd kafelka" });
+  const stage = h("div", { class: "preview-stage", "aria-label": tr("Podgląd kafelka") });
   let pv = null;
   function refreshPreview() {
     pv?.destroy();
@@ -201,7 +202,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
   }
 
   function paintLook() {
-    const labelInput = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", enterkeyhint: "done", placeholder: "Bez nazwy (sama ikona)", value: draft.label || "" });
+    const labelInput = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", enterkeyhint: "done", placeholder: tr("Bez nazwy (sama ikona)"), value: draft.label || "" });
     const count = h("span", { class: "field-count", text: `${(draft.label || "").length}/40` });
     labelInput.addEventListener("input", () => {
       draft.label = labelInput.value;
@@ -215,10 +216,10 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
           count.textContent = `${draft.label.length}/40`;
           e.currentTarget.remove();
           refreshPreview();
-        } }, icon("lightbulb"), "Podpowiedz nazwę")
+        } }, icon("lightbulb"), tr("Podpowiedz nazwę"))
       : null;
 
-    const iconBtn = h("button", { class: "icon-btn-lg", type: "button", "aria-label": "Wybierz ikonę" });
+    const iconBtn = h("button", { class: "icon-btn-lg", type: "button", "aria-label": tr("Wybierz ikonę") });
     const paintIconBtn = () => iconBtn.replaceChildren(draft.appIcon ? tileIcon({ appIcon: draft.appIcon, action: draft.action }) : icon(draft.icon || actionIcon(draft.action)));
     paintIconBtn();
     iconBtn.addEventListener("click", () =>
@@ -269,8 +270,8 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
     const appId = draft.appIcon || appIdFromTarget(draft.action?.target);
     const appIconRow = appId && draft.action?.type === "open"
       ? toggleRow({
-          title: "Prawdziwa ikona aplikacji",
-          desc: "Ikona z komputera zamiast symbolu",
+          title: tr("Prawdziwa ikona aplikacji"),
+          desc: tr("Ikona z komputera zamiast symbolu"),
           iconName: "app-window",
           checked: Boolean(draft.appIcon),
           onChange: (v) => {
@@ -282,8 +283,8 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
         })
       : null;
     const confirmRow = toggleRow({
-      title: "Pytaj przed wykonaniem",
-      desc: "Dla akcji, których nie chcesz odpalić przypadkiem",
+      title: tr("Pytaj przed wykonaniem"),
+      desc: tr("Dla akcji, których nie chcesz odpalić przypadkiem"),
       iconName: "shield-check",
       checked: Boolean(draft.confirm),
       onChange: (v) => {
@@ -296,8 +297,8 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
     const trayOk = Boolean(draft.action && SERVER_TYPES.includes(draft.action.type));
     const trayRow = trayOk
       ? toggleRow({
-          title: "W menu ikony na komputerze",
-          desc: draft.confirm ? "Przyciski z pytaniem przed wykonaniem nie trafiają do menu" : "Pozycja w Szybkich akcjach (prawy klik ikony w zasobniku albo okna na pasku zadań)",
+          title: tr("W menu ikony na komputerze"),
+          desc: draft.confirm ? tr("Przyciski z pytaniem przed wykonaniem nie trafiają do menu") : tr("Pozycja w Szybkich akcjach (prawy klik ikony w zasobniku albo okna na pasku zadań)"),
           iconName: "panels-top-left",
           checked: Boolean(draft.tray),
           onChange: (v) => {
@@ -314,10 +315,10 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
         h(
           "div",
           { class: "form-stack" },
-          h("div", { class: "field" }, h("label", { class: "field-label" }, isWidget ? "Podpis (opcjonalnie)" : "Nazwa", count), h("div", { class: "icon-field" }, isWidget ? null : iconBtn, labelInput), suggest),
-          h("div", { class: "field" }, h("span", { class: "field-label", text: "Kolor" }), swatches.el),
+          h("div", { class: "field" }, h("label", { class: "field-label" }, isWidget ? tr("Podpis (opcjonalnie)") : tr("Nazwa"), count), h("div", { class: "icon-field" }, isWidget ? null : iconBtn, labelInput), suggest),
+          h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Kolor") }), swatches.el),
           appIconRow?.el || null,
-          h("div", { class: "field" }, h("span", { class: "field-label" }, "Rozmiar kafelka", sizeText), sizes.el, h("p", { class: "field-hint", text: "Szerokość × wysokość w kratkach siatki. Na wąskim ekranie szeroki kafelek zwęzi się sam." })),
+          h("div", { class: "field" }, h("span", { class: "field-label" }, tr("Rozmiar kafelka"), sizeText), sizes.el, h("p", { class: "field-hint", text: tr("Szerokość × wysokość w kratkach siatki. Na wąskim ekranie szeroki kafelek zwęzi się sam.") })),
           isWidget ? null : confirmRow.el,
           trayRow?.el || null
         )
@@ -327,23 +328,23 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
   }
 
   const wiz = openWizard({
-    title: isNew ? "Nowy przycisk" : "Edytuj przycisk",
-    subtitle: isNew ? `Strona: ${pages().find((p) => p.id === targetPage)?.name || ""}` : hit.button.label || describeAction(hit.button.action),
+    title: isNew ? tr("Nowy przycisk") : tr("Edytuj przycisk"),
+    subtitle: isNew ? tr`Strona: ${pages().find((p) => p.id === targetPage)?.name || ""}` : hit.button.label || describeAction(hit.button.action),
     icon: isNew ? "plus" : "pencil",
     size: "lg",
     free: !isNew,
     start: isNew ? 0 : 1,
-    finishText: isNew ? "Dodaj przycisk" : "Zapisz",
+    finishText: isNew ? tr("Dodaj przycisk") : tr("Zapisz"),
     steps: [
       {
         id: "action",
-        title: "Akcja",
+        title: tr("Akcja"),
         render: stepAction,
-        validate: () => (draft.action ? true : "Wybierz, co ma robić przycisk"),
+        validate: () => (draft.action ? true : tr("Wybierz, co ma robić przycisk")),
       },
       {
         id: "details",
-        title: "Szczegóły",
+        title: tr("Szczegóły"),
         render: () => detailsHost,
         onEnter: paintDetails,
         validate: () => validateAction(draft.action, { pages: pages() }),
@@ -354,7 +355,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
                 {
                   class: "btn btn-ghost",
                   type: "button",
-                  "aria-label": "Testuj akcję",
+                  "aria-label": tr("Testuj akcję"),
                   onClick: async (e) => {
                     const btn = e.currentTarget;
                     const r = validateAction(draft.action, { pages: pages() });
@@ -370,13 +371,13 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
                   },
                 },
                 icon("play"),
-                h("span", { class: "btn-text", text: "Testuj" })
+                h("span", { class: "btn-text", text: tr("Testuj") })
               )
             : null,
       },
       {
         id: "look",
-        title: "Wygląd",
+        title: tr("Wygląd"),
         render: () => {
           lookHost.dataset.v = String(formVersion);
           paintLook();
@@ -401,10 +402,10 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
           out.at = [...at];
         }
         addButton(targetPage, out);
-        toast(out.label ? `Dodano „${out.label}”` : "Dodano przycisk", { type: "ok", icon: "check" });
+        toast(out.label ? tr`Dodano „${out.label}”` : tr("Dodano przycisk"), { type: "ok", icon: "check" });
       } else {
         updateButton(hit.button.id, out);
-        toast("Zapisano zmiany", { type: "ok" });
+        toast(tr("Zapisano zmiany"), { type: "ok" });
       }
       haptic([10, 30, 10]);
       return true;
@@ -417,20 +418,20 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
 }
 
 const PAGE_PRESETS = [
-  ["code", "Dev"], ["music", "Muzyka"], ["gamepad-2", "Gry"], ["briefcase", "Praca"], ["house", "Dom"], ["settings", "System"], ["message-circle", "Czat"], ["clapperboard", "Kino"],
+  ["code", tr("Dev")], ["music", tr("Muzyka")], ["gamepad-2", tr("Gry")], ["briefcase", tr("Praca")], ["house", tr("Dom")], ["settings", "System"], ["message-circle", tr("Czat")], ["clapperboard", tr("Kino")],
 ];
 
-const PAGE_COLORS = [{ value: "", label: "Bez koloru (motyw)", hex: "transparent", className: "swatch--none" }, ...COLORS];
+const PAGE_COLORS = [{ value: "", label: tr("Bez koloru (motyw)"), hex: "transparent", className: "swatch--none" }, ...COLORS];
 
 function pageForm({ name = "", pageIcon = "", color = "", onSubmit, onColor }) {
   let curIcon = pageIcon;
   let curColor = color;
-  const nameInput = h("input", { class: "input", type: "text", maxlength: "24", autocomplete: "off", enterkeyhint: "done", placeholder: "Np. Muzyka", value: name });
-  const iconBtn = h("button", { class: "icon-btn-lg", type: "button", "aria-label": "Ikona strony" });
+  const nameInput = h("input", { class: "input", type: "text", maxlength: "24", autocomplete: "off", enterkeyhint: "done", placeholder: tr("Np. Muzyka"), value: name });
+  const iconBtn = h("button", { class: "icon-btn-lg", type: "button", "aria-label": tr("Ikona strony") });
   const paintIcon = () => iconBtn.replaceChildren(icon(curIcon || "layers"));
   paintIcon();
   iconBtn.addEventListener("click", () =>
-    openIconPicker({ anchor: iconBtn, title: "Ikona strony", allowNone: false, value: { icon: curIcon }, onPick: ({ icon: ic }) => { curIcon = ic || ""; paintIcon(); } })
+    openIconPicker({ anchor: iconBtn, title: tr("Ikona strony"), allowNone: false, value: { icon: curIcon }, onPick: ({ icon: ic }) => { curIcon = ic || ""; paintIcon(); } })
   );
   nameInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
@@ -448,7 +449,7 @@ function pageForm({ name = "", pageIcon = "", color = "", onSubmit, onColor }) {
   const swatches = createSwatches({
     colors: PAGE_COLORS,
     value: curColor,
-    label: "Kolor strony",
+    label: tr("Kolor strony"),
     onChange: (v) => {
       curColor = v;
       onColor?.(v);
@@ -456,9 +457,9 @@ function pageForm({ name = "", pageIcon = "", color = "", onSubmit, onColor }) {
   });
   return {
     nodes: [
-      h("div", { class: "field" }, h("label", { class: "field-label", text: "Nazwa i ikona" }), h("div", { class: "icon-field" }, iconBtn, nameInput)),
+      h("div", { class: "field" }, h("label", { class: "field-label", text: tr("Nazwa i ikona") }), h("div", { class: "icon-field" }, iconBtn, nameInput)),
       presets,
-      h("div", { class: "field" }, h("span", { class: "field-label" }, "Kolor strony", h("span", { class: "opt", text: "zakładka i tło" })), swatches.el),
+      h("div", { class: "field" }, h("span", { class: "field-label" }, tr("Kolor strony"), h("span", { class: "opt", text: tr("zakładka i tło") })), swatches.el),
     ],
     get values() {
       return { name: nameInput.value.trim(), icon: curIcon, color: curColor };
@@ -469,7 +470,7 @@ function pageForm({ name = "", pageIcon = "", color = "", onSubmit, onColor }) {
 
 export function openNewPageDialog() {
   if (pages().length >= 30) {
-    toast("Osiągnięto limit 30 stron", { type: "err" });
+    toast(tr("Osiągnięto limit 30 stron"), { type: "err" });
     return;
   }
   let form;
@@ -477,17 +478,17 @@ export function openNewPageDialog() {
     dlg.close();
     emit("goto-page", { id: page.id });
     const n = page.buttons.length;
-    toast(`Dodano stronę „${page.name}”`, {
+    toast(tr`Dodano stronę „${page.name}”`, {
       type: "ok",
       icon: pageIconName(page),
-      detail: n ? `${n} ${plural(n, "przycisk", "przyciski", "przycisków")}${from}${skipped ? `, pominięto ${skipped}` : ""}` : undefined,
-      action: n ? { label: "Cofnij", onClick: () => deletePage(page.id) } : undefined,
+      detail: n ? [[`${n} ${plural(n, "przycisk", "przyciski", "przycisków")}`, from].filter(Boolean).join(" "), skipped && tr`pominięto ${skipped}`].filter(Boolean).join(", ") : undefined,
+      action: n ? { label: tr("Cofnij"), onClick: () => deletePage(page.id) } : undefined,
     });
   };
   const submit = () => {
     const { name, icon: ic, color } = form.values;
     if (!name) {
-      toast("Podaj nazwę strony", { type: "err" });
+      toast(tr("Podaj nazwę strony"), { type: "err" });
       animate(form.nameInput, [{ transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 280 });
       return;
     }
@@ -495,7 +496,7 @@ export function openNewPageDialog() {
   };
   form = pageForm({ onSubmit: submit });
   const gallery = galleryPicker({
-    onPick: (p) => created(addPage({ name: p.name, icon: p.icon, color: p.color, buttons: p.buttons }), { from: " z galerii" }),
+    onPick: (p) => created(addPage({ name: p.name, icon: p.icon, color: p.color, buttons: p.buttons }), { from: tr("z galerii") }),
   });
   const importBtn = h(
     "button",
@@ -505,20 +506,20 @@ export function openNewPageDialog() {
       onClick: async () => {
         const p = await importPageFile();
         if (!p || !dlg.el.isConnected) return;
-        created(addPage(p), { skipped: p.skipped, from: " z pliku" });
+        created(addPage(p), { skipped: p.skipped, from: tr("z pliku") });
       },
     },
     icon("upload"),
-    "Wczytaj stronę z pliku"
+    tr("Wczytaj stronę z pliku")
   );
   const dlg = openDialog({
-    title: "Nowa strona",
-    subtitle: "Pusta albo gotowa, z przyciskami",
+    title: tr("Nowa strona"),
+    subtitle: tr("Pusta albo gotowa, z przyciskami"),
     icon: "layers",
     size: "md",
-    body: [...form.nodes, h("div", { class: "section-title", text: "Gotowe strony" }), gallery, importBtn],
+    body: [...form.nodes, h("div", { class: "section-title", text: tr("Gotowe strony") }), gallery, importBtn],
     initialFocus: finePointer() ? form.nameInput : null,
-    footer: (c) => [h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, "Anuluj"), h("span", { class: "spacer" }), h("button", { class: "btn btn-primary", type: "button", onClick: submit }, icon("plus"), "Dodaj pustą")],
+    footer: (c) => [h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, tr("Anuluj")), h("span", { class: "spacer" }), h("button", { class: "btn btn-primary", type: "button", onClick: submit }, icon("plus"), tr("Dodaj pustą"))],
   });
 }
 
@@ -526,19 +527,19 @@ export async function askDeletePage(pageId, { close } = {}) {
   const page = pages().find((p) => p.id === pageId);
   if (!page) return false;
   if (pages().length <= 1) {
-    toast("To jedyna strona, nie można jej usunąć", { type: "err" });
+    toast(tr("To jedyna strona, nie można jej usunąć"), { type: "err" });
     return false;
   }
   const ok = await confirmDialog({
-    title: `Usunąć stronę „${page.name}”?`,
-    message: page.buttons.length ? `Razem z ${page.buttons.length} ${page.buttons.length === 1 ? "przyciskiem" : "przyciskami"}. Możesz to cofnąć zaraz po usunięciu.` : "Strona jest pusta.",
-    confirmText: "Usuń stronę",
+    title: tr`Usunąć stronę „${page.name}”?`,
+    message: page.buttons.length ? tr`Razem z ${page.buttons.length} ${plural(page.buttons.length, "przyciskiem", "przyciskami", "przyciskami")}. Możesz to cofnąć zaraz po usunięciu.` : tr("Strona jest pusta."),
+    confirmText: tr("Usuń stronę"),
     danger: true,
   });
   if (!ok) return false;
   const undo = deletePage(page.id);
   close?.();
-  if (undo) toast(`Usunięto stronę „${page.name}”`, { type: "info", icon: "trash-2", action: { label: "Cofnij", onClick: undo } });
+  if (undo) toast(tr`Usunięto stronę „${page.name}”`, { type: "info", icon: "trash-2", action: { label: tr("Cofnij"), onClick: undo } });
   return Boolean(undo);
 }
 
@@ -551,13 +552,13 @@ export function openPageDialog(pageId) {
   const submit = () => {
     const { name, icon: ic, color } = form.values;
     if (!name) {
-      toast("Podaj nazwę strony", { type: "err" });
+      toast(tr("Podaj nazwę strony"), { type: "err" });
       return;
     }
     saved = true;
     updatePage(page.id, { name, icon: ic, color, apps: appsField.values });
     dlg.close();
-    toast("Zapisano stronę", { type: "ok" });
+    toast(tr("Zapisano stronę"), { type: "ok" });
   };
   form = pageForm({ name: page.name, pageIcon: pageIconName(page), color: page.color || "", onSubmit: submit, onColor: (c) => emit("page-accent-preview", { id: page.id, color: c }) });
   const appsField = pageAppsField(page.apps || []);
@@ -565,19 +566,19 @@ export function openPageDialog(pageId) {
   const moveRow = h(
     "div",
     { class: "field" },
-    h("span", { class: "field-label", text: "Kolejność" }),
+    h("span", { class: "field-label", text: tr("Kolejność") }),
     h(
       "div",
       { class: "btn-row" },
-      h("button", { class: "btn btn-soft", type: "button", disabled: index === 0, onClick: () => { movePage(index, index - 1); dlg.close(); } }, icon("arrow-left"), "W lewo"),
-      h("button", { class: "btn btn-soft", type: "button", disabled: index === n - 1, onClick: () => { movePage(index, index + 1); dlg.close(); } }, "W prawo", icon("arrow-right"))
+      h("button", { class: "btn btn-soft", type: "button", disabled: index === 0, onClick: () => { movePage(index, index - 1); dlg.close(); } }, icon("arrow-left"), tr("W lewo")),
+      h("button", { class: "btn btn-soft", type: "button", disabled: index === n - 1, onClick: () => { movePage(index, index + 1); dlg.close(); } }, tr("W prawo"), icon("arrow-right"))
     )
   );
   const del = async () => {
     await askDeletePage(page.id, { close: () => dlg.close() });
   };
   const dlg = openDialog({
-    title: "Strona",
+    title: tr("Strona"),
     subtitle: `${page.buttons.length} ${plural(page.buttons.length, "przycisk", "przyciski", "przycisków")}`,
     icon: pageIconName(page),
     size: "sm",
@@ -586,16 +587,16 @@ export function openPageDialog(pageId) {
       appsField.el,
       n > 1 ? moveRow : null,
       page.buttons.length
-        ? h("button", { class: "btn btn-soft btn-block", type: "button", onClick: () => exportPage(page) }, icon("download"), "Zapisz stronę do pliku")
+        ? h("button", { class: "btn btn-soft btn-block", type: "button", onClick: () => exportPage(page) }, icon("download"), tr("Zapisz stronę do pliku"))
         : null,
     ],
     initialFocus: finePointer() ? form.nameInput : null,
     onClose: () => !saved && emit("page-accent-preview", { id: page.id, color: null }),
     footer: (c) => [
-      h("button", { class: "btn btn-danger", type: "button", disabled: n <= 1, onClick: del }, icon("trash-2"), "Usuń"),
+      h("button", { class: "btn btn-danger", type: "button", disabled: n <= 1, onClick: del }, icon("trash-2"), tr("Usuń")),
       h("span", { class: "spacer" }),
-      h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, "Anuluj"),
-      h("button", { class: "btn btn-primary", type: "button", onClick: submit }, "Zapisz"),
+      h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, tr("Anuluj")),
+      h("button", { class: "btn btn-primary", type: "button", onClick: submit }, tr("Zapisz")),
     ],
   });
 }

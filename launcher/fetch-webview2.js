@@ -39,22 +39,22 @@ function signedByMicrosoft(files) {
 async function fetchWebView2({ quiet = false } = {}) {
   const work = fs.mkdtempSync(path.join(os.tmpdir(), "webview2-"));
   try {
-    if (!quiet) console.log(`Pobieram WebView2 SDK ${VERSION} z NuGet…`);
+    if (!quiet) console.log(`Downloading WebView2 SDK ${VERSION} from NuGet…`);
     const res = await fetch(URL, { redirect: "follow" });
-    if (!res.ok) throw new Error(`NuGet odpowiedział ${res.status}`);
+    if (!res.ok) throw new Error(`NuGet answered ${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
     const hash = crypto.createHash("sha512").update(buf).digest("base64");
-    if (hash !== SHA512) throw new Error("Skrót paczki się nie zgadza (inna paczka niż przypięta)");
+    if (hash !== SHA512) throw new Error("The package hash does not match the pinned one");
     const pkg = path.join(work, "pkg.zip");
     fs.writeFileSync(pkg, buf);
     const out = path.join(work, "x");
     fs.mkdirSync(out);
     const tar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
     const t = spawnSync(tar, ["-xf", pkg, "-C", out, ...Object.keys(FILES)], { encoding: "utf8", windowsHide: true });
-    if (t.status !== 0) throw new Error(`Nie udało się rozpakować paczki: ${(t.stderr || "").trim()}`);
+    if (t.status !== 0) throw new Error(`The package could not be unpacked: ${(t.stderr || "").trim()}`);
     const dlls = Object.keys(FILES).filter((f) => f.endsWith(".dll")).map((f) => path.join(out, f));
     const sig = signedByMicrosoft(dlls);
-    if (!sig.ok) throw new Error(`Biblioteki bez ważnego podpisu Microsoftu:\n${sig.out}`);
+    if (!sig.ok) throw new Error(`Libraries without a valid Microsoft signature:\n${sig.out}`);
     fs.rmSync(DEST, { recursive: true, force: true });
     for (const [from, to] of Object.entries(FILES)) {
       const dst = path.join(DEST, to);
@@ -62,7 +62,7 @@ async function fetchWebView2({ quiet = false } = {}) {
       fs.copyFileSync(path.join(out, from), dst);
     }
     fs.writeFileSync(path.join(DEST, "VERSION"), `${VERSION}\n`);
-    if (!quiet) console.log(`Gotowe: ${DEST}`);
+    if (!quiet) console.log(`Done: ${DEST}`);
     return DEST;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
@@ -74,7 +74,7 @@ if (require.main === module) {
   const quiet = argv.includes("--quiet");
   if (argv.includes("--if-missing") && present()) process.exit(0);
   fetchWebView2({ quiet }).catch((err) => {
-    console.warn(`WebView2 nie zostało pobrane: ${err.message}`);
+    console.warn(`WebView2 was not downloaded: ${err.message}`);
     process.exit(quiet ? 0 : 1);
   });
 }

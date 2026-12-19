@@ -2,6 +2,7 @@ import { h, icon, animate, EASE, reduceMotion, finePointer } from "./utils.js";
 import { state, setPref, pages } from "./state.js";
 import { openDialog, dialogOpen } from "./ui/dialog.js";
 import { confetti } from "./ui/effects.js";
+import { tr } from "./i18n.js";
 
 const MOVE_MS = 520;
 
@@ -19,74 +20,74 @@ function buildSteps() {
   const steps = [
     {
       icon: "compass",
-      title: "Krótki samouczek",
-      text: "W pół minuty pokażę Ci, co gdzie jest. Możesz przerwać w każdej chwili, a samouczek wróci na życzenie z Ustawień i z wyszukiwarki.",
-      next: "Pokaż",
+      title: tr("Krótki samouczek"),
+      text: tr("W pół minuty pokażę Ci, co gdzie jest. Możesz przerwać w każdej chwili, a samouczek wróci na życzenie z Ustawień i z wyszukiwarki."),
+      next: tr("Pokaż"),
     },
     {
       target: () => firstVisible("#main .grid .tile[data-id]:not(.tile--widget)"),
       icon: mouse ? "mouse-pointer-click" : "hand",
-      title: "Kafelki to akcje",
+      title: tr("Kafelki to akcje"),
       text: mouse
-        ? "Kliknięcie od razu wykonuje akcję na komputerze: muzyka, aplikacja, skrót, makro. Prawy przycisk myszy otwiera menu kafelka."
-        : "Dotknięcie od razu wykonuje akcję na komputerze: muzyka, aplikacja, skrót, makro. Przytrzymaj kafelek, aby otworzyć jego menu.",
-      keys: mouse ? [["1-9", "uruchamia kafelek o tym numerze"]] : null,
+        ? tr("Kliknięcie od razu wykonuje akcję na komputerze: muzyka, aplikacja, skrót, makro. Prawy przycisk myszy otwiera menu kafelka.")
+        : tr("Dotknięcie od razu wykonuje akcję na komputerze: muzyka, aplikacja, skrót, makro. Przytrzymaj kafelek, aby otworzyć jego menu."),
+      keys: mouse ? [["1-9", tr("uruchamia kafelek o tym numerze")]] : null,
     },
     {
       target: () => firstVisible("#main .grid .tile--widget"),
       icon: "activity",
-      title: "Widżety na żywo",
-      text: "Muzyka z okładką, głośność, zegar i obciążenie komputera odświeżają się same. Niektóre otworzysz na pełnym ekranie przyciskiem w rogu.",
+      title: tr("Widżety na żywo"),
+      text: tr("Muzyka z okładką, głośność, zegar i obciążenie komputera odświeżają się same. Niektóre otworzysz na pełnym ekranie przyciskiem w rogu."),
     },
     {
       target: () => (pages().length > 1 ? firstVisible("#tabs-side, #tabs-dock") : null),
       icon: "layers",
-      title: "Strony",
+      title: tr("Strony"),
       text: mouse
-        ? "Każda strona to osobny zestaw kafelków, np. muzyka, praca, gry. Przełączasz je tutaj."
-        : "Każda strona to osobny zestaw kafelków, np. muzyka, praca, gry. Przełączasz je tutaj albo przesuwając palcem w bok po siatce.",
-      keys: mouse ? [["← →", "poprzednia i następna strona"]] : null,
+        ? tr("Każda strona to osobny zestaw kafelków, np. muzyka, praca, gry. Przełączasz je tutaj.")
+        : tr("Każda strona to osobny zestaw kafelków, np. muzyka, praca, gry. Przełączasz je tutaj albo przesuwając palcem w bok po siatce."),
+      keys: mouse ? [["← →", tr("poprzednia i następna strona")]] : null,
     },
     {
       target: () => firstVisible(".sys-chip"),
       icon: "gauge",
-      title: "Monitor komputera",
-      text: "Procesor, pamięć i karta graficzna na żywo. Kliknij, aby otworzyć monitor na cały ekran: procesy, dyski, sieć i podzespoły.",
+      title: tr("Monitor komputera"),
+      text: tr("Procesor, pamięć i karta graficzna na żywo. Kliknij, aby otworzyć monitor na cały ekran: procesy, dyski, sieć i podzespoły."),
     },
     {
       target: () => firstVisible(".player-btn"),
       icon: "disc-3",
-      title: "Odtwarzacz",
-      text: "Gdy gra muzyka, tutaj otworzysz okładkę i sterowanie na pełnym ekranie.",
-      keys: mouse ? [["P", "odtwarzacz"]] : null,
+      title: tr("Odtwarzacz"),
+      text: tr("Gdy gra muzyka, tutaj otworzysz okładkę i sterowanie na pełnym ekranie."),
+      keys: mouse ? [["P", tr("odtwarzacz")]] : null,
     },
     {
       target: () => firstVisible(".top-actions .edit-btn"),
       icon: "pencil",
-      title: "Tryb edycji",
+      title: tr("Tryb edycji"),
       text: mouse
-        ? "Przeciągaj kafelki, zmieniaj ich rozmiar za narożnik i dodawaj nowe przyciskiem +."
-        : "Przeciągaj kafelki palcem, zmieniaj ich rozmiar za narożnik i dodawaj nowe przyciskiem +.",
-      keys: mouse ? [["E", "włącza i wyłącza edycję"]] : null,
+        ? tr("Przeciągaj kafelki, zmieniaj ich rozmiar za narożnik i dodawaj nowe przyciskiem +.")
+        : tr("Przeciągaj kafelki palcem, zmieniaj ich rozmiar za narożnik i dodawaj nowe przyciskiem +."),
+      keys: mouse ? [["E", tr("włącza i wyłącza edycję")]] : null,
     },
     {
-      target: () => firstVisible('.top-actions [aria-label="Szukaj"]'),
+      target: () => firstVisible(".top-actions .act-search"),
       icon: "search",
-      title: "Szukaj i polecenia",
-      text: "Znajdź dowolny kafelek po nazwie albo szybko otwórz monitor, odtwarzacz, automatyzacje czy ustawienia.",
-      keys: mouse ? [["Ctrl+K", "otwiera wyszukiwarkę"]] : null,
+      title: tr("Szukaj i polecenia"),
+      text: tr("Znajdź dowolny kafelek po nazwie albo szybko otwórz monitor, odtwarzacz, automatyzacje czy ustawienia."),
+      keys: mouse ? [["Ctrl+K", tr("otwiera wyszukiwarkę")]] : null,
     },
     {
-      target: () => firstVisible('.top-actions [aria-label="Ustawienia"]'),
+      target: () => firstVisible(".top-actions .act-settings"),
       icon: "settings",
-      title: "Ustawienia",
-      text: "Wygląd i motyw, połączenie telefonu kodem QR, PIN, kopia zapasowa i autostart z Windows. Tu też wrócisz do samouczka.",
+      title: tr("Ustawienia"),
+      text: tr("Wygląd i motyw, połączenie telefonu kodem QR, PIN, kopia zapasowa i autostart z Windows. Tu też wrócisz do samouczka."),
     },
     {
       icon: "party-popper",
-      title: "Gotowe!",
-      text: "To wszystko. Ułóż panel po swojemu w trybie edycji i miłego klikania.",
-      next: "Zaczynamy",
+      title: tr("Gotowe!"),
+      text: tr("To wszystko. Ułóż panel po swojemu w trybie edycji i miłego klikania."),
+      next: tr("Zaczynamy"),
       nextIcon: "rocket",
     },
   ];
@@ -120,8 +121,8 @@ export function openTour() {
   const text = h("p", { class: "tour-text" });
   const keys = h("div", { class: "tour-keys" });
   const progFill = h("i");
-  const back = h("button", { class: "btn btn-ghost tour-back", type: "button", "aria-label": "Poprzedni krok", onClick: () => go(index - 1) }, icon("arrow-left"), h("span", { text: "Wstecz" }));
-  const skip = h("button", { class: "btn btn-ghost tour-skip", type: "button", onClick: () => finish(false) }, "Pomiń");
+  const back = h("button", { class: "btn btn-ghost tour-back", type: "button", "aria-label": tr("Poprzedni krok"), onClick: () => go(index - 1) }, icon("arrow-left"), h("span", { text: tr("Wstecz") }));
+  const skip = h("button", { class: "btn btn-ghost tour-skip", type: "button", onClick: () => finish(false) }, tr("Pomiń"));
   const next = h("button", { class: "btn btn-primary tour-next", type: "button", onClick: () => (index >= steps.length - 1 ? finish(true) : go(index + 1)) });
   const content = h("div", { class: "tour-content", "aria-live": "polite" }, h("div", { class: "tour-top" }, badge, count), title, text, keys);
   const card = h(
@@ -133,7 +134,7 @@ export function openTour() {
   );
   const pos = h("div", { class: "tour-pos" }, card);
 
-  const dlg = openDialog({ ariaLabel: "Samouczek", variant: "center", instant: true, hideClose: true, dismissible: false, flush: true, className: "tour-dlg", body: [hole, pos] });
+  const dlg = openDialog({ ariaLabel: tr("Samouczek"), variant: "center", instant: true, hideClose: true, dismissible: false, flush: true, className: "tour-dlg", body: [hole, pos] });
   active = dlg;
 
   dlg.el.addEventListener("cancel", (e) => {
@@ -241,14 +242,14 @@ export function openTour() {
 
   function fill(s, i) {
     badge.replaceChildren(icon(s.icon));
-    count.textContent = `Krok ${i + 1} z ${steps.length}`;
+    count.textContent = tr`Krok ${i + 1} z ${steps.length}`;
     title.textContent = s.title;
     text.textContent = s.text;
     keys.replaceChildren(...(s.keys || []).map(([k, d]) => h("span", { class: "tour-key" }, h("kbd", { class: "k", text: k }), h("span", { text: d }))));
     keys.hidden = !s.keys?.length;
     back.hidden = i === 0;
     skip.hidden = i === steps.length - 1;
-    next.replaceChildren(h("span", { text: s.next || "Dalej" }), icon(s.nextIcon || "arrow-right"));
+    next.replaceChildren(h("span", { text: s.next || tr("Dalej") }), icon(s.nextIcon || "arrow-right"));
     progFill.style.transform = `scaleX(${(i + 1) / steps.length})`;
     pos.classList.toggle("is-center", !s.target);
   }

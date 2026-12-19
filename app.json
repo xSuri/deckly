@@ -2,9 +2,8 @@
   "id": "Deckly",
   "formerIds": ["StreamDeck"],
   "name": "Deckly",
-  "closeLabel": "Zamknij Deckly",
   "exe": "Deckly",
-  "description": "Deckly, panel sterowania komputerem z telefonu",
+  "description": "Deckly, control your computer from your phone",
   "icon": "public/icons/app.ico",
   "flyArt": "public/img/fly",
   "run": {

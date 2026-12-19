@@ -290,7 +290,7 @@ namespace AppHost
                 var hr = added ? bar.ThumbBarUpdateButtons(hwnd, Slots, btns) : bar.ThumbBarAddButtons(hwnd, Slots, btns);
                 if (hr >= 0) added = true;
             }
-            catch (Exception e) { Log.Host("Przyciski w podglądzie okna: " + e.Message); }
+            catch (Exception e) { Log.Host("Thumbnail buttons: " + e.Message); }
         }
 
         IntPtr IconFor(string name, bool dark)

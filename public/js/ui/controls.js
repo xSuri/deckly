@@ -1,6 +1,7 @@
 import { h, icon, clamp, haptic, stretchMove } from "../utils.js";
 import { showScrubTip, hideScrubTip, hoverScrub } from "./scrub-tip.js";
 import { openColorPicker, luminance } from "./color-picker.js";
+import { tr } from "../i18n.js";
 
 export function createSwitch({ checked = false, onChange, label = "" } = {}) {
   const el = h("button", { class: "switch", type: "button", role: "switch", "aria-checked": String(checked), "aria-label": label || null });
@@ -234,7 +235,7 @@ export function createChips({ options, values = [], onChange, className = "", la
   return { el, get values() { return [...sel]; } };
 }
 
-export function createSwatches({ colors, value, onChange, gradient = false, label = "Kolor", custom = null }) {
+export function createSwatches({ colors, value, onChange, gradient = false, label = tr("Kolor"), custom = null }) {
   const el = h("div", { class: "swatches", role: "radiogroup", "aria-label": label });
   const tick = () => h("span", { class: "swatch-tick", "aria-hidden": "true" }, icon("check"));
   const isCustom = (v) => typeof v === "string" && v.startsWith("#") && !colors.some((c) => c.value === v);
@@ -275,7 +276,7 @@ export function createSwatches({ colors, value, onChange, gradient = false, labe
     let last = isCustom(value) ? value : "";
     own = h(
       "button",
-      { class: "swatch swatch--custom", type: "button", role: "radio", "aria-checked": "false", "aria-label": custom.label || "Własny kolor", "data-tip": custom.label || "Własny kolor", "aria-haspopup": "dialog" },
+      { class: "swatch swatch--custom", type: "button", role: "radio", "aria-checked": "false", "aria-label": custom.label || tr("Własny kolor"), "data-tip": custom.label || tr("Własny kolor"), "aria-haspopup": "dialog" },
       h("span", { class: "swatch-plus", "aria-hidden": "true" }, icon("plus")),
       tick()
     );
@@ -283,7 +284,7 @@ export function createSwatches({ colors, value, onChange, gradient = false, labe
       haptic(6);
       openColorPicker(own, {
         value: last || "#22d3ee",
-        title: custom.title || custom.label || "Własny kolor",
+        title: custom.title || custom.label || tr("Własny kolor"),
         previewEl: custom.previewEl || null,
         preview: custom.preview,
         onInput: (hex) => {

@@ -7,6 +7,7 @@ import { toast } from "./ui/toast.js";
 import { appIconEl, appIdFromTarget } from "./app-icons.js";
 import { addPage, addButtons } from "./mutations.js";
 import { rememberAppNames, LIMITS } from "./action-types.js";
+import { tr } from "./i18n.js";
 
 let listCache = null;
 
@@ -48,12 +49,12 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
   let dest = "current";
   const present = idsOnPage(currentPage());
 
-  const search = h("input", { class: "input", type: "search", placeholder: "Szukaj aplikacji…", autocomplete: "off", enterkeyhint: "search", "aria-label": "Szukaj aplikacji" });
-  const grid = h("div", { class: "ap-grid", role: single ? "listbox" : "group", "aria-label": "Aplikacje" });
+  const search = h("input", { class: "input", type: "search", placeholder: tr("Szukaj aplikacji…"), autocomplete: "off", enterkeyhint: "search", "aria-label": tr("Szukaj aplikacji") });
+  const grid = h("div", { class: "ap-grid", role: single ? "listbox" : "group", "aria-label": tr("Aplikacje") });
   const count = h("span", { class: "ap-count" });
-  const allBtn = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("list-checks"), h("span", { class: "btn-text", text: "Zaznacz wszystkie" }));
-  const refreshBtn = h("button", { class: "icon-btn sm", type: "button", "aria-label": "Odśwież listę", "data-tip": "Odśwież listę (np. po instalacji)" }, icon("refresh-cw"));
-  const addBtn = h("button", { class: "btn btn-primary", type: "button", disabled: true }, icon("plus"), h("span", { text: "Dodaj" }));
+  const allBtn = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("list-checks"), h("span", { class: "btn-text", text: tr("Zaznacz wszystkie") }));
+  const refreshBtn = h("button", { class: "icon-btn sm", type: "button", "aria-label": tr("Odśwież listę"), "data-tip": tr("Odśwież listę (np. po instalacji)") }, icon("refresh-cw"));
+  const addBtn = h("button", { class: "btn btn-primary", type: "button", disabled: true }, icon("plus"), h("span", { text: tr("Dodaj") }));
 
   const visible = () => {
     const q = fold(query.trim());
@@ -62,12 +63,12 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
 
   function paintCount() {
     const n = selected.size;
-    count.textContent = single ? `${apps.length} ${plural(apps.length, "aplikacja", "aplikacje", "aplikacji")}` : n ? `Zaznaczono ${n}` : `${apps.length} ${plural(apps.length, "aplikacja", "aplikacje", "aplikacji")}`;
+    count.textContent = single ? `${apps.length} ${plural(apps.length, "aplikacja", "aplikacje", "aplikacji")}` : n ? tr`Zaznaczono ${n}` : `${apps.length} ${plural(apps.length, "aplikacja", "aplikacje", "aplikacji")}`;
     addBtn.disabled = !n;
-    addBtn.lastChild.textContent = n ? `Dodaj ${n}` : "Dodaj";
+    addBtn.lastChild.textContent = n ? tr`Dodaj ${n}` : tr("Dodaj");
     const vis = visible().filter((a) => !present.has(a.id));
     const allOn = vis.length > 0 && vis.every((a) => selected.has(a.id));
-    allBtn.lastChild.textContent = allOn ? "Odznacz widoczne" : query ? "Zaznacz widoczne" : "Zaznacz wszystkie";
+    allBtn.lastChild.textContent = allOn ? tr("Odznacz widoczne") : query ? tr("Zaznacz widoczne") : tr("Zaznacz wszystkie");
   }
 
   function card(a) {
@@ -80,7 +81,7 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
         role: single ? "option" : "checkbox",
         "aria-checked": single ? null : String(selected.has(a.id)),
         dataset: { id: a.id },
-        "data-tip": on ? "Już jest na tej stronie" : a.name.length > 22 ? a.name : null,
+        "data-tip": on ? tr("Już jest na tej stronie") : a.name.length > 22 ? a.name : null,
       },
       appIconEl({ app: a.id }, { size: 64, fallback: "app-window", className: "ap-ico" }),
       h("span", { class: "ap-name", text: a.name }),
@@ -91,7 +92,7 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
 
   function paintGrid() {
     const list = visible();
-    grid.replaceChildren(...(list.length ? list.map(card) : [h("p", { class: "ap-empty", text: query ? "Nic nie pasuje do wyszukiwania" : "Brak aplikacji" })]));
+    grid.replaceChildren(...(list.length ? list.map(card) : [h("p", { class: "ap-empty", text: query ? tr("Nic nie pasuje do wyszukiwania") : tr("Brak aplikacji") })]));
     paintCount();
   }
 
@@ -107,7 +108,7 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
       return;
     }
     if (present.has(app.id)) {
-      toast(`„${app.name}” już jest na tej stronie`, { type: "info", icon: "check" });
+      toast(tr`„${app.name}” już jest na tej stronie`, { type: "info", icon: "check" });
       return;
     }
     if (selected.has(app.id)) selected.delete(app.id);
@@ -134,9 +135,9 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
     try {
       apps = await loadApps({ refresh: true });
       paintGrid();
-      toast("Lista aplikacji odświeżona", { type: "ok", icon: "refresh-cw" });
+      toast(tr("Lista aplikacji odświeżona"), { type: "ok", icon: "refresh-cw" });
     } catch (err) {
-      toast("Nie udało się odświeżyć listy", { type: "err", detail: err.message });
+      toast(tr("Nie udało się odświeżyć listy"), { type: "err", detail: err.message });
     } finally {
       refreshBtn.disabled = false;
     }
@@ -145,11 +146,11 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
   const destSeg = single
     ? null
     : createSegmented({
-        label: "Gdzie dodać",
+        label: tr("Gdzie dodać"),
         value: dest,
         options: [
-          { value: "current", label: `Na stronę „${currentPage()?.name || ""}”`, icon: "layout-grid" },
-          { value: "new", label: "Na nową stronę", icon: "layers" },
+          { value: "current", label: tr`Na stronę „${currentPage()?.name || ""}”`, icon: "layout-grid" },
+          { value: "new", label: tr("Na nową stronę"), icon: "layers" },
         ],
         onChange: (v) => (dest = v),
       });
@@ -168,28 +169,28 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
       rest = rest.slice(room);
     }
     for (let n = 1; rest.length && pages().length < LIMITS.pages; n += 1) {
-      const p = addPage({ name: n === 1 ? "Aplikacje" : `Aplikacje ${n}`, icon: "app-window" });
+      const p = addPage({ name: n === 1 ? tr("Aplikacje") : tr`Aplikacje ${n}`, icon: "app-window" });
       firstNew ||= p.id;
       added += addButtons(p.id, rest.slice(0, per));
       rest = rest.slice(per);
     }
     dlg.close();
     if (firstNew && dest === "new") emit("goto-page", { id: firstNew });
-    toast(`Dodano ${added} ${plural(added, "aplikację", "aplikacje", "aplikacji")}`, {
+    toast(tr`Dodano ${added} ${plural(added, "aplikację", "aplikacje", "aplikacji")}`, {
       type: rest.length ? "err" : "ok",
       icon: "app-window",
       detail: rest.length
-        ? `Nie zmieściło się ${rest.length} (limit stron).`
+        ? tr`Nie zmieściło się ${rest.length} (limit stron).`
         : firstNew && dest === "current"
-        ? "Część trafiła na nową stronę „Aplikacje” (limit 120 na stronę)."
-        : "Zbędne usuniesz w trybie edycji (X na kafelku).",
+        ? tr("Część trafiła na nową stronę „Aplikacje” (limit 120 na stronę).")
+        : tr("Zbędne usuniesz w trybie edycji (X na kafelku)."),
     });
   });
 
   const head = h("div", { class: "ap-tools" }, h("div", { class: "ap-search" }, icon("search"), search), single ? null : allBtn, refreshBtn);
   const dlg = openDialog({
-    title: single ? "Wybierz aplikację" : "Aplikacje z komputera",
-    subtitle: single ? "Kliknij aplikację, którą ma uruchamiać przycisk" : "Zaznacz aplikacje, które chcesz mieć w panelu",
+    title: single ? tr("Wybierz aplikację") : tr("Aplikacje z komputera"),
+    subtitle: single ? tr("Kliknij aplikację, którą ma uruchamiać przycisk") : tr("Zaznacz aplikacje, które chcesz mieć w panelu"),
     icon: "app-window",
     size: "xl",
     className: "apps-dlg",
@@ -198,14 +199,14 @@ export function openAppPicker({ mode = "multi", onPick } = {}) {
     footer: single ? [count] : [count, h("span", { class: "spacer" }), destSeg.el, addBtn],
   });
 
-  grid.replaceChildren(h("div", { class: "ap-empty" }, icon("loader-circle"), h("span", { text: "Wczytuję listę aplikacji…" })));
+  grid.replaceChildren(h("div", { class: "ap-empty" }, icon("loader-circle"), h("span", { text: tr("Wczytuję listę aplikacji…") })));
   loadApps()
     .then((list) => {
       apps = list;
       paintGrid();
     })
     .catch((err) => {
-      grid.replaceChildren(h("p", { class: "ap-empty", text: `Nie udało się wczytać aplikacji: ${err.message}` }));
+      grid.replaceChildren(h("p", { class: "ap-empty", text: tr`Nie udało się wczytać aplikacji: ${err.message}` }));
     });
   return dlg;
 }

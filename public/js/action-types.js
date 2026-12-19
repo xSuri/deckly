@@ -1,16 +1,17 @@
 import { plural } from "./utils.js";
+import { tr, lowerFirst } from "./i18n.js";
 
 export const COLORS = [
-  { value: "cyan", label: "Turkus" },
-  { value: "blue", label: "Niebieski" },
-  { value: "violet", label: "Fiolet" },
-  { value: "pink", label: "Róż" },
-  { value: "rose", label: "Malina" },
-  { value: "orange", label: "Pomarańcz" },
-  { value: "gold", label: "Złoty" },
-  { value: "lime", label: "Limonka" },
-  { value: "green", label: "Zielony" },
-  { value: "slate", label: "Grafit" },
+  { value: "cyan", label: tr("Turkus") },
+  { value: "blue", label: tr("Niebieski") },
+  { value: "violet", label: tr("Fiolet") },
+  { value: "pink", label: tr("Róż") },
+  { value: "rose", label: tr("Malina") },
+  { value: "orange", label: tr("Pomarańcz") },
+  { value: "gold", label: tr("Złoty") },
+  { value: "lime", label: tr("Limonka") },
+  { value: "green", label: tr("Zielony") },
+  { value: "slate", label: tr("Grafit") },
 ].map((c) => ({ ...c, hex: `var(--${c.value})` }));
 
 export const MAX_SPAN = 6;
@@ -22,118 +23,118 @@ export function parseSize(size) {
 export const sizeLabel = (size) => parseSize(size).join(" × ");
 
 export const MEDIA_KEYS = [
-  { value: "playpause", label: "Odtwórz / pauza", icon: "play" },
-  { value: "pause", label: "Tylko pauza", icon: "pause", desc: "Zatrzymuje, nigdy nie wznawia" },
-  { value: "next", label: "Następny utwór", icon: "skip-forward" },
-  { value: "prev", label: "Poprzedni utwór", icon: "skip-back" },
-  { value: "stop", label: "Zatrzymaj", icon: "square" },
-  { value: "shuffle", label: "Losowo (wł. / wył.)", icon: "shuffle" },
-  { value: "repeat", label: "Powtarzanie (zmień tryb)", icon: "repeat" },
+  { value: "playpause", label: tr("Odtwórz / pauza"), icon: "play" },
+  { value: "pause", label: tr("Tylko pauza"), icon: "pause", desc: tr("Zatrzymuje, nigdy nie wznawia") },
+  { value: "next", label: tr("Następny utwór"), icon: "skip-forward" },
+  { value: "prev", label: tr("Poprzedni utwór"), icon: "skip-back" },
+  { value: "stop", label: tr("Zatrzymaj"), icon: "square" },
+  { value: "shuffle", label: tr("Losowo (wł. / wył.)"), icon: "shuffle" },
+  { value: "repeat", label: tr("Powtarzanie (zmień tryb)"), icon: "repeat" },
 ];
 
 export const VOLUME_KEYS = [
-  { value: "up", label: "Głośniej", icon: "volume-2" },
-  { value: "down", label: "Ciszej", icon: "volume-1" },
-  { value: "mute", label: "Wycisz / przywróć", icon: "volume-x" },
-  { value: "set", label: "Ustaw poziom", icon: "sliders-horizontal" },
+  { value: "up", label: tr("Głośniej"), icon: "volume-2" },
+  { value: "down", label: tr("Ciszej"), icon: "volume-1" },
+  { value: "mute", label: tr("Wycisz / przywróć"), icon: "volume-x" },
+  { value: "set", label: tr("Ustaw poziom"), icon: "sliders-horizontal" },
 ];
 
 export const SYSTEM_KEYS = [
-  { value: "lock", label: "Zablokuj komputer", icon: "lock", desc: "Jak Win + L" },
-  { value: "displayoff", label: "Wyłącz ekran", icon: "monitor-off", desc: "Monitor gaśnie, komputer działa" },
-  { value: "sleep", label: "Uśpij", icon: "moon", desc: "Tryb uśpienia" },
-  { value: "emptybin", label: "Opróżnij kosz", icon: "trash-2", desc: "Bez pytania o potwierdzenie" },
-  { value: "restart", label: "Uruchom ponownie", icon: "rotate-cw", desc: "Po 5 sekundach", danger: true },
-  { value: "shutdown", label: "Wyłącz komputer", icon: "power", desc: "Po 5 sekundach", danger: true },
-  { value: "abort", label: "Anuluj wyłączenie", icon: "circle-x", desc: "Zatrzymuje restart albo wyłączenie" },
-  { value: "dnsflush", label: "Wyczyść DNS", icon: "globe", desc: "Gdy strona nie chce się otworzyć po zmianie adresu", group: "dev" },
-  { value: "explorer", label: "Restart Eksploratora", icon: "refresh-cw", desc: "Zawieszony pasek zadań albo pulpit", group: "dev" },
-  { value: "wslstop", label: "Zatrzymaj WSL", icon: "square-terminal", desc: "Zwalnia pamięć po pracy w Linuksie", group: "dev" },
-  { value: "power-high", label: "Plan: wydajność", icon: "rocket", desc: "Plan zasilania na pełną moc", group: "dev" },
-  { value: "power-balanced", label: "Plan: zrównoważony", icon: "gauge", desc: "Zwykły plan zasilania", group: "dev" },
-  { value: "power-saver", label: "Plan: oszczędzanie", icon: "leaf", desc: "Mniej mocy, dłużej na baterii", group: "dev" },
-  { value: "audiofix", label: "Napraw dźwięk", icon: "volume-2", desc: "Ponowne uruchomienie usługi dźwięku Windows", admin: true },
-  { value: "dockerfix", label: "Restart Dockera", icon: "box", desc: "Usługa Docker Desktop", admin: true },
-  { value: "wslfix", label: "Restart usługi WSL", icon: "refresh-cw", desc: "Gdy WSL przestał odpowiadać", admin: true },
+  { value: "lock", label: tr("Zablokuj komputer"), icon: "lock", desc: tr("Jak Win + L") },
+  { value: "displayoff", label: tr("Wyłącz ekran"), icon: "monitor-off", desc: tr("Monitor gaśnie, komputer działa") },
+  { value: "sleep", label: tr("Uśpij"), icon: "moon", desc: tr("Tryb uśpienia") },
+  { value: "emptybin", label: tr("Opróżnij kosz"), icon: "trash-2", desc: tr("Bez pytania o potwierdzenie") },
+  { value: "restart", label: tr("Uruchom ponownie"), icon: "rotate-cw", desc: tr("Po 5 sekundach"), danger: true },
+  { value: "shutdown", label: tr("Wyłącz komputer"), icon: "power", desc: tr("Po 5 sekundach"), danger: true },
+  { value: "abort", label: tr("Anuluj wyłączenie"), icon: "circle-x", desc: tr("Zatrzymuje restart albo wyłączenie") },
+  { value: "dnsflush", label: tr("Wyczyść DNS"), icon: "globe", desc: tr("Gdy strona nie chce się otworzyć po zmianie adresu"), group: "dev" },
+  { value: "explorer", label: tr("Restart Eksploratora"), icon: "refresh-cw", desc: tr("Zawieszony pasek zadań albo pulpit"), group: "dev" },
+  { value: "wslstop", label: tr("Zatrzymaj WSL"), icon: "square-terminal", desc: tr("Zwalnia pamięć po pracy w Linuksie"), group: "dev" },
+  { value: "power-high", label: tr("Plan: wydajność"), icon: "rocket", desc: tr("Plan zasilania na pełną moc"), group: "dev" },
+  { value: "power-balanced", label: tr("Plan: zrównoważony"), icon: "gauge", desc: tr("Zwykły plan zasilania"), group: "dev" },
+  { value: "power-saver", label: tr("Plan: oszczędzanie"), icon: "leaf", desc: tr("Mniej mocy, dłużej na baterii"), group: "dev" },
+  { value: "audiofix", label: tr("Napraw dźwięk"), icon: "volume-2", desc: tr("Ponowne uruchomienie usługi dźwięku Windows"), admin: true },
+  { value: "dockerfix", label: tr("Restart Dockera"), icon: "box", desc: tr("Usługa Docker Desktop"), admin: true },
+  { value: "wslfix", label: tr("Restart usługi WSL"), icon: "refresh-cw", desc: tr("Gdy WSL przestał odpowiadać"), admin: true },
 ];
 
 export const FAN_PROFILES = [
-  { value: "quiet", label: "Cicho", icon: "moon", desc: "Wolniej, póki nie jest ciepło" },
-  { value: "balanced", label: "Zrównoważony", icon: "gauge", desc: "Chłodniej przy pracy" },
-  { value: "full", label: "Pełne obroty", icon: "flame", desc: "Najmocniejsze chłodzenie" },
-  { value: "custom", label: "Własna krzywa", icon: "chart-line", desc: "Ustawiona na karcie Wentylatory" },
-  { value: "auto", label: "BIOS", icon: "cpu", desc: "Oddaj sterowanie płycie głównej" },
+  { value: "quiet", label: tr("Cicho"), icon: "moon", desc: tr("Wolniej, póki nie jest ciepło") },
+  { value: "balanced", label: tr("Zrównoważony"), icon: "gauge", desc: tr("Chłodniej przy pracy") },
+  { value: "full", label: tr("Pełne obroty"), icon: "flame", desc: tr("Najmocniejsze chłodzenie") },
+  { value: "custom", label: tr("Własna krzywa"), icon: "chart-line", desc: tr("Ustawiona na karcie Wentylatory") },
+  { value: "auto", label: "BIOS", icon: "cpu", desc: tr("Oddaj sterowanie płycie głównej") },
 ];
 
 export const WIDGETS = [
-  { value: "nowplaying", label: "Teraz odtwarzane", icon: "disc-3", desc: "Okładka, tytuł, postęp i sterowanie", size: "2x2", color: "violet" },
-  { value: "volume", label: "Głośność", icon: "volume-2", desc: "Suwak głośności systemu i wyciszenie", size: "2x1", color: "blue" },
-  { value: "clock", label: "Zegar", icon: "clock", desc: "Godzina i data", size: "2x1", color: "cyan" },
-  { value: "stats", label: "Wydajność", icon: "activity", desc: "Procesor, pamięć i karta graficzna; większy kafelek pokaże też procesy, dyski i sieć", size: "2x2", color: "green" },
-  { value: "mixer", label: "Mikser", icon: "audio-lines", desc: "Głośność każdej aplikacji osobno, wyjście dźwięku i mikrofon", size: "2x2", color: "blue" },
-  { value: "timer", label: "Minutnik", icon: "timer", desc: "Odliczanie z pierścieniem; po czasie może np. zatrzymać muzykę", size: "2x1", color: "orange" },
-  { value: "devservers", label: "Serwery", icon: "server", desc: "Programy i bazy danych na portach komputera (np. npm run dev, PostgreSQL): otwórz albo zatrzymaj", size: "2x2", color: "green" },
-  { value: "projects", label: "Projekty", icon: "folder-open", desc: "Ostatnie foldery z VS Code z gałęzią Git i liczbą zmian; terminal i Claude Code w folderze", size: "2x2", color: "blue" },
-  { value: "claude", label: "Claude", icon: "bot", desc: "Limity Claude Code (5 godzin i tydzień) i sesje: co pracuje, co czeka na Ciebie", size: "2x2", color: "orange" },
+  { value: "nowplaying", label: tr("Teraz odtwarzane"), icon: "disc-3", desc: tr("Okładka, tytuł, postęp i sterowanie"), size: "2x2", color: "violet" },
+  { value: "volume", label: tr("Głośność"), icon: "volume-2", desc: tr("Suwak głośności systemu i wyciszenie"), size: "2x1", color: "blue" },
+  { value: "clock", label: tr("Zegar"), icon: "clock", desc: tr("Godzina i data"), size: "2x1", color: "cyan" },
+  { value: "stats", label: tr("Wydajność"), icon: "activity", desc: tr("Procesor, pamięć i karta graficzna; większy kafelek pokaże też procesy, dyski i sieć"), size: "2x2", color: "green" },
+  { value: "mixer", label: tr("Mikser"), icon: "audio-lines", desc: tr("Głośność każdej aplikacji osobno, wyjście dźwięku i mikrofon"), size: "2x2", color: "blue" },
+  { value: "timer", label: tr("Minutnik"), icon: "timer", desc: tr("Odliczanie z pierścieniem; po czasie może np. zatrzymać muzykę"), size: "2x1", color: "orange" },
+  { value: "devservers", label: tr("Serwery"), icon: "server", desc: tr("Programy i bazy danych na portach komputera (np. npm run dev, PostgreSQL): otwórz albo zatrzymaj"), size: "2x2", color: "green" },
+  { value: "projects", label: tr("Projekty"), icon: "folder-open", desc: tr("Ostatnie foldery z VS Code z gałęzią Git i liczbą zmian; terminal i Claude Code w folderze"), size: "2x2", color: "blue" },
+  { value: "claude", label: "Claude", icon: "bot", desc: tr("Limity Claude Code (5 godzin i tydzień) i sesje: co pracuje, co czeka na Ciebie"), size: "2x2", color: "orange" },
 ];
 
 export const AUDIO_OPS = [
-  { value: "output", label: "Wyjście dźwięku", icon: "speaker", desc: "Przełącza na wybrane głośniki lub słuchawki" },
-  { value: "cycle", label: "Następne wyjście", icon: "repeat", desc: "Po kolei przez wszystkie urządzenia" },
-  { value: "mic", label: "Mikrofon", icon: "mic", desc: "Wycisza lub włącza mikrofon; kafelek świeci na czerwono, gdy wyciszony" },
-  { value: "appmute", label: "Wycisz aplikację", icon: "volume-x", desc: "Np. tylko przeglądarkę albo grę" },
-  { value: "appvol", label: "Głośność aplikacji", icon: "sliders-horizontal", desc: "Ustawia poziom; przytrzymaj kafelek i przesuń, aby regulować" },
+  { value: "output", label: tr("Wyjście dźwięku"), icon: "speaker", desc: tr("Przełącza na wybrane głośniki lub słuchawki") },
+  { value: "cycle", label: tr("Następne wyjście"), icon: "repeat", desc: tr("Po kolei przez wszystkie urządzenia") },
+  { value: "mic", label: tr("Mikrofon"), icon: "mic", desc: tr("Wycisza lub włącza mikrofon; kafelek świeci na czerwono, gdy wyciszony") },
+  { value: "appmute", label: tr("Wycisz aplikację"), icon: "volume-x", desc: tr("Np. tylko przeglądarkę albo grę") },
+  { value: "appvol", label: tr("Głośność aplikacji"), icon: "sliders-horizontal", desc: tr("Ustawia poziom; przytrzymaj kafelek i przesuń, aby regulować") },
 ];
 
 export const MUTE_MODES = [
-  { value: "toggle", label: "Przełącz" },
-  { value: "mute", label: "Wycisz" },
-  { value: "unmute", label: "Włącz" },
+  { value: "toggle", label: tr("Przełącz") },
+  { value: "mute", label: tr("Wycisz") },
+  { value: "unmute", label: tr("Włącz") },
 ];
 
 export const TIMER_THEN = [
-  { value: "none", label: "Tylko powiadomienie", icon: "bell" },
-  { value: "pause", label: "Zatrzymaj muzykę", icon: "pause" },
-  { value: "lock", label: "Zablokuj komputer", icon: "lock" },
-  { value: "displayoff", label: "Wygaś ekran", icon: "monitor-off" },
-  { value: "sleep", label: "Uśpij komputer", icon: "moon" },
-  { value: "button", label: "Uruchom przycisk", icon: "mouse-pointer-click" },
+  { value: "none", label: tr("Tylko powiadomienie"), icon: "bell" },
+  { value: "pause", label: tr("Zatrzymaj muzykę"), icon: "pause" },
+  { value: "lock", label: tr("Zablokuj komputer"), icon: "lock" },
+  { value: "displayoff", label: tr("Wygaś ekran"), icon: "monitor-off" },
+  { value: "sleep", label: tr("Uśpij komputer"), icon: "moon" },
+  { value: "button", label: tr("Uruchom przycisk"), icon: "mouse-pointer-click" },
 ];
 
 export const TOOLS = [
-  { value: "touchpad", label: "Touchpad i klawiatura", icon: "mouse-pointer-2", desc: "Steruj kursorem komputera palcem" },
-  { value: "clipboard", label: "Schowek", icon: "clipboard", desc: "Wyślij tekst lub link na komputer i z powrotem" },
-  { value: "timer", label: "Nowy minutnik", icon: "timer", desc: "Szybkie odliczanie z akcją na koniec" },
-  { value: "mixer", label: "Mikser", icon: "audio-lines", desc: "Głośność aplikacji na pełnym ekranie" },
-  { value: "scene", label: "Preset z obecnego stanu", icon: "clapperboard", desc: "Obecna głośność, wyjście, światła i programy jako jeden przycisk" },
+  { value: "touchpad", label: tr("Touchpad i klawiatura"), icon: "mouse-pointer-2", desc: tr("Steruj kursorem komputera palcem") },
+  { value: "clipboard", label: tr("Schowek"), icon: "clipboard", desc: tr("Wyślij tekst lub link na komputer i z powrotem") },
+  { value: "timer", label: tr("Nowy minutnik"), icon: "timer", desc: tr("Szybkie odliczanie z akcją na koniec") },
+  { value: "mixer", label: tr("Mikser"), icon: "audio-lines", desc: tr("Głośność aplikacji na pełnym ekranie") },
+  { value: "scene", label: tr("Preset z obecnego stanu"), icon: "clapperboard", desc: tr("Obecna głośność, wyjście, światła i programy jako jeden przycisk") },
 ];
 
 export function minutesText(m) {
   const n = Math.max(0, Math.round(Number(m) || 0));
-  if (n < 60) return `${n} min`;
+  if (n < 60) return tr`${n} min`;
   const hh = Math.floor(n / 60);
   const mm = n % 60;
-  return mm ? `${hh} h ${mm} min` : `${hh} h`;
+  return mm ? tr`${hh} h ${mm} min` : `${hh} h`;
 }
 
 export const ACTION_TYPES = {
-  open: { label: "Uruchom", desc: "Program, plik, folder, strona WWW. Też zamykanie programu", icon: "rocket", color: "cyan" },
-  media: { label: "Multimedia", desc: "Odtwórz, pauza, następny, poprzedni", icon: "music", color: "violet" },
-  volume: { label: "Głośność", desc: "Głośniej, ciszej, wycisz, ustaw poziom", icon: "volume-2", color: "blue" },
-  hotkey: { label: "Skrót klawiszowy", desc: "Np. Ctrl + C, Win + D, Alt + Tab", icon: "keyboard", color: "gold" },
-  text: { label: "Wpisz tekst", desc: "Wpisuje tekst tam, gdzie jest kursor", icon: "type", color: "lime" },
-  system: { label: "System", desc: "Blokada, uśpienie, wyłączenie", icon: "power", color: "rose" },
-  macro: { label: "Preset", desc: "Zestaw na okazję: programy, terminale, dźwięk, światło (makro)", icon: "workflow", color: "pink" },
-  smart: { label: "Smarthome", desc: "Lampki, taśmy LED, gniazdka (Smart Life)", icon: "lightbulb", color: "gold" },
-  audio: { label: "Dźwięk", desc: "Wyjście, mikrofon, głośność aplikacji", icon: "speaker", color: "blue" },
-  timer: { label: "Minutnik", desc: "Odliczanie, a na koniec np. pauza", icon: "timer", color: "orange" },
-  fans: { label: "Wentylatory", desc: "Profil chłodzenia: cicho, pełne obroty, własna krzywa", icon: "fan", color: "cyan" },
-  service: { label: "Usługa", desc: "Baza danych i inne usługi: włącz albo wyłącz jednym przyciskiem", icon: "database", color: "blue" },
-  widget: { label: "Widżet", desc: "Muzyka, mikser, zegar, minutnik", icon: "layout-dashboard", color: "green" },
-  tool: { label: "Narzędzie", desc: "Touchpad, schowek, preset ze stanu", icon: "mouse-pointer-2", color: "cyan" },
-  page: { label: "Przejdź do strony", desc: "Przełącza stronę panelu", icon: "layers", color: "slate" },
-  terminal: { label: "Terminal", desc: "PowerShell w folderze z gotowym poleceniem", icon: "terminal", color: "green" },
-  ps: { label: "PowerShell w tle", desc: "Skrypt bez okna, wynik w powiadomieniu", icon: "square-terminal", color: "orange", advanced: true },
+  open: { label: tr("Uruchom"), desc: tr("Program, plik, folder, strona WWW. Też zamykanie programu"), icon: "rocket", color: "cyan" },
+  media: { label: tr("Multimedia"), desc: tr("Odtwórz, pauza, następny, poprzedni"), icon: "music", color: "violet" },
+  volume: { label: tr("Głośność"), desc: tr("Głośniej, ciszej, wycisz, ustaw poziom"), icon: "volume-2", color: "blue" },
+  hotkey: { label: tr("Skrót klawiszowy"), desc: tr("Np. Ctrl + C, Win + D, Alt + Tab"), icon: "keyboard", color: "gold" },
+  text: { label: tr("Wpisz tekst"), desc: tr("Wpisuje tekst tam, gdzie jest kursor"), icon: "type", color: "lime" },
+  system: { label: "System", desc: tr("Blokada, uśpienie, wyłączenie"), icon: "power", color: "rose" },
+  macro: { label: "Preset", desc: tr("Zestaw na okazję: programy, terminale, dźwięk, światło (makro)"), icon: "workflow", color: "pink" },
+  smart: { label: tr("Smarthome"), desc: tr("Lampki, taśmy LED, gniazdka (Smart Life)"), icon: "lightbulb", color: "gold" },
+  audio: { label: tr("Dźwięk"), desc: tr("Wyjście, mikrofon, głośność aplikacji"), icon: "speaker", color: "blue" },
+  timer: { label: tr("Minutnik"), desc: tr("Odliczanie, a na koniec np. pauza"), icon: "timer", color: "orange" },
+  fans: { label: tr("Wentylatory"), desc: tr("Profil chłodzenia: cicho, pełne obroty, własna krzywa"), icon: "fan", color: "cyan" },
+  service: { label: tr("Usługa"), desc: tr("Baza danych i inne usługi: włącz albo wyłącz jednym przyciskiem"), icon: "database", color: "blue" },
+  widget: { label: tr("Widżet"), desc: tr("Muzyka, mikser, zegar, minutnik"), icon: "layout-dashboard", color: "green" },
+  tool: { label: tr("Narzędzie"), desc: tr("Touchpad, schowek, preset ze stanu"), icon: "mouse-pointer-2", color: "cyan" },
+  page: { label: tr("Przejdź do strony"), desc: tr("Przełącza stronę panelu"), icon: "layers", color: "slate" },
+  terminal: { label: "Terminal", desc: tr("PowerShell w folderze z gotowym poleceniem"), icon: "terminal", color: "green" },
+  ps: { label: tr("PowerShell w tle"), desc: tr("Skrypt bez okna, wynik w powiadomieniu"), icon: "square-terminal", color: "orange", advanced: true },
 };
 
 export const TYPE_ORDER = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "macro", "widget", "tool", "page", "ps"];
@@ -141,67 +142,67 @@ const TYPE_ART = new Set(["open", "terminal", "media", "volume", "audio", "hotke
 export const typeArt = (t) => (TYPE_ART.has(t) ? `img/types/${t}.png` : null);
 export const MACRO_STEP_TYPES = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "ps"];
 
-export const SERVICES = [{ value: "postgres", label: "PostgreSQL", desc: "Baza danych", icon: "database" }];
+export const SERVICES = [{ value: "postgres", label: "PostgreSQL", desc: tr("Baza danych"), icon: "database" }];
 export const SERVICE_OPS = [
-  { value: "toggle", label: "Włącz albo wyłącz", desc: "Jedno dotknięcie zmienia stan, kafelek pokazuje, czy działa", icon: "toggle-right" },
-  { value: "start", label: "Włącz", desc: "Uruchamia usługę", icon: "play" },
-  { value: "stop", label: "Wyłącz", desc: "Zatrzymuje usługę", icon: "square" },
-  { value: "restart", label: "Uruchom ponownie", desc: "Zatrzymuje i włącza", icon: "rotate-cw" },
+  { value: "toggle", label: tr("Włącz albo wyłącz"), desc: tr("Jedno dotknięcie zmienia stan, kafelek pokazuje, czy działa"), icon: "toggle-right" },
+  { value: "start", label: tr("Włącz"), desc: tr("Uruchamia usługę"), icon: "play" },
+  { value: "stop", label: tr("Wyłącz"), desc: tr("Zatrzymuje usługę"), icon: "square" },
+  { value: "restart", label: tr("Uruchom ponownie"), desc: tr("Zatrzymuje i włącza"), icon: "rotate-cw" },
 ];
 
 export const TERM_SHELLS = [
-  { value: "auto", label: "Automatycznie", desc: "PowerShell 7, jeśli jest, inaczej Windows PowerShell", icon: "circle-dot" },
+  { value: "auto", label: tr("Automatycznie"), desc: tr("PowerShell 7, jeśli jest, inaczej Windows PowerShell"), icon: "circle-dot" },
   { value: "pwsh", label: "PowerShell 7", desc: "pwsh.exe", icon: "terminal" },
-  { value: "powershell", label: "Windows PowerShell", desc: "powershell.exe (wbudowany)", icon: "square-terminal" },
-  { value: "cmd", label: "Wiersz polecenia", desc: "cmd.exe, polecenie zawsze się uruchamia", icon: "hash" },
+  { value: "powershell", label: "Windows PowerShell", desc: tr("powershell.exe (wbudowany)"), icon: "square-terminal" },
+  { value: "cmd", label: tr("Wiersz polecenia"), desc: tr("cmd.exe, polecenie zawsze się uruchamia"), icon: "hash" },
 ];
 export const TERM_WINDOWS = [
-  { value: "tab", label: "Nowa karta", desc: "W otwartym Windows Terminal", icon: "panels-top-left" },
-  { value: "window", label: "Nowe okno", desc: "Windows Terminal w osobnym oknie", icon: "app-window" },
-  { value: "console", label: "Klasyczna konsola", desc: "Bez Windows Terminal", icon: "app-window-mac" },
+  { value: "tab", label: tr("Nowa karta"), desc: tr("W otwartym Windows Terminal"), icon: "panels-top-left" },
+  { value: "window", label: tr("Nowe okno"), desc: tr("Windows Terminal w osobnym oknie"), icon: "app-window" },
+  { value: "console", label: tr("Klasyczna konsola"), desc: tr("Bez Windows Terminal"), icon: "app-window-mac" },
 ];
 export const folderName = (dir) => String(dir || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() || String(dir || "");
 
 export const SMART_OPS = [
-  { value: "toggle", label: "Włącz / wyłącz", short: "Przełącz", icon: "power", desc: "Włącza wyłączoną lampę, wyłącza włączoną", need: "switch", group: "power" },
-  { value: "on", label: "Włącz", short: "Włącz", icon: "lightbulb", desc: "Zawsze włącza", need: "switch", group: "power" },
-  { value: "off", label: "Wyłącz", short: "Wyłącz", icon: "moon", desc: "Zawsze wyłącza", need: "switch", group: "power" },
-  { value: "sleep", label: "Wyłącz później", short: "Wyłącz później", icon: "timer", desc: "Wyłącznik czasowy w samej lampie, działa też przy wyłączonym komputerze", need: "countdown", group: "power" },
-  { value: "brightness", label: "Jasność", short: "Ustaw", icon: "sun", desc: "Konkretny poziom jasności", need: "bright", group: "light" },
-  { value: "brighter", label: "Jaśniej", short: "Jaśniej", icon: "plus", desc: "Każde dotknięcie trochę rozjaśnia", need: "bright", group: "light" },
-  { value: "dimmer", label: "Ciemniej", short: "Ciemniej", icon: "minus", desc: "Każde dotknięcie trochę przyciemnia", need: "bright", group: "light" },
-  { value: "color", label: "Kolor", short: "Kolor", icon: "palette", desc: "Wybrany kolor z jasnością albo gotowy nastrój", need: "colour", group: "color" },
-  { value: "cycle", label: "Kolejny kolor", short: "Kolejny kolor", icon: "repeat", desc: "Każde dotknięcie to następny kolor tęczy", need: "colour", group: "color" },
-  { value: "white", label: "Białe światło", short: "Biel", icon: "lightbulb", desc: "Z koloru wraca do białego światła", need: "white", group: "color" },
-  { value: "scene", label: "Scena z aplikacji", short: "Scena", icon: "layers", desc: "Scena ostatnio wybrana w aplikacji Smart Life", need: "scene", group: "color" },
+  { value: "toggle", label: tr("Włącz / wyłącz"), short: tr("Przełącz"), icon: "power", desc: tr("Włącza wyłączoną lampę, wyłącza włączoną"), need: "switch", group: "power" },
+  { value: "on", label: tr("Włącz"), short: tr("Włącz"), icon: "lightbulb", desc: tr("Zawsze włącza"), need: "switch", group: "power" },
+  { value: "off", label: tr("Wyłącz"), short: tr("Wyłącz"), icon: "moon", desc: tr("Zawsze wyłącza"), need: "switch", group: "power" },
+  { value: "sleep", label: tr("Wyłącz później"), short: tr("Wyłącz później"), icon: "timer", desc: tr("Wyłącznik czasowy w samej lampie, działa też przy wyłączonym komputerze"), need: "countdown", group: "power" },
+  { value: "brightness", label: tr("Jasność"), short: tr("Ustaw"), icon: "sun", desc: tr("Konkretny poziom jasności"), need: "bright", group: "light" },
+  { value: "brighter", label: tr("Jaśniej"), short: tr("Jaśniej"), icon: "plus", desc: tr("Każde dotknięcie trochę rozjaśnia"), need: "bright", group: "light" },
+  { value: "dimmer", label: tr("Ciemniej"), short: tr("Ciemniej"), icon: "minus", desc: tr("Każde dotknięcie trochę przyciemnia"), need: "bright", group: "light" },
+  { value: "color", label: tr("Kolor"), short: tr("Kolor"), icon: "palette", desc: tr("Wybrany kolor z jasnością albo gotowy nastrój"), need: "colour", group: "color" },
+  { value: "cycle", label: tr("Kolejny kolor"), short: tr("Kolejny kolor"), icon: "repeat", desc: tr("Każde dotknięcie to następny kolor tęczy"), need: "colour", group: "color" },
+  { value: "white", label: tr("Białe światło"), short: tr("Biel"), icon: "lightbulb", desc: tr("Z koloru wraca do białego światła"), need: "white", group: "color" },
+  { value: "scene", label: tr("Scena z aplikacji"), short: tr("Scena"), icon: "layers", desc: tr("Scena ostatnio wybrana w aplikacji Smart Life"), need: "scene", group: "color" },
 ];
 export const SMART_GROUPS = [
-  { id: "power", label: "Zasilanie" },
-  { id: "light", label: "Jasność" },
-  { id: "color", label: "Kolor i tryb" },
+  { id: "power", label: tr("Zasilanie") },
+  { id: "light", label: tr("Jasność") },
+  { id: "color", label: tr("Kolor i tryb") },
 ];
 
 export const SMART_COLORS = ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#00c7be", "#007aff", "#5856d6", "#af52de", "#ff2d55", "#ffffff"];
-export const SMART_COLOR_NAMES = ["Czerwony", "Pomarańczowy", "Żółty", "Zielony", "Turkusowy", "Niebieski", "Indygo", "Fioletowy", "Malinowy", "Biały"];
+export const SMART_COLOR_NAMES = [tr("Czerwony"), tr("Pomarańczowy"), tr("Żółty"), tr("Zielony"), tr("Turkusowy"), tr("Niebieski"), tr("Indygo"), tr("Fioletowy"), tr("Malinowy"), tr("Biały")];
 export const SMART_MOODS = [
-  { id: "morning", label: "Poranek", icon: "sunrise", color: "#ffc65c", level: 80 },
-  { id: "evening", label: "Wieczór", icon: "sunset", color: "#ff8a3d", level: 45 },
-  { id: "movie", label: "Kino", icon: "film", color: "#3d5afe", level: 15 },
-  { id: "night", label: "Na noc", icon: "moon", color: "#ff4a1c", level: 5 },
-  { id: "relax", label: "Relaks", icon: "leaf", color: "#b05cff", level: 35 },
-  { id: "focus", label: "Skupienie", icon: "book-open", color: "#dcecff", level: 100 },
-  { id: "sea", label: "Morze", icon: "waves", color: "#00c7be", level: 60 },
-  { id: "party", label: "Impreza", icon: "party-popper", color: "#ff2d95", level: 100 },
+  { id: "morning", label: tr("Poranek"), icon: "sunrise", color: "#ffc65c", level: 80 },
+  { id: "evening", label: tr("Wieczór"), icon: "sunset", color: "#ff8a3d", level: 45 },
+  { id: "movie", label: tr("Kino"), icon: "film", color: "#3d5afe", level: 15 },
+  { id: "night", label: tr("Na noc"), icon: "moon", color: "#ff4a1c", level: 5 },
+  { id: "relax", label: tr("Relaks"), icon: "leaf", color: "#b05cff", level: 35 },
+  { id: "focus", label: tr("Skupienie"), icon: "book-open", color: "#dcecff", level: 100 },
+  { id: "sea", label: tr("Morze"), icon: "waves", color: "#00c7be", level: 60 },
+  { id: "party", label: tr("Impreza"), icon: "party-popper", color: "#ff2d95", level: 100 },
 ];
 export const SMART_CYCLE = [
-  { h: 0, name: "czerwony" },
-  { h: 30, name: "pomarańczowy" },
-  { h: 55, name: "żółty" },
-  { h: 120, name: "zielony" },
-  { h: 180, name: "turkusowy" },
-  { h: 220, name: "niebieski" },
-  { h: 275, name: "fioletowy" },
-  { h: 320, name: "różowy" },
+  { h: 0, name: tr("czerwony") },
+  { h: 30, name: tr("pomarańczowy") },
+  { h: 55, name: tr("żółty") },
+  { h: 120, name: tr("zielony") },
+  { h: 180, name: tr("turkusowy") },
+  { h: 220, name: tr("niebieski") },
+  { h: 275, name: tr("fioletowy") },
+  { h: 320, name: tr("różowy") },
 ];
 
 export function smartDeviceIcon(category) {
@@ -231,26 +232,26 @@ export const MODIFIERS = ["CTRL", "ALT", "SHIFT", "WIN"];
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
 export const KEY_GROUPS = [
-  { name: "Litery", keys: range(26, (i) => String.fromCharCode(65 + i)) },
-  { name: "Cyfry", keys: range(10, String) },
-  { name: "Funkcyjne", keys: range(24, (i) => `F${i + 1}`) },
-  { name: "Nawigacja i edycja", keys: ["ENTER", "ESC", "TAB", "SPACE", "BACKSPACE", "DELETE", "INSERT", "HOME", "END", "PAGEUP", "PAGEDOWN", "LEFT", "UP", "RIGHT", "DOWN"] },
-  { name: "Znaki", keys: ["MINUS", "EQUALS", "BRACKETLEFT", "BRACKETRIGHT", "SEMICOLON", "QUOTE", "BACKSLASH", "COMMA", "PERIOD", "SLASH", "BACKQUOTE"] },
-  { name: "Klawiatura numeryczna", keys: [...range(10, (i) => `NUM${i}`), "NUMADD", "NUMSUBTRACT", "NUMMULTIPLY", "NUMDIVIDE", "NUMDECIMAL"] },
-  { name: "Multimedia i przeglądarka", keys: ["MEDIAPLAY", "MEDIANEXT", "MEDIAPREV", "MEDIASTOP", "VOLUMEUP", "VOLUMEDOWN", "VOLUMEMUTE", "BROWSERBACK", "BROWSERFORWARD", "BROWSERREFRESH", "BROWSERHOME"] },
-  { name: "Inne", keys: ["PRINTSCREEN", "PAUSE", "CAPSLOCK", "NUMLOCK", "SCROLLLOCK", "APPS"] },
+  { name: tr("Litery"), keys: range(26, (i) => String.fromCharCode(65 + i)) },
+  { name: tr("Cyfry"), keys: range(10, String) },
+  { name: tr("Funkcyjne"), keys: range(24, (i) => `F${i + 1}`) },
+  { name: tr("Nawigacja i edycja"), keys: ["ENTER", "ESC", "TAB", "SPACE", "BACKSPACE", "DELETE", "INSERT", "HOME", "END", "PAGEUP", "PAGEDOWN", "LEFT", "UP", "RIGHT", "DOWN"] },
+  { name: tr("Znaki"), keys: ["MINUS", "EQUALS", "BRACKETLEFT", "BRACKETRIGHT", "SEMICOLON", "QUOTE", "BACKSLASH", "COMMA", "PERIOD", "SLASH", "BACKQUOTE"] },
+  { name: tr("Klawiatura numeryczna"), keys: [...range(10, (i) => `NUM${i}`), "NUMADD", "NUMSUBTRACT", "NUMMULTIPLY", "NUMDIVIDE", "NUMDECIMAL"] },
+  { name: tr("Multimedia i przeglądarka"), keys: ["MEDIAPLAY", "MEDIANEXT", "MEDIAPREV", "MEDIASTOP", "VOLUMEUP", "VOLUMEDOWN", "VOLUMEMUTE", "BROWSERBACK", "BROWSERFORWARD", "BROWSERREFRESH", "BROWSERHOME"] },
+  { name: tr("Inne"), keys: ["PRINTSCREEN", "PAUSE", "CAPSLOCK", "NUMLOCK", "SCROLLLOCK", "APPS"] },
 ];
 
 const KEY_LABELS = {
-  CTRL: "Ctrl", ALT: "Alt", SHIFT: "Shift", WIN: "Win",
-  ENTER: "Enter", ESC: "Esc", TAB: "Tab", SPACE: "Spacja", BACKSPACE: "Backspace", DELETE: "Delete", INSERT: "Insert",
-  HOME: "Home", END: "End", PAGEUP: "PgUp", PAGEDOWN: "PgDn", LEFT: "←", UP: "↑", RIGHT: "→", DOWN: "↓",
-  PRINTSCREEN: "PrtSc", PAUSE: "Pause", CAPSLOCK: "Caps Lock", NUMLOCK: "Num Lock", SCROLLLOCK: "Scroll Lock", APPS: "Menu",
+  CTRL: tr("Ctrl"), ALT: "Alt", SHIFT: tr("Shift"), WIN: "Win",
+  ENTER: "Enter", ESC: tr("Esc"), TAB: "Tab", SPACE: tr("Spacja"), BACKSPACE: "Backspace", DELETE: tr("Delete"), INSERT: tr("Insert"),
+  HOME: tr("Home"), END: tr("End"), PAGEUP: tr("PgUp"), PAGEDOWN: tr("PgDn"), LEFT: "←", UP: "↑", RIGHT: "→", DOWN: "↓",
+  PRINTSCREEN: tr("PrtSc"), PAUSE: "Pause", CAPSLOCK: "Caps Lock", NUMLOCK: "Num Lock", SCROLLLOCK: "Scroll Lock", APPS: tr("Menu"),
   MINUS: "-", EQUALS: "=", BRACKETLEFT: "[", BRACKETRIGHT: "]", SEMICOLON: ";", QUOTE: "'", BACKSLASH: "\\", COMMA: ",", PERIOD: ".", SLASH: "/", BACKQUOTE: "`",
   NUMADD: "Num +", NUMSUBTRACT: "Num -", NUMMULTIPLY: "Num *", NUMDIVIDE: "Num /", NUMDECIMAL: "Num .",
-  MEDIAPLAY: "Play / pauza", MEDIANEXT: "Następny", MEDIAPREV: "Poprzedni", MEDIASTOP: "Stop",
-  VOLUMEUP: "Głośniej", VOLUMEDOWN: "Ciszej", VOLUMEMUTE: "Wycisz",
-  BROWSERBACK: "Wstecz", BROWSERFORWARD: "Dalej", BROWSERREFRESH: "Odśwież", BROWSERHOME: "Strona domowa",
+  MEDIAPLAY: tr("Play / pauza"), MEDIANEXT: tr("Następny"), MEDIAPREV: tr("Poprzedni"), MEDIASTOP: "Stop",
+  VOLUMEUP: tr("Głośniej"), VOLUMEDOWN: tr("Ciszej"), VOLUMEMUTE: tr("Wycisz"),
+  BROWSERBACK: tr("Wstecz"), BROWSERFORWARD: tr("Do przodu"), BROWSERREFRESH: tr("Odśwież"), BROWSERHOME: tr("Strona domowa"),
 };
 for (let i = 0; i < 10; i++) KEY_LABELS[`NUM${i}`] = `Num ${i}`;
 
@@ -340,55 +341,60 @@ export function describeAction(a, { pageName } = {}) {
   if (!a) return "";
   switch (a.type) {
     case "open":
-      if (a.close) return `Zamknij: ${targetName(a.target) || "program"}${a.force ? " (wymuś)" : ""}`;
-      return a.target ? `Uruchom: ${targetName(a.target)}` : "Uruchom";
-    case "media": return find(MEDIA_KEYS, a.key)?.label || "Multimedia";
-    case "volume": return a.key === "set" ? `Głośność ${a.level ?? 50}%` : a.key === "mute" ? "Wycisz / przywróć" : `${find(VOLUME_KEYS, a.key)?.label || "Głośność"} (${a.steps || 3} ${plural(a.steps || 3, "krok", "kroki", "kroków")})`;
-    case "hotkey": return Array.isArray(a.combo) ? (a.combo.length ? comboText(a.combo) : "Skrót (nie wybrano)") : `SendKeys: ${a.keys || ""}`;
-    case "text": return `Tekst: ${String(a.text || "").replace(/\s+/g, " ").slice(0, 40)}${(a.text || "").length > 40 ? "…" : ""}`;
+      if (a.close) {
+        const name = targetName(a.target) || tr("program");
+        return a.force ? tr`Zamknij: ${name} (wymuś)` : tr`Zamknij: ${name}`;
+      }
+      return a.target ? tr`Uruchom: ${targetName(a.target)}` : tr("Uruchom");
+    case "media": return find(MEDIA_KEYS, a.key)?.label || tr("Multimedia");
+    case "volume": return a.key === "set" ? tr`Głośność ${a.level ?? 50}%` : a.key === "mute" ? tr("Wycisz / przywróć") : `${find(VOLUME_KEYS, a.key)?.label || tr("Głośność")} (${a.steps || 3} ${plural(a.steps || 3, "krok", "kroki", "kroków")})`;
+    case "hotkey": return Array.isArray(a.combo) ? (a.combo.length ? comboText(a.combo) : tr("Skrót (nie wybrano)")) : `SendKeys: ${a.keys || ""}`;
+    case "text": return tr`Tekst: ${String(a.text || "").replace(/\s+/g, " ").slice(0, 40)}${(a.text || "").length > 40 ? "…" : ""}`;
     case "system": return find(SYSTEM_KEYS, a.key)?.label || "System";
-    case "fans": return `Wentylatory: ${(find(FAN_PROFILES, a.profile)?.label || "profil").toLowerCase()}`;
+    case "fans": return tr`Wentylatory: ${lowerFirst(find(FAN_PROFILES, a.profile)?.label || tr("profil"))}`;
     case "service": {
-      const name = find(SERVICES, a.name)?.label || "Usługa";
-      return { start: `${name}: włącz`, stop: `${name}: wyłącz`, restart: `${name}: uruchom ponownie` }[a.op] || name;
+      const name = find(SERVICES, a.name)?.label || tr("Usługa");
+      return { start: tr`${name}: włącz`, stop: tr`${name}: wyłącz`, restart: tr`${name}: uruchom ponownie` }[a.op] || name;
     }
     case "smart": {
       const mood = a.op === "color" ? SMART_MOODS.find((m) => m.color === a.color && m.level === a.level) : null;
       const op =
-        a.op === "brightness" ? `Jasność ${a.level ?? 100}%`
-        : a.op === "brighter" ? `Jaśniej o ${a.step ?? 20}%`
-        : a.op === "dimmer" ? `Ciemniej o ${a.step ?? 20}%`
-        : a.op === "sleep" ? `Wyłącz za ${minutesText(a.minutes ?? 30)}`
+        a.op === "brightness" ? tr`Jasność ${a.level ?? 100}%`
+        : a.op === "brighter" ? tr`Jaśniej o ${a.step ?? 20}%`
+        : a.op === "dimmer" ? tr`Ciemniej o ${a.step ?? 20}%`
+        : a.op === "sleep" ? tr`Wyłącz za ${minutesText(a.minutes ?? 30)}`
         : mood ? mood.label
-        : a.op === "color" ? `Kolor ${a.color || ""}${a.level ? `, ${a.level}%` : ""}`
-        : find(SMART_OPS, a.op)?.label || "Smarthome";
+        : a.op === "color" ? tr`Kolor ${a.color || ""}${a.level ? `, ${a.level}%` : ""}`
+        : find(SMART_OPS, a.op)?.label || tr("Smarthome");
       return a.name ? `${op}: ${a.name}` : op;
     }
     case "macro": {
       const n = a.steps?.length || 0;
-      return `Preset: ${n} ${plural(n, "krok", "kroki", "kroków")}`;
+      return tr`Preset: ${n} ${plural(n, "krok", "kroki", "kroków")}`;
     }
     case "audio": {
-      if (a.op === "output") return `Wyjście: ${a.name || "urządzenie"}`;
-      if (a.op === "cycle") return "Następne wyjście dźwięku";
-      if (a.op === "mic") return a.mode === "mute" ? "Wycisz mikrofon" : a.mode === "unmute" ? "Włącz mikrofon" : "Mikrofon wł. / wył.";
-      const app = a.name || (a.app === "_system" ? "Dźwięki systemu" : a.app) || "aplikacja";
+      if (a.op === "output") return tr`Wyjście: ${a.name || tr("urządzenie")}`;
+      if (a.op === "cycle") return tr("Następne wyjście dźwięku");
+      if (a.op === "mic") return a.mode === "mute" ? tr("Wycisz mikrofon") : a.mode === "unmute" ? tr("Włącz mikrofon") : tr("Mikrofon wł. / wył.");
+      const app = a.name || (a.app === "_system" ? tr("Dźwięki systemu") : a.app) || tr("aplikacja");
       if (a.op === "appvol") return `${app}: ${a.level ?? 50}%`;
-      return a.mode === "unmute" ? `Włącz dźwięk: ${app}` : `Wycisz: ${app}`;
+      return a.mode === "unmute" ? tr`Włącz dźwięk: ${app}` : tr`Wycisz: ${app}`;
     }
     case "timer": {
-      const then = a.then && a.then !== "none" ? `, potem: ${(find(TIMER_THEN, a.then)?.label || "").toLowerCase()}` : "";
-      return a.ask ? `${a.label || "Minutnik"}, czas przy dotknięciu${then}` : `${a.label || "Minutnik"} ${minutesText(a.minutes)}${then}`;
+      const text = a.ask ? tr`${a.label || tr("Minutnik")}, czas przy dotknięciu` : `${a.label || tr("Minutnik")} ${minutesText(a.minutes)}`;
+      const then = a.then && a.then !== "none" ? find(TIMER_THEN, a.then)?.label || "" : "";
+      return then ? tr`${text}, potem: ${lowerFirst(then)}` : text;
     }
-    case "tool": return find(TOOLS, a.tool)?.label || "Narzędzie";
-    case "widget": return `Widżet: ${find(WIDGETS, a.widget)?.label || ""}`;
-    case "page": return `Strona: ${pageName?.(a.page) || "?"}`;
+    case "tool": return find(TOOLS, a.tool)?.label || tr("Narzędzie");
+    case "widget": return tr`Widżet: ${find(WIDGETS, a.widget)?.label || ""}`;
+    case "page": return tr`Strona: ${pageName?.(a.page) || "?"}`;
     case "ps": return `PowerShell: ${String(a.command || "").split("\n")[0].slice(0, 40)}`;
     case "terminal": {
       const cmd = String(a.command || "").split("\n")[0].slice(0, 40);
-      const where = a.dir ? ` w ${folderName(a.dir)}` : "";
-      if (!cmd) return `Terminal${where}${a.admin ? " (administrator)" : ""}`;
-      return `${a.run ? "Uruchom" : "Wpisz"} w terminalu${where}: ${cmd}`;
+      const dir = a.dir ? folderName(a.dir) : "";
+      if (!cmd) return [dir ? tr`Terminal w ${dir}` : "Terminal", a.admin && `(${tr("administrator")})`].filter(Boolean).join(" ");
+      if (dir) return a.run ? tr`Uruchom w terminalu w ${dir}: ${cmd}` : tr`Wpisz w terminalu w ${dir}: ${cmd}`;
+      return a.run ? tr`Uruchom w terminalu: ${cmd}` : tr`Wpisz w terminalu: ${cmd}`;
     }
     default: return "";
   }
@@ -403,7 +409,7 @@ export function actionDetail(a, label = "", { pageName } = {}) {
   switch (a.type) {
     case "terminal": {
       const cmd = firstLine(a.command);
-      const where = a.dir ? `${folderName(a.dir)}${a.admin ? " · admin" : ""}` : a.admin ? "administrator" : "";
+      const where = a.dir ? `${folderName(a.dir)}${a.admin ? " · admin" : ""}` : a.admin ? tr("administrator") : "";
       d = cmd && norm(cmd) !== norm(label) ? { text: `› ${cmd}`, mono: true } : where ? { text: where, mono: true } : null;
       break;
     }
@@ -425,10 +431,10 @@ export function actionDetail(a, label = "", { pageName } = {}) {
       d = pageName?.(a.page) ? { text: `→ ${pageName(a.page)}` } : null;
       break;
     case "timer":
-      d = { text: a.ask ? "wybór czasu" : minutesText(a.minutes) };
+      d = { text: a.ask ? tr("wybór czasu") : minutesText(a.minutes) };
       break;
     case "open":
-      if (a.close) d = { text: a.force ? "Zamknij (wymuś)" : "Zamknij" };
+      if (a.close) d = { text: a.force ? tr("Zamknij (wymuś)") : tr("Zamknij") };
       else if (/^https?:\/\//i.test(a.target || "")) d = { text: String(a.target).replace(/^https?:\/\//i, "").replace(/\/$/, ""), mono: true };
       break;
     case "audio":
@@ -438,7 +444,7 @@ export function actionDetail(a, label = "", { pageName } = {}) {
     case "smart":
       if (a.op === "brightness" || (a.op === "color" && a.level)) d = { text: `${a.level ?? 100}%` };
       else if (a.op === "brighter" || a.op === "dimmer") d = { text: `${a.op === "brighter" ? "+" : "−"}${a.step ?? 20}%` };
-      else if (a.op === "sleep") d = { text: `za ${minutesText(a.minutes ?? 30)}` };
+      else if (a.op === "sleep") d = { text: tr`za ${minutesText(a.minutes ?? 30)}` };
       break;
     default:
       break;
@@ -465,74 +471,74 @@ export function actionIcon(a) {
 export const isDangerous = (a) => a?.type === "system" && ["restart", "shutdown", "sleep"].includes(a.key);
 
 export function validateAction(a, { inMacro = false, pages = [] } = {}) {
-  if (!a || !ACTION_TYPES[a.type]) return "Wybierz typ akcji";
-  if (inMacro && !MACRO_STEP_TYPES.includes(a.type)) return "Ten typ nie może być krokiem presetu";
+  if (!a || !ACTION_TYPES[a.type]) return tr("Wybierz typ akcji");
+  if (inMacro && !MACRO_STEP_TYPES.includes(a.type)) return tr("Ten typ nie może być krokiem presetu");
   switch (a.type) {
     case "open":
-      if (!String(a.target || "").trim()) return "Podaj, co uruchomić";
-      if (a.target.length > 1024) return "Ścieżka jest za długa";
+      if (!String(a.target || "").trim()) return tr("Podaj, co uruchomić");
+      if (a.target.length > 1024) return tr("Ścieżka jest za długa");
       return true;
     case "hotkey":
       if (Array.isArray(a.combo)) {
-        if (!a.combo.length) return "Wybierz klawisze skrótu";
-        if (a.combo.length > 5) return "Skrót może mieć najwyżej 5 klawiszy";
-        if (a.combo.every((k) => MODIFIERS.includes(k)) && a.combo.length > 1) return "Dodaj klawisz główny (np. literę) do modyfikatorów";
+        if (!a.combo.length) return tr("Wybierz klawisze skrótu");
+        if (a.combo.length > 5) return tr("Skrót może mieć najwyżej 5 klawiszy");
+        if (a.combo.every((k) => MODIFIERS.includes(k)) && a.combo.length > 1) return tr("Dodaj klawisz główny (np. literę) do modyfikatorów");
         return true;
       }
-      return String(a.keys || "").length ? true : "Wpisz sekwencję klawiszy";
+      return String(a.keys || "").length ? true : tr("Wpisz sekwencję klawiszy");
     case "text":
-      if (!String(a.text || "").length) return "Wpisz tekst";
-      return a.text.length > 4000 ? "Tekst jest za długi (maks. 4000 znaków)" : true;
+      if (!String(a.text || "").length) return tr("Wpisz tekst");
+      return a.text.length > 4000 ? tr("Tekst jest za długi (maks. 4000 znaków)") : true;
     case "ps":
-      if (!String(a.command || "").trim()) return "Wpisz polecenie PowerShell";
-      return a.command.length > 8000 ? "Polecenie jest za długie" : true;
+      if (!String(a.command || "").trim()) return tr("Wpisz polecenie PowerShell");
+      return a.command.length > 8000 ? tr("Polecenie jest za długie") : true;
     case "terminal":
-      if (/["<>|*?]/.test(String(a.dir || ""))) return "Folder zawiera niedozwolone znaki";
-      if (String(a.dir || "").length > 260) return "Ścieżka folderu jest za długa";
-      return String(a.command || "").length > 4000 ? "Polecenie jest za długie (maks. 4000 znaków)" : true;
+      if (/["<>|*?]/.test(String(a.dir || ""))) return tr("Folder zawiera niedozwolone znaki");
+      if (String(a.dir || "").length > 260) return tr("Ścieżka folderu jest za długa");
+      return String(a.command || "").length > 4000 ? tr("Polecenie jest za długie (maks. 4000 znaków)") : true;
     case "macro": {
       const steps = a.steps || [];
-      if (!steps.length) return "Dodaj co najmniej jeden krok";
-      if (steps.length > LIMITS.macroSteps) return `Preset może mieć najwyżej ${LIMITS.macroSteps} kroków`;
+      if (!steps.length) return tr("Dodaj co najmniej jeden krok");
+      if (steps.length > LIMITS.macroSteps) return tr`Preset może mieć najwyżej ${LIMITS.macroSteps} kroków`;
       let total = 0;
       for (let i = 0; i < steps.length; i++) {
         const r = validateAction(steps[i].action, { inMacro: true });
-        if (r !== true) return `Krok ${i + 1}: ${r}`;
+        if (r !== true) return tr`Krok ${i + 1}: ${r}`;
         total += Number(steps[i].delay) || 0;
       }
-      return total > LIMITS.macroTotalDelayMs ? "Suma przerw w presecie przekracza 2 minuty" : true;
+      return total > LIMITS.macroTotalDelayMs ? tr("Suma przerw w presecie przekracza 2 minuty") : true;
     }
     case "fans":
-      return FAN_PROFILES.some((p) => p.value === a.profile) ? true : "Wybierz profil wentylatorów";
+      return FAN_PROFILES.some((p) => p.value === a.profile) ? true : tr("Wybierz profil wentylatorów");
     case "service":
-      if (!SERVICES.some((x) => x.value === a.name)) return "Wybierz usługę";
-      return SERVICE_OPS.some((o) => o.value === (a.op || "toggle")) ? true : "Wybierz, co zrobić";
+      if (!SERVICES.some((x) => x.value === a.name)) return tr("Wybierz usługę");
+      return SERVICE_OPS.some((o) => o.value === (a.op || "toggle")) ? true : tr("Wybierz, co zrobić");
     case "smart":
-      if (!a.device) return "Wybierz urządzenie";
-      if (!/^[\w-]{6,64}$/.test(a.device)) return "Nieprawidłowe urządzenie";
-      if (!SMART_OPS.some((o) => o.value === a.op)) return "Wybierz, co zrobić";
-      if (a.op === "brightness" && !(Number(a.level) >= 1 && Number(a.level) <= 100)) return "Jasność od 1 do 100%";
-      if (a.op === "color" && !/^#[0-9a-f]{6}$/i.test(String(a.color || ""))) return "Wybierz kolor";
-      if (a.op === "color" && a.level != null && !(Number(a.level) >= 1 && Number(a.level) <= 100)) return "Jasność od 1 do 100%";
-      if ((a.op === "brighter" || a.op === "dimmer") && !(Number(a.step ?? 20) >= 5 && Number(a.step ?? 20) <= 50)) return "Krok od 5 do 50%";
-      if (a.op === "sleep" && !(Number(a.minutes ?? 30) >= 1 && Number(a.minutes ?? 30) <= 1440)) return "Czas od 1 minuty do 24 godzin";
+      if (!a.device) return tr("Wybierz urządzenie");
+      if (!/^[\w-]{6,64}$/.test(a.device)) return tr("Nieprawidłowe urządzenie");
+      if (!SMART_OPS.some((o) => o.value === a.op)) return tr("Wybierz, co zrobić");
+      if (a.op === "brightness" && !(Number(a.level) >= 1 && Number(a.level) <= 100)) return tr("Jasność od 1 do 100%");
+      if (a.op === "color" && !/^#[0-9a-f]{6}$/i.test(String(a.color || ""))) return tr("Wybierz kolor");
+      if (a.op === "color" && a.level != null && !(Number(a.level) >= 1 && Number(a.level) <= 100)) return tr("Jasność od 1 do 100%");
+      if ((a.op === "brighter" || a.op === "dimmer") && !(Number(a.step ?? 20) >= 5 && Number(a.step ?? 20) <= 50)) return tr("Krok od 5 do 50%");
+      if (a.op === "sleep" && !(Number(a.minutes ?? 30) >= 1 && Number(a.minutes ?? 30) <= 1440)) return tr("Czas od 1 minuty do 24 godzin");
       return true;
     case "audio":
-      if (!AUDIO_OPS.some((o) => o.value === a.op)) return "Wybierz, co zrobić";
-      if (a.op === "output" && !/^\{[\d.]+\}\.\{[0-9a-f-]{36}\}$/i.test(String(a.device || ""))) return "Wybierz urządzenie dźwięku";
-      if ((a.op === "appmute" || a.op === "appvol") && !/^(_system|[a-z0-9][\w .+-]{0,63})$/.test(String(a.app || ""))) return "Wybierz aplikację";
-      if (a.op === "appvol" && !(Number(a.level) >= 0 && Number(a.level) <= 100)) return "Głośność od 0 do 100%";
+      if (!AUDIO_OPS.some((o) => o.value === a.op)) return tr("Wybierz, co zrobić");
+      if (a.op === "output" && !/^\{[\d.]+\}\.\{[0-9a-f-]{36}\}$/i.test(String(a.device || ""))) return tr("Wybierz urządzenie dźwięku");
+      if ((a.op === "appmute" || a.op === "appvol") && !/^(_system|[a-z0-9][\w .+-]{0,63})$/.test(String(a.app || ""))) return tr("Wybierz aplikację");
+      if (a.op === "appvol" && !(Number(a.level) >= 0 && Number(a.level) <= 100)) return tr("Głośność od 0 do 100%");
       return true;
     case "timer":
-      if (!(Number(a.minutes) >= 1 && Number(a.minutes) <= 1440)) return "Czas od 1 minuty do 24 godzin";
-      if (!TIMER_THEN.some((t) => t.value === a.then)) return "Wybierz, co zrobić po czasie";
-      if (a.then === "button" && !a.button) return "Wybierz przycisk do uruchomienia";
-      return String(a.label || "").length > 40 ? "Nazwa minutnika jest za długa" : true;
+      if (!(Number(a.minutes) >= 1 && Number(a.minutes) <= 1440)) return tr("Czas od 1 minuty do 24 godzin");
+      if (!TIMER_THEN.some((t) => t.value === a.then)) return tr("Wybierz, co zrobić po czasie");
+      if (a.then === "button" && !a.button) return tr("Wybierz przycisk do uruchomienia");
+      return String(a.label || "").length > 40 ? tr("Nazwa minutnika jest za długa") : true;
     case "tool":
-      return TOOLS.some((t) => t.value === a.tool) ? true : "Wybierz narzędzie";
+      return TOOLS.some((t) => t.value === a.tool) ? true : tr("Wybierz narzędzie");
     case "page":
-      if (!a.page) return "Wybierz stronę";
-      return pages.length && !pages.some((p) => p.id === a.page) ? "Ta strona już nie istnieje" : true;
+      if (!a.page) return tr("Wybierz stronę");
+      return pages.length && !pages.some((p) => p.id === a.page) ? tr("Ta strona już nie istnieje") : true;
     default:
       return true;
   }
@@ -548,22 +554,22 @@ export const FOCUS_PRESET = {
   steps: [
     S({ type: "audio", op: "appmute", app: "discord", name: "Discord", mode: "mute" }, 150),
     S({ type: "audio", op: "appmute", app: "slack", name: "Slack", mode: "mute" }, 150),
-    S({ type: "audio", op: "appmute", app: "_system", name: "Dźwięki systemowe", mode: "mute" }, 150),
+    S({ type: "audio", op: "appmute", app: "_system", name: tr("Dźwięki systemowe"), mode: "mute" }, 150),
     S({ type: "media", key: "pause" }),
   ],
 };
 
 export const TEMPLATES = [
-  T("Presety", "Start pracy", "briefcase", "green", {
+  T(tr("Presety"), tr("Start pracy"), "briefcase", "green", {
     type: "macro",
     steps: [
       S(TERM("code ."), 2000),
       S(TERM("git pull"), 1000),
       S({ type: "volume", key: "set", level: 30 }, 300),
-      S({ type: "timer", minutes: 50, then: "none", label: "Praca" }),
+      S({ type: "timer", minutes: 50, then: "none", label: tr("Praca") }),
     ],
   }),
-  T("Presety", "Spotkanie", "users", "blue", {
+  T(tr("Presety"), tr("Spotkanie"), "users", "blue", {
     type: "macro",
     steps: [
       S({ type: "media", key: "pause" }, 300),
@@ -572,8 +578,8 @@ export const TEMPLATES = [
       S({ type: "open", target: "https://meet.google.com/" }),
     ],
   }),
-  T("Presety", "Skupienie", "focus", "orange", FOCUS_PRESET),
-  T("Presety", "Granie", "gamepad-2", "violet", {
+  T(tr("Presety"), tr("Skupienie"), "focus", "orange", FOCUS_PRESET),
+  T(tr("Presety"), tr("Granie"), "gamepad-2", "violet", {
     type: "macro",
     steps: [
       S({ type: "open", target: "steam:" }, 2000),
@@ -581,15 +587,15 @@ export const TEMPLATES = [
       S({ type: "volume", key: "set", level: 60 }),
     ],
   }),
-  T("Presety", "Wieczór z filmem", "clapperboard", "violet", {
+  T(tr("Presety"), tr("Wieczór z filmem"), "clapperboard", "violet", {
     type: "macro",
     steps: [
       S({ type: "open", target: "https://www.youtube.com/" }, 1000),
       S({ type: "volume", key: "set", level: 40 }, 300),
-      S({ type: "timer", minutes: 90, then: "pause", label: "Wyłącznik" }),
+      S({ type: "timer", minutes: 90, then: "pause", label: tr("Wyłącznik") }),
     ],
   }),
-  T("Presety", "Koniec dnia", "moon-star", "slate", {
+  T(tr("Presety"), tr("Koniec dnia"), "moon-star", "slate", {
     type: "macro",
     steps: [
       S({ type: "open", target: "code", close: true }, 300),
@@ -598,7 +604,7 @@ export const TEMPLATES = [
       S({ type: "system", key: "lock" }),
     ],
   }, { confirm: true }),
-  T("Presety", "Muzyka do pracy", "headphones", "pink", {
+  T(tr("Presety"), tr("Muzyka do pracy"), "headphones", "pink", {
     type: "macro",
     steps: [
       S({ type: "open", target: "spotify:" }, 3000),
@@ -606,91 +612,91 @@ export const TEMPLATES = [
       S({ type: "volume", key: "set", level: 35 }),
     ],
   }),
-  T("Presety", "Przerwa", "coffee", "pink", {
+  T(tr("Presety"), tr("Przerwa"), "coffee", "pink", {
     type: "macro",
     steps: [
       S({ type: "media", key: "pause" }, 300),
       S({ type: "system", key: "lock" }),
     ],
   }),
-  T("Presety", "Preset ze stanu", "clapperboard", "pink", { type: "tool", tool: "scene" }),
+  T(tr("Presety"), tr("Preset ze stanu"), "clapperboard", "pink", { type: "tool", tool: "scene" }),
 
-  T("Multimedia", "Odtwórz / pauza", "play", "violet", { type: "media", key: "playpause" }),
-  T("Multimedia", "Następny", "skip-forward", "violet", { type: "media", key: "next" }),
-  T("Multimedia", "Poprzedni", "skip-back", "violet", { type: "media", key: "prev" }),
-  T("Multimedia", "Wycisz", "volume-x", "blue", { type: "volume", key: "mute" }),
-  T("Multimedia", "Głośniej", "volume-2", "blue", { type: "volume", key: "up", steps: 3 }),
-  T("Multimedia", "Ciszej", "volume-1", "blue", { type: "volume", key: "down", steps: 3 }),
-  T("Multimedia", "Głośność 30%", "sliders-horizontal", "blue", { type: "volume", key: "set", level: 30 }),
+  T(tr("Multimedia"), tr("Odtwórz / pauza"), "play", "violet", { type: "media", key: "playpause" }),
+  T(tr("Multimedia"), tr("Następny"), "skip-forward", "violet", { type: "media", key: "next" }),
+  T(tr("Multimedia"), tr("Poprzedni"), "skip-back", "violet", { type: "media", key: "prev" }),
+  T(tr("Multimedia"), tr("Wycisz"), "volume-x", "blue", { type: "volume", key: "mute" }),
+  T(tr("Multimedia"), tr("Głośniej"), "volume-2", "blue", { type: "volume", key: "up", steps: 3 }),
+  T(tr("Multimedia"), tr("Ciszej"), "volume-1", "blue", { type: "volume", key: "down", steps: 3 }),
+  T(tr("Multimedia"), tr("Głośność 30%"), "sliders-horizontal", "blue", { type: "volume", key: "set", level: 30 }),
 
-  T("Aplikacje", "Spotify", "music", "green", { type: "open", target: "spotify:" }),
-  T("Aplikacje", "Przeglądarka", "globe", "blue", { type: "open", target: "https://" }),
-  T("Aplikacje", "Eksplorator", "folder-open", "gold", { type: "open", target: "explorer.exe" }),
-  T("Aplikacje", "Pobrane", "download", "gold", { type: "open", target: "shell:Downloads" }),
-  T("Aplikacje", "Notatnik", "notebook-pen", "slate", { type: "open", target: "notepad.exe" }),
-  T("Aplikacje", "Kalkulator", "calculator", "orange", { type: "open", target: "calc.exe" }),
-  T("Aplikacje", "Ustawienia", "settings", "cyan", { type: "open", target: "ms-settings:" }),
-  T("Aplikacje", "Menedżer zadań", "activity", "rose", { type: "open", target: "taskmgr.exe" }),
+  T(tr("Aplikacje"), "Spotify", "music", "green", { type: "open", target: "spotify:" }),
+  T(tr("Aplikacje"), tr("Przeglądarka"), "globe", "blue", { type: "open", target: "https://" }),
+  T(tr("Aplikacje"), tr("Eksplorator"), "folder-open", "gold", { type: "open", target: "explorer.exe" }),
+  T(tr("Aplikacje"), tr("Pobrane"), "download", "gold", { type: "open", target: "shell:Downloads" }),
+  T(tr("Aplikacje"), tr("Notatnik"), "notebook-pen", "slate", { type: "open", target: "notepad.exe" }),
+  T(tr("Aplikacje"), tr("Kalkulator"), "calculator", "orange", { type: "open", target: "calc.exe" }),
+  T(tr("Aplikacje"), tr("Ustawienia"), "settings", "cyan", { type: "open", target: "ms-settings:" }),
+  T(tr("Aplikacje"), tr("Menedżer zadań"), "activity", "rose", { type: "open", target: "taskmgr.exe" }),
 
-  T("Programista", "Terminal", "terminal", "green", { type: "terminal", shell: "auto", window: "tab" }),
-  T("Programista", "Terminal (administrator)", "shield", "rose", { type: "terminal", shell: "auto", window: "window", admin: true }),
-  T("Programista", "git status", "git-branch", "orange", { type: "terminal", shell: "auto", window: "tab", command: "git status", run: false }),
-  T("Programista", "git pull", "git-branch", "orange", { type: "terminal", shell: "auto", window: "tab", command: "git pull", run: true }),
-  T("Programista", "npm run dev", "code", "green", { type: "terminal", shell: "auto", window: "tab", command: "npm run dev", run: true }),
-  T("Programista", "Serwery na portach", "server", "green", { type: "widget", widget: "devservers" }, { size: "2x2" }),
-  T("Programista", "Projekty z VS Code", "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
-  T("Programista", "Claude: limity i sesje", "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
-  T("Programista", "PostgreSQL", "database", "blue", { type: "service", name: "postgres", op: "toggle" }),
-  T("Programista", "localhost:3000", "globe", "blue", { type: "open", target: "http://localhost:3000" }),
-  T("Programista", "Kontenery Docker", "boxes", "blue", { type: "terminal", shell: "auto", window: "tab", command: "docker ps", run: true }),
-  T("Programista", "Zwolnij port 3000", "plug", "rose", {
+  T(tr("Programista"), "Terminal", "terminal", "green", { type: "terminal", shell: "auto", window: "tab" }),
+  T(tr("Programista"), tr("Terminal (administrator)"), "shield", "rose", { type: "terminal", shell: "auto", window: "window", admin: true }),
+  T(tr("Programista"), "git status", "git-branch", "orange", { type: "terminal", shell: "auto", window: "tab", command: "git status", run: false }),
+  T(tr("Programista"), "git pull", "git-branch", "orange", { type: "terminal", shell: "auto", window: "tab", command: "git pull", run: true }),
+  T(tr("Programista"), "npm run dev", "code", "green", { type: "terminal", shell: "auto", window: "tab", command: "npm run dev", run: true }),
+  T(tr("Programista"), tr("Serwery na portach"), "server", "green", { type: "widget", widget: "devservers" }, { size: "2x2" }),
+  T(tr("Programista"), tr("Projekty z VS Code"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
+  T(tr("Programista"), tr("Claude: limity i sesje"), "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
+  T(tr("Programista"), "PostgreSQL", "database", "blue", { type: "service", name: "postgres", op: "toggle" }),
+  T(tr("Programista"), "localhost:3000", "globe", "blue", { type: "open", target: "http://localhost:3000" }),
+  T(tr("Programista"), tr("Kontenery Docker"), "boxes", "blue", { type: "terminal", shell: "auto", window: "tab", command: "docker ps", run: true }),
+  T(tr("Programista"), tr("Zwolnij port 3000"), "plug", "rose", {
     type: "ps",
-    command: "$p = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique\nif (-not $p) { 'Port 3000 jest wolny' } else { $p | ForEach-Object { $n = (Get-Process -Id $_).ProcessName; Stop-Process -Id $_ -Force; \"Zamknięto $n ($_)\" } }",
+    command: tr("$p = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique\nif (-not $p) { 'Port 3000 jest wolny' } else { $p | ForEach-Object { $n = (Get-Process -Id $_).ProcessName; Stop-Process -Id $_ -Force; \"Zamknięto $n ($_)\" } }"),
   }, { confirm: true }),
-  T("Programista", "Plik hosts", "file-text", "slate", { type: "terminal", shell: "auto", window: "window", command: "notepad \"$env:WINDIR\\System32\\drivers\\etc\\hosts\"; exit", run: true, admin: true }),
+  T(tr("Programista"), tr("Plik hosts"), "file-text", "slate", { type: "terminal", shell: "auto", window: "window", command: "notepad \"$env:WINDIR\\System32\\drivers\\etc\\hosts\"; exit", run: true, admin: true }),
 
-  T("Skróty", "Kopiuj", "copy", "gold", { type: "hotkey", combo: ["CTRL", "C"] }),
-  T("Skróty", "Wklej", "clipboard-paste", "gold", { type: "hotkey", combo: ["CTRL", "V"] }),
-  T("Skróty", "Cofnij", "undo-2", "gold", { type: "hotkey", combo: ["CTRL", "Z"] }),
-  T("Skróty", "Pokaż pulpit", "monitor", "cyan", { type: "hotkey", combo: ["WIN", "D"] }),
-  T("Skróty", "Przełącz okno", "app-window", "cyan", { type: "hotkey", combo: ["ALT", "TAB"] }),
-  T("Skróty", "Wycinek ekranu", "scissors", "pink", { type: "hotkey", combo: ["SHIFT", "WIN", "S"] }),
-  T("Skróty", "Historia schowka", "clipboard", "pink", { type: "hotkey", combo: ["WIN", "V"] }),
-  T("Skróty", "Emoji", "smile", "gold", { type: "hotkey", combo: ["WIN", "PERIOD"] }),
-  T("Skróty", "Nagraj ekran", "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "R"] }),
-  T("Skróty", "Game Bar", "gamepad-2", "green", { type: "hotkey", combo: ["WIN", "G"] }),
-  T("Skróty", "Zamknij okno", "x", "rose", { type: "hotkey", combo: ["ALT", "F4"] }, { confirm: true }),
-  T("Skróty", "Wycisz mikrofon (Teams)", "mic-off", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
+  T(tr("Skróty"), tr("Kopiuj"), "copy", "gold", { type: "hotkey", combo: ["CTRL", "C"] }),
+  T(tr("Skróty"), tr("Wklej"), "clipboard-paste", "gold", { type: "hotkey", combo: ["CTRL", "V"] }),
+  T(tr("Skróty"), tr("Cofnij"), "undo-2", "gold", { type: "hotkey", combo: ["CTRL", "Z"] }),
+  T(tr("Skróty"), tr("Pokaż pulpit"), "monitor", "cyan", { type: "hotkey", combo: ["WIN", "D"] }),
+  T(tr("Skróty"), tr("Przełącz okno"), "app-window", "cyan", { type: "hotkey", combo: ["ALT", "TAB"] }),
+  T(tr("Skróty"), tr("Wycinek ekranu"), "scissors", "pink", { type: "hotkey", combo: ["SHIFT", "WIN", "S"] }),
+  T(tr("Skróty"), tr("Historia schowka"), "clipboard", "pink", { type: "hotkey", combo: ["WIN", "V"] }),
+  T(tr("Skróty"), "Emoji", "smile", "gold", { type: "hotkey", combo: ["WIN", "PERIOD"] }),
+  T(tr("Skróty"), tr("Nagraj ekran"), "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "R"] }),
+  T(tr("Skróty"), "Game Bar", "gamepad-2", "green", { type: "hotkey", combo: ["WIN", "G"] }),
+  T(tr("Skróty"), tr("Zamknij okno"), "x", "rose", { type: "hotkey", combo: ["ALT", "F4"] }, { confirm: true }),
+  T(tr("Skróty"), tr("Wycisz mikrofon (Teams)"), "mic-off", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
 
-  T("System", "Zablokuj", "lock", "slate", { type: "system", key: "lock" }),
-  T("System", "Wyłącz ekran", "monitor-off", "slate", { type: "system", key: "displayoff" }),
-  T("System", "Uśpij", "moon", "violet", { type: "system", key: "sleep" }, { confirm: true }),
-  T("System", "Opróżnij kosz", "trash-2", "orange", { type: "system", key: "emptybin" }, { confirm: true }),
-  T("System", "Uruchom ponownie", "rotate-cw", "rose", { type: "system", key: "restart" }, { confirm: true }),
-  T("System", "Wyłącz", "power", "rose", { type: "system", key: "shutdown" }, { confirm: true }),
+  T("System", tr("Zablokuj"), "lock", "slate", { type: "system", key: "lock" }),
+  T("System", tr("Wyłącz ekran"), "monitor-off", "slate", { type: "system", key: "displayoff" }),
+  T("System", tr("Uśpij"), "moon", "violet", { type: "system", key: "sleep" }, { confirm: true }),
+  T("System", tr("Opróżnij kosz"), "trash-2", "orange", { type: "system", key: "emptybin" }, { confirm: true }),
+  T("System", tr("Uruchom ponownie"), "rotate-cw", "rose", { type: "system", key: "restart" }, { confirm: true }),
+  T("System", tr("Wyłącz"), "power", "rose", { type: "system", key: "shutdown" }, { confirm: true }),
 
-  T("Widżety", "Teraz odtwarzane", "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x2" }),
-  T("Widżety", "Głośność", "volume-2", "blue", { type: "widget", widget: "volume" }, { size: "2x1" }),
-  T("Widżety", "Zegar", "clock", "cyan", { type: "widget", widget: "clock" }, { size: "2x1" }),
-  T("Widżety", "Wydajność", "activity", "green", { type: "widget", widget: "stats" }, { size: "2x1" }),
-  T("Widżety", "Mikser", "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
-  T("Widżety", "Minutnik", "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
-  T("Widżety", "Serwery", "server", "green", { type: "widget", widget: "devservers" }, { size: "2x2" }),
-  T("Widżety", "Projekty", "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
-  T("Widżety", "Claude", "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Teraz odtwarzane"), "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Głośność"), "volume-2", "blue", { type: "widget", widget: "volume" }, { size: "2x1" }),
+  T(tr("Widżety"), tr("Zegar"), "clock", "cyan", { type: "widget", widget: "clock" }, { size: "2x1" }),
+  T(tr("Widżety"), tr("Wydajność"), "activity", "green", { type: "widget", widget: "stats" }, { size: "2x1" }),
+  T(tr("Widżety"), tr("Mikser"), "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Minutnik"), "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
+  T(tr("Widżety"), tr("Serwery"), "server", "green", { type: "widget", widget: "devservers" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Projekty"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
+  T(tr("Widżety"), "Claude", "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
 
-  T("Dźwięk i narzędzia", "Mikrofon", "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
-  T("Dźwięk i narzędzia", "Następne wyjście", "headphones", "blue", { type: "audio", op: "cycle" }),
-  T("Dźwięk i narzędzia", "Minutnik 25 min", "timer", "orange", { type: "timer", minutes: 25, then: "none", label: "Skupienie" }),
-  T("Dźwięk i narzędzia", "Muzyka stop za 30 min", "moon-star", "violet", { type: "timer", minutes: 30, then: "pause", label: "Wyłącznik" }),
-  T("Dźwięk i narzędzia", "Touchpad", "mouse-pointer-2", "cyan", { type: "tool", tool: "touchpad" }),
-  T("Dźwięk i narzędzia", "Schowek", "clipboard", "lime", { type: "tool", tool: "clipboard" }),
-  T("Dźwięk i narzędzia", "Preset ze stanu", "clapperboard", "pink", { type: "tool", tool: "scene" }),
+  T(tr("Dźwięk i narzędzia"), tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
+  T(tr("Dźwięk i narzędzia"), tr("Następne wyjście"), "headphones", "blue", { type: "audio", op: "cycle" }),
+  T(tr("Dźwięk i narzędzia"), tr("Minutnik 25 min"), "timer", "orange", { type: "timer", minutes: 25, then: "none", label: tr("Skupienie") }),
+  T(tr("Dźwięk i narzędzia"), tr("Muzyka stop za 30 min"), "moon-star", "violet", { type: "timer", minutes: 30, then: "pause", label: tr("Wyłącznik") }),
+  T(tr("Dźwięk i narzędzia"), "Touchpad", "mouse-pointer-2", "cyan", { type: "tool", tool: "touchpad" }),
+  T(tr("Dźwięk i narzędzia"), tr("Schowek"), "clipboard", "lime", { type: "tool", tool: "clipboard" }),
+  T(tr("Dźwięk i narzędzia"), tr("Preset ze stanu"), "clapperboard", "pink", { type: "tool", tool: "scene" }),
 
-  T("Tekst i skrypty", "Podpis e-mail", "mail", "lime", { type: "text", text: "Pozdrawiam serdecznie,\n" }),
-  T("Tekst i skrypty", "¯\\_(ツ)_/¯", "smile", "lime", { type: "text", text: "¯\\_(ツ)_/¯" }),
-  T("Tekst i skrypty", "Wolne miejsce na C:", "hard-drive", "orange", { type: "ps", command: "\"{0:N1} GB wolnego na C:\" -f ((Get-PSDrive C).Free / 1GB)" }),
-  T("Tekst i skrypty", "Adres IP komputera", "wifi", "orange", { type: "ps", command: "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress" }),
+  T(tr("Tekst i skrypty"), tr("Podpis e-mail"), "mail", "lime", { type: "text", text: `${tr("Pozdrawiam serdecznie,")}\n` }),
+  T(tr("Tekst i skrypty"), "¯\\_(ツ)_/¯", "smile", "lime", { type: "text", text: "¯\\_(ツ)_/¯" }),
+  T(tr("Tekst i skrypty"), tr("Wolne miejsce na C:"), "hard-drive", "orange", { type: "ps", command: "\"{0:N1} GB wolnego na C:\" -f ((Get-PSDrive C).Free / 1GB)" }),
+  T(tr("Tekst i skrypty"), tr("Adres IP komputera"), "wifi", "orange", { type: "ps", command: "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress" }),
 ];
 
 export const TEMPLATE_CATEGORIES = [...new Set(TEMPLATES.map((t) => t.category))];

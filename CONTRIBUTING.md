@@ -48,11 +48,29 @@ in `public/js/action-forms.js` in the panel. Types that run on the PC also go in
 
 **Frontend**
 - Plain ES modules, no framework and no build step. Build DOM with `h()`; use `innerHTML` only with `esc()`.
-- UI text is Polish for now (an English UI is planned). Keep it human and short, without jargon, without emoji (use the
-  line icons from `public/js/icons.js`) and without dashes as punctuation.
+- UI text goes through `tr()`, see [Languages](#languages). Keep it human and short, without jargon, without emoji (use
+  the line icons from `public/js/icons.js`) and without dashes as punctuation.
 - Animate only `transform` and `opacity`, respect reduced motion. Hover means color and outline, no lifting and no
   shadows. Touch targets are at least 44 px.
 - Colors come from tokens in `public/css/tokens.css`.
+
+## Languages
+
+Deckly speaks Polish, English and German. The Polish text in the code is the key, the other languages sit in
+dictionaries: `public/lang/<code>.json` for the panel, `lib/lang/<code>.json` for the server, `launcher/Lang.cs` for
+`Deckly.exe`, `admin/Say.cs` for the admin helper and `installer/setup.iss` for the installer.
+
+- A text is `tr("...")`, a text with values is ``tr`Page ${name}` `` (the key becomes `Page {0}`), and a counted noun is
+  `plural(n, one, few, many)` (the value is `one|many`).
+- Write whole sentences, never glue one together from translated pieces.
+- `node scripts/i18n.js` lists missing and unused texts. `npm test` fails when one is missing or when a text does not fit
+  the taskbar flyouts and the tray menu.
+- A text without a translation shows in Polish, so nothing breaks while you work.
+- You do not speak Polish or German? Open the pull request with the languages you know and say so, the rest gets filled in.
+
+To add a language, add its code to `LANGS`, `LANG_NAMES` and `LOCALES` in `lib/i18n.js`, to `LANG_NAMES` in
+`public/js/i18n.js` and to `LANGS` in `scripts/i18n.js`, then create both JSON files. `Deckly.exe`, the admin helper and
+the installer have their own lists in the files above.
 
 ## Questions and ideas
 

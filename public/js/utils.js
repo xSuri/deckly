@@ -1,4 +1,5 @@
 import { ICONS } from "./icons.js";
+import { tr, lang, locale, plural } from "./i18n.js";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 
@@ -290,40 +291,37 @@ export function fuzzy(query, text) {
   return score;
 }
 
-export function plural(n, one, few, many) {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (n === 1) return one;
-  if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return few;
-  return many;
-}
+export { plural };
 
-const rtf = new Intl.RelativeTimeFormat("pl", { numeric: "auto" });
+const rtf = new Intl.RelativeTimeFormat(lang(), { numeric: "auto" });
 export function timeAgo(ms) {
   const diff = Date.now() - ms;
-  if (diff < 45000) return "przed chwilą";
+  if (diff < 45000) return tr("przed chwilą");
   if (diff < 3600000) return rtf.format(-Math.round(diff / 60000), "minute");
   if (diff < 86400000) return rtf.format(-Math.round(diff / 3600000), "hour");
-  return new Date(ms).toLocaleString("pl-PL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return new Date(ms).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
 export function timeUntil(ms) {
   const diff = ms - Date.now();
-  if (diff <= 0) return "teraz";
+  if (diff <= 0) return tr("teraz");
   const min = Math.round(diff / 60000);
-  if (min < 1) return "za chwilę";
-  if (min < 60) return `za ${min} min`;
+  if (min < 1) return tr("za chwilę");
+  if (min < 60) return tr`za ${min} min`;
   const hrs = Math.floor(min / 60);
   const rest = min % 60;
-  if (hrs < 24) return rest ? `za ${hrs} h ${rest} min` : `za ${hrs} h`;
+  if (hrs < 24) return rest ? tr`za ${hrs} h ${rest} min` : tr`za ${hrs} h`;
   const days = Math.round(hrs / 24);
-  return `za ${days} ${plural(days, "dzień", "dni", "dni")}`;
+  return days === 1 ? tr("za 1 dzień") : tr`za ${days} dni`;
 }
 
-export const MONTHS = ["styczeń", "luty", "marzec", "kwiecień", "maj", "czerwiec", "lipiec", "sierpień", "wrzesień", "październik", "listopad", "grudzień"];
-export const MONTHS_GEN = ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"];
-export const WEEKDAYS_SHORT = ["Pn", "Wt", "Śr", "Cz", "Pt", "So", "Nd"];
-export const WEEKDAYS = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
+const names = (options, count, at) => {
+  const fmt = new Intl.DateTimeFormat(locale(), options);
+  return Array.from({ length: count }, (_, i) => fmt.format(at(i)));
+};
+export const MONTHS = names({ month: "long" }, 12, (i) => new Date(2024, i, 1));
+export const WEEKDAYS_SHORT = [tr("Pn"), tr("Wt"), tr("Śr"), tr("Cz"), tr("Pt"), tr("So"), tr("Nd")];
+export const WEEKDAYS = names({ weekday: "long" }, 7, (i) => new Date(2024, 0, i + 1));
 
 export const toYMD = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 export function parseYMD(s) {
@@ -332,9 +330,9 @@ export function parseYMD(s) {
 }
 export const isoDay = (d) => (d.getDay() === 0 ? 7 : d.getDay());
 
-export function formatDateLong(d) {
-  return `${WEEKDAYS[isoDay(d) - 1]}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
-}
+export const dayText = (d, { weekday = false, year = false } = {}) =>
+  d.toLocaleDateString(locale(), { day: "numeric", month: "long", ...(weekday && { weekday: "long" }), ...(year && { year: "numeric" }) });
+export const formatDateLong = (d) => dayText(d, { weekday: true });
 
 export function formatDuration(sec) {
   if (!Number.isFinite(sec) || sec < 0) return "0:00";
@@ -344,15 +342,15 @@ export function formatDuration(sec) {
   return hrs ? `${hrs}:${pad2(m)}:${pad2(s % 60)}` : `${m}:${pad2(s % 60)}`;
 }
 
-export const capFirst = (s) => (s ? s[0].toLocaleUpperCase("pl") + s.slice(1) : s);
+export const capFirst = (s) => (s ? s[0].toLocaleUpperCase(lang()) + s.slice(1) : s);
 
 export function formatUptime(sec) {
   const d = Math.floor(sec / 86400);
   const hrs = Math.floor((sec % 86400) / 3600);
   const m = Math.floor((sec % 3600) / 60);
   if (d) return `${d} d ${hrs} h`;
-  if (hrs) return `${hrs} h ${m} min`;
-  return `${m} min`;
+  if (hrs) return tr`${hrs} h ${m} min`;
+  return tr`${m} min`;
 }
 
 export const isNarrow = () => matchMedia("(max-width: 639px)").matches;

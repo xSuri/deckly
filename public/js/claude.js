@@ -7,12 +7,13 @@ import { openDialog } from "./ui/dialog.js";
 import { toggleRow } from "./ui/controls.js";
 import { setSetting } from "./mutations.js";
 import { onTick, sizeModes, expandBtn, cascadeIn } from "./widget-kit.js";
+import { tr, locale, trx } from "./i18n.js";
 
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const STATUS = {
-  waiting: { label: "czeka na Ciebie", cls: "is-wait" },
-  busy: { label: "pracuje", cls: "is-busy" },
-  idle: { label: "gotowe", cls: "is-idle" },
+  waiting: { label: tr("czeka na Ciebie"), cls: "is-wait" },
+  busy: { label: tr("pracuje"), cls: "is-busy" },
+  idle: { label: tr("gotowe"), cls: "is-idle" },
 };
 const STALE_MS = 30 * 60_000;
 
@@ -20,27 +21,27 @@ const snap = () => state.live.claude || { installed: false, sessions: [], counts
 const tone = (pct, m = snap().usage?.meter) => (pct >= (m?.critical ?? 90) ? "var(--rose)" : pct >= (m?.warning ?? 75) ? "var(--orange)" : "var(--claude)");
 export function tokText(n) {
   const v = Math.max(0, Number(n) || 0);
-  const f = (x, d) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString("pl-PL", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const f = (x, d) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString(locale(), { minimumFractionDigits: d, maximumFractionDigits: d });
   if (v < 1000) return String(Math.round(v));
-  if (v < 1e6) return `${f(v / 1e3, v < 1e4 ? 1 : 0)} tys.`;
-  if (v < 1e9) return `${f(v / 1e6, v < 1e7 ? 1 : 0)} mln`;
-  return `${f(v / 1e9, 1)} mld`;
+  if (v < 1e6) return tr`${f(v / 1e3, v < 1e4 ? 1 : 0)} tys.`;
+  if (v < 1e9) return tr`${f(v / 1e6, v < 1e7 ? 1 : 0)} mln`;
+  return tr`${f(v / 1e9, 1)} mld`;
 }
-const secondLimit = (u) => (u?.five ? { name: "5 godzin", w: u.five } : u?.scoped?.[0] ? { name: `${u.scoped[0].name}, tydzień`, w: u.scoped[0] } : { name: "5 godzin", w: null });
+const secondLimit = (u) => (u?.five ? { name: tr("5 godzin"), w: u.five } : u?.scoped?.[0] ? { name: tr`${u.scoped[0].name}, tydzień`, w: u.scoped[0] } : { name: tr("5 godzin"), w: null });
 function resetWhen(ms, now = Date.now()) {
   const d = new Date(ms);
   const hm = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
   const day = (x) => new Date(x).toDateString();
-  if (day(ms) === day(now)) return `dziś ${hm}`;
-  if (day(ms) === day(now + 864e5)) return `jutro ${hm}`;
-  return `${d.toLocaleDateString("pl-PL", { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString("pl-PL", { month: "short" }).replace(/\.$/, "")} ${hm}`;
+  if (day(ms) === day(now)) return tr`dziś ${hm}`;
+  if (day(ms) === day(now + 864e5)) return tr`jutro ${hm}`;
+  return `${d.toLocaleDateString(locale(), { weekday: "short" })} ${d.getDate()} ${d.toLocaleDateString(locale(), { month: "short" }).replace(/\.$/, "")} ${hm}`;
 }
 
 export function claudeSummary(c = snap().counts) {
   const parts = [];
   if (c.waiting) parts.push(`${c.waiting} ${plural(c.waiting, "czeka", "czekają", "czeka")}`);
-  if (c.busy) parts.push(`${c.busy} w toku`);
-  return parts.join(", ") || "nic nie robi";
+  if (c.busy) parts.push(tr`${c.busy} w toku`);
+  return parts.join(", ") || tr("nic nie robi");
 }
 
 function limitRow(name) {
@@ -67,8 +68,8 @@ function limitRow(name) {
         fill.style.transform = `scaleX(${Math.max(0.005, w.pct / 100)})`;
         el.style.setProperty("--sc", tone(w.pct));
       }
-      setText(reset, w.renewed ? "odnowiony" : w.resets ? `odnowa ${resetWhen(w.resets)}` : "");
-      reset.dataset.tip = w.resets ? `Odnowi się ${timeUntil(w.resets)}` : "";
+      setText(reset, w.renewed ? tr("odnowiony") : w.resets ? tr`odnowa ${resetWhen(w.resets)}` : "");
+      reset.dataset.tip = w.resets ? tr`Odnowi się ${timeUntil(w.resets)}` : "";
     },
   };
 }
@@ -94,26 +95,26 @@ function sessionRow(map, s) {
   const stale = s.status === "idle" && last > 0 && Date.now() - last > STALE_MS;
   r.el.classList.toggle("is-stale", stale);
   setText(r.name, s.name);
-  const when = s.status === "idle" && last ? ` · ostatnio ${timeAgo(last)}` : s.startedAt ? ` · od ${formatUptime(Math.max(0, (Date.now() - s.startedAt) / 1000))}` : "";
-  setText(r.sub, `${s.project || "bez folderu"}${s.kind === "background" ? " · w tle" : ""}${when}`);
-  const bg = s.bg > 0 ? `${s.bg} ${plural(s.bg, "zadanie", "zadania", "zadań")} w tle` : "";
-  setText(r.st, s.status === "waiting" ? s.waiting || meta.label : stale ? "bezczynna" : bg || meta.label);
-  r.el.dataset.tip = stale ? "Otwarta karta Claude Code bez ruchu. Zamknij ją w VS Code, jeśli już niepotrzebna" : bg ? "Claude skończył odpowiedź i czeka na swoje zadania w tle" : "";
+  const when = s.status === "idle" && last ? tr`ostatnio ${timeAgo(last)}` : s.startedAt ? tr`od ${formatUptime(Math.max(0, (Date.now() - s.startedAt) / 1000))}` : "";
+  setText(r.sub, [s.project || tr("bez folderu"), s.kind === "background" && tr("w tle"), when].filter(Boolean).join(" · "));
+  const bg = s.bg > 0 ? tr`${s.bg} ${plural(s.bg, "zadanie", "zadania", "zadań")} w tle` : "";
+  setText(r.st, s.status === "waiting" ? s.waiting || meta.label : stale ? tr("bezczynna") : bg || meta.label);
+  r.el.dataset.tip = stale ? tr("Otwarta karta Claude Code bez ruchu. Zamknij ją w VS Code, jeśli już niepotrzebna") : bg ? tr("Claude skończył odpowiedź i czeka na swoje zadania w tle") : "";
   return r.el;
 }
 
 export function claudeWidget() {
   const count = h("span", { class: "cl-count" });
-  const head = h("div", { class: "cl-head" }, h("span", { class: "w-title" }, icon("bot"), "Claude"), count, expandBtn("Claude: limity i sesje", () => openClaude()));
-  const five = limitRow("5 godzin");
-  const week = limitRow("Tydzień");
+  const head = h("div", { class: "cl-head" }, h("span", { class: "w-title" }, icon("bot"), "Claude"), count, expandBtn(tr("Claude: limity i sesje"), () => openClaude()));
+  const five = limitRow(tr("5 godzin"));
+  const week = limitRow(tr("Tydzień"));
   const limits = h("div", { class: "cl-limits" }, week.el, five.el);
-  const noLimits = h("button", { class: "cl-nolimits fx", type: "button", onClick: () => openClaude() }, icon("gauge"), h("span", { text: "Pokaż limity w panelu" }));
-  const list = h("div", { class: "cl-list", role: "list", "aria-label": "Sesje Claude Code" });
-  const empty = h("div", { class: "cl-empty" }, h("span", { text: "Brak otwartych sesji" }));
+  const noLimits = h("button", { class: "cl-nolimits fx", type: "button", onClick: () => openClaude() }, icon("gauge"), h("span", { text: tr("Pokaż limity w panelu") }));
+  const list = h("div", { class: "cl-list", role: "list", "aria-label": tr("Sesje Claude Code") });
+  const empty = h("div", { class: "cl-empty" }, h("span", { text: tr("Brak otwartych sesji") }));
   const miniN = h("b", { class: "cl-mini-n" });
   const miniL = h("span", { class: "cl-mini-l" });
-  const mini = h("button", { class: "cl-mini fx", type: "button", "aria-label": "Claude: limity i sesje", onClick: () => openClaude() }, icon("bot"), miniN, miniL);
+  const mini = h("button", { class: "cl-mini fx", type: "button", "aria-label": tr("Claude: limity i sesje"), onClick: () => openClaude() }, icon("bot"), miniN, miniL);
   const el = h("div", { class: "widget w-claude" }, head, limits, noLimits, list, empty, mini);
   const rows = new Map();
 
@@ -131,13 +132,13 @@ export function claudeWidget() {
     syncChildren(list, els);
     cascadeIn(els);
     el.classList.toggle("is-empty", !c.sessions.length);
-    setText(empty.firstChild, c.installed ? "Brak otwartych sesji" : "Nie znaleziono Claude Code na komputerze");
+    setText(empty.firstChild, c.installed ? tr("Brak otwartych sesji") : tr("Nie znaleziono Claude Code na komputerze"));
     const active = c.counts.busy + c.counts.waiting;
     rollText(count, active ? String(active) : "");
     count.classList.toggle("is-wait", c.counts.waiting > 0);
     count.dataset.tip = claudeSummary(c.counts);
     rollText(miniN, String(active));
-    setText(miniL, hasLimits ? (u.five ? `5 h · ${u.five.pct}%` : `tydz. · ${u.week.pct}%`) : c.counts.waiting ? "czeka" : "w toku");
+    setText(miniL, hasLimits ? (u.five ? `5 h · ${u.five.pct}%` : tr`tydz. · ${u.week.pct}%`) : c.counts.waiting ? tr("czeka") : tr("w toku"));
     el.classList.toggle("is-waiting", c.counts.waiting > 0);
   }
 
@@ -152,14 +153,14 @@ let openCtrl = null;
 export function openClaude() {
   if (isGuest()) return;
   if (openCtrl) return openCtrl;
-  const five = limitRow("5 godzin");
-  const week = limitRow("Tydzień");
+  const five = limitRow(tr("5 godzin"));
+  const week = limitRow(tr("Tydzień"));
   const scoped = limitRow("");
   const model = h("span", { class: "cl-model" });
-  const shares = h("div", { class: "cl-shares", role: "list", "aria-label": "Gdzie poszedł limit tygodnia" });
-  const sharesCap = h("span", { class: "cl-shares-cap", text: "Gdzie poszedł limit tygodnia" });
+  const shares = h("div", { class: "cl-shares", role: "list", "aria-label": tr("Gdzie poszedł limit tygodnia") });
+  const sharesCap = h("span", { class: "cl-shares-cap", text: tr("Gdzie poszedł limit tygodnia") });
   const sharesBox = h("div", { class: "cl-shares-box" }, sharesCap, shares);
-  const limitsCard = h("section", { class: "cl-card fx-card" }, h("header", { class: "cl-card-head" }, h("h3", {}, icon("gauge"), "Limity"), model), week.el, five.el, scoped.el, sharesBox);
+  const limitsCard = h("section", { class: "cl-card fx-card" }, h("header", { class: "cl-card-head" }, h("h3", {}, icon("gauge"), tr("Limity")), model), week.el, five.el, scoped.el, sharesBox);
 
   const tokStat = (name) => {
     const v = h("b", { class: "cl-tval" });
@@ -167,16 +168,16 @@ export function openClaude() {
     const n = h("span", { class: "cl-tname", text: name });
     return { el: h("div", { class: "cl-tstat" }, n, v, o), v, o, n };
   };
-  const tToday = tokStat("Dziś");
-  const tFive = tokStat("5 godzin");
-  const tWeek = tokStat("7 dni");
-  const tMonth = tokStat("Ten miesiąc");
-  const models = h("div", { class: "cl-models", role: "list", "aria-label": "Najczęstsze modele" });
+  const tToday = tokStat(tr("Dziś"));
+  const tFive = tokStat(tr("5 godzin"));
+  const tWeek = tokStat(tr("7 dni"));
+  const tMonth = tokStat(tr("Ten miesiąc"));
+  const models = h("div", { class: "cl-models", role: "list", "aria-label": tr("Najczęstsze modele") });
   const modelRows = new Map();
   const tokensCard = h(
     "section",
     { class: "cl-card fx-card" },
-    h("header", { class: "cl-card-head" }, h("h3", {}, icon("activity"), "Tokeny"), h("span", { class: "cl-model", text: "z plików Claude Code na komputerze" })),
+    h("header", { class: "cl-card-head" }, h("h3", {}, icon("activity"), tr("Tokeny")), h("span", { class: "cl-model", text: tr("z plików Claude Code na komputerze") })),
     h("div", { class: "cl-tstats" }, tToday.el, tFive.el, tWeek.el, tMonth.el),
     models
   );
@@ -206,37 +207,37 @@ export function openClaude() {
   const accountNote = h("p", { class: "cl-note" });
 
   const setupBtn = LOCAL
-    ? h("button", { class: "btn btn-primary", type: "button", onClick: () => setupLimits(setupBtn) }, icon("gauge"), h("span", { text: "Pokaż limity" }))
+    ? h("button", { class: "btn btn-primary", type: "button", onClick: () => setupLimits(setupBtn) }, icon("gauge"), h("span", { text: tr("Pokaż limity") }))
     : null;
   const setup = h(
     "div",
     { class: "cl-setup" },
-    h("p", { text: "Claude Code podaje zużycie limitów w swojej linii stanu. Włącz ją raz, a limity pojawią się tutaj i na pasku zadań po następnej wiadomości do Claude." }),
-    setupBtn || h("p", { class: "cl-note", text: "Włączysz to w oknie panelu na komputerze." })
+    h("p", { text: tr("Claude Code podaje zużycie limitów w swojej linii stanu. Włącz ją raz, a limity pojawią się tutaj i na pasku zadań po następnej wiadomości do Claude.") }),
+    setupBtn || h("p", { class: "cl-note", text: tr("Włączysz to w oknie panelu na komputerze.") })
   );
-  const other = h("p", { class: "cl-note", text: "Masz własną linię stanu w Claude Code. Panel pokaże limity, jeśli zapisuje dane do pliku usage-snapshot.json, tak jak skrypt statusline-usage.sh." });
+  const other = h("p", { class: "cl-note", text: tr("Masz własną linię stanu w Claude Code. Panel pokaże limity, jeśli zapisuje dane do pliku usage-snapshot.json, tak jak skrypt statusline-usage.sh.") });
 
   const rows = new Map();
-  const list = h("div", { class: "cl-list", role: "list", "aria-label": "Sesje Claude Code" });
+  const list = h("div", { class: "cl-list", role: "list", "aria-label": tr("Sesje Claude Code") });
   const sum = h("span", { class: "cl-sum" });
-  const empty = h("p", { class: "cl-note cl-list-empty", text: "Brak otwartych sesji. Uruchom Claude Code w VS Code albo w terminalu." });
-  const sessionsCard = h("section", { class: "cl-card fx-card" }, h("header", { class: "cl-card-head" }, h("h3", {}, icon("bot"), "Sesje na komputerze"), sum), list, empty);
+  const empty = h("p", { class: "cl-note cl-list-empty", text: tr("Brak otwartych sesji. Uruchom Claude Code w VS Code albo w terminalu.") });
+  const sessionsCard = h("section", { class: "cl-card fx-card" }, h("header", { class: "cl-card-head" }, h("h3", {}, icon("bot"), tr("Sesje na komputerze")), sum), list, empty);
 
   const phoneCard = h(
     "section",
     { class: "cl-card fx-card" },
-    h("header", { class: "cl-card-head" }, h("h3", {}, icon("smartphone"), "Z telefonu")),
-    h("p", { text: "Odpowiadanie, zgody, zmiana modelu i wysyłanie zdjęć do sesji działają w aplikacji Claude na telefonie przez Remote Control. Panel pokazuje stan i daje znać, gdy Claude czeka." }),
+    h("header", { class: "cl-card-head" }, h("h3", {}, icon("smartphone"), tr("Z telefonu"))),
+    h("p", { text: tr("Odpowiadanie, zgody, zmiana modelu i wysyłanie zdjęć do sesji działają w aplikacji Claude na telefonie przez Remote Control. Panel pokazuje stan i daje znać, gdy Claude czeka.") }),
     h(
       "ol",
       { class: "cl-steps" },
-      h("li", {}, "Na komputerze w Claude Code wpisz ", h("code", { text: "/config" }), " i włącz ", h("b", { text: "Enable Remote Control for all sessions" }), "."),
-      h("li", {}, "Na telefonie otwórz aplikację Claude, wejdź w ", h("b", { text: "Code" }), " i wybierz sesję."),
-      h("li", {}, "Gdy Claude czeka na zgodę, aplikacja na telefonie wyśle powiadomienie. Zezwól na nie przy pierwszym uruchomieniu.")
+      h("li", {}, ...trx("Na komputerze w Claude Code wpisz {0} i włącz {1}.", h("code", { text: "/config" }), h("b", { text: "Enable Remote Control for all sessions" }))),
+      h("li", {}, ...trx("Na telefonie otwórz aplikację Claude, wejdź w {0} i wybierz sesję.", h("b", { text: "Code" }))),
+      h("li", {}, tr("Gdy Claude czeka na zgodę, aplikacja na telefonie wyśle powiadomienie. Zezwól na nie przy pierwszym uruchomieniu."))
     ),
     toggleRow({
-      title: "Powiadomienia w panelu",
-      desc: "Gdy sesja czeka na Ciebie albo skończyła pracę",
+      title: tr("Powiadomienia w panelu"),
+      desc: tr("Gdy sesja czeka na Ciebie albo skończyła pracę"),
       iconName: "bell",
       checked: state.config?.settings?.claude?.notify !== false,
       onChange: (v) => setSetting("claude", { ...state.config.settings.claude, notify: v }),
@@ -246,10 +247,10 @@ export function openClaude() {
   const sourceCard = h(
     "section",
     { class: "cl-card fx-card" },
-    h("header", { class: "cl-card-head" }, h("h3", {}, icon("gauge"), "Źródło limitów")),
+    h("header", { class: "cl-card-head" }, h("h3", {}, icon("gauge"), tr("Źródło limitów"))),
     toggleRow({
-      title: "Limity z konta Claude",
-      desc: "Plan, limit modelu i podział limitu prosto z konta. Deckly użyje logowania Claude Code z tego komputera i zapyta serwer Anthropic najwyżej co 5 minut. To nieoficjalny sposób, może kiedyś przestać działać. Bez tego limity idą z linii stanu.",
+      title: tr("Limity z konta Claude"),
+      desc: tr("Plan, limit modelu i podział limitu prosto z konta. Deckly użyje logowania Claude Code z tego komputera i zapyta serwer Anthropic najwyżej co 5 minut. To nieoficjalny sposób, może kiedyś przestać działać. Bez tego limity idą z linii stanu."),
       iconName: "key-round",
       checked: state.config?.settings?.claude?.account === true,
       onChange: (v) => setSetting("claude", { ...state.config.settings.claude, account: v }),
@@ -265,19 +266,19 @@ export function openClaude() {
     five.set(u?.five || null);
     week.set(u?.week || null);
     const sc = u?.scoped?.[0];
-    scoped.set(sc || null, sc ? `${sc.name}, tydzień` : "");
+    scoped.set(sc || null, sc ? tr`${sc.name}, tydzień` : "");
     const where = c.where;
     syncChildren(shares, (where?.rows || []).map(shareRow));
     sharesBox.hidden = !where?.rows?.length;
     if (where) {
-      setText(sharesCap, where.basis === "account" ? "Gdzie poszedł limit tygodnia" : "Gdzie pracował Claude Code, 7 dni");
-      sharesCap.dataset.tip = where.basis === "account" && where.cc !== null ? `Konto liczy VS Code, aplikację i terminal razem jako Claude Code (${where.cc}%). Podział z plików na komputerze` : "Udział w pracy z plików na komputerze";
+      setText(sharesCap, where.basis === "account" ? tr("Gdzie poszedł limit tygodnia") : tr("Gdzie pracował Claude Code, 7 dni"));
+      sharesCap.dataset.tip = where.basis === "account" && where.cc !== null ? tr`Konto liczy VS Code, aplikację i terminal razem jako Claude Code (${where.cc}%). Podział z plików na komputerze` : tr("Udział w pracy z plików na komputerze");
     }
     limitsCard.hidden = !has;
-    const meta = [u?.plan && `Plan ${u.plan}`, u?.model, u?.at && `odczyt ${timeAgo(u.at)}`].filter(Boolean).join(" · ");
+    const meta = [u?.plan && tr`Plan ${u.plan}`, u?.model, u?.at && tr`odczyt ${timeAgo(u.at)}`].filter(Boolean).join(" · ");
     setText(model, meta);
     const acc = c.account;
-    const note = has ? "" : acc === "expired" ? "Logowanie Claude Code wygasło. Limity wrócą, gdy Claude Code odświeży je sam przy następnej wiadomości." : acc === "denied" || acc === "error" ? "Nie udało się odczytać limitów z konta. Spróbuję ponownie za kilka minut." : acc === "idle" ? "Odczytuję limity z konta Claude…" : "";
+    const note = has ? "" : acc === "expired" ? tr("Logowanie Claude Code wygasło. Limity wrócą, gdy Claude Code odświeży je sam przy następnej wiadomości.") : acc === "denied" || acc === "error" ? tr("Nie udało się odczytać limitów z konta. Spróbuję ponownie za kilka minut.") : acc === "idle" ? tr("Odczytuję limity z konta Claude…") : "";
     setText(accountNote, note);
     accountNote.hidden = !note;
     setup.hidden = has || Boolean(note) || c.statusLine === "other" || !c.installed;
@@ -287,12 +288,12 @@ export function openClaude() {
     if (tk) {
       for (const [st, v] of [[tToday, tk.today], [tFive, tk.five], [tWeek, tk.week], [tMonth, tk.month]]) {
         rollText(st.v, tokText(v?.total));
-        setText(st.o, `wyjście ${tokText(v?.out)}`);
+        setText(st.o, tr`wyjście ${tokText(v?.out)}`);
       }
       tMonth.el.hidden = !tk.month;
       if (tk.month) {
-        setText(tMonth.n, capFirst(new Date(tk.month.start || Date.now()).toLocaleDateString("pl-PL", { month: "long" })));
-        tMonth.el.dataset.tip = `${tk.month.days || 0} ${plural(tk.month.days || 0, "dzień", "dni", "dni")} z pracą w tym miesiącu`;
+        setText(tMonth.n, capFirst(new Date(tk.month.start || Date.now()).toLocaleDateString(locale(), { month: "long" })));
+        tMonth.el.dataset.tip = tr`${tk.month.days || 0} ${plural(tk.month.days || 0, "dzień", "dni", "dni")} z pracą w tym miesiącu`;
       }
       syncChildren(models, (tk.models || []).map(modelRow));
     }
@@ -310,10 +311,10 @@ export function openClaude() {
       const res = await api("/claude/statusline", { method: "POST" });
       state.live.claude = { ...snap(), statusLine: res.statusLine || "ours" };
       haptic(10);
-      toast("Linia stanu włączona", { type: "ok", icon: "gauge", detail: "Limity pojawią się po następnej wiadomości do Claude." });
+      toast(tr("Linia stanu włączona"), { type: "ok", icon: "gauge", detail: tr("Limity pojawią się po następnej wiadomości do Claude.") });
       paint();
     } catch (err) {
-      if (!err.pin) toast("Nie udało się", { type: "err", detail: err.message });
+      if (!err.pin) toast(tr("Nie udało się"), { type: "err", detail: err.message });
     } finally {
       btn.disabled = false;
     }
@@ -322,7 +323,7 @@ export function openClaude() {
   const offs = [];
   openCtrl = openDialog({
     title: "Claude",
-    subtitle: "Limity i sesje Claude Code na komputerze",
+    subtitle: tr("Limity i sesje Claude Code na komputerze"),
     icon: "bot",
     size: "lg",
     className: "claude-dlg",

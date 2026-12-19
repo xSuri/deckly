@@ -2,83 +2,84 @@ import { h, icon, hasIcon, haptic, animate, EASE } from "./utils.js";
 import { glyphFor, pageIconName } from "./glyphs.js";
 import { toast } from "./ui/toast.js";
 import { accentVar, validateAction, parseSize, COLORS, LIMITS } from "./action-types.js";
+import { tr } from "./i18n.js";
 
 const B = (label, iconName, color, action, extra = {}) => ({ label, icon: iconName, color, action, ...extra });
 
 export const PAGE_GALLERY = [
   {
     id: "streaming",
-    name: "Streaming",
+    name: tr("Streaming"),
     icon: "mic-vocal",
     color: "rose",
-    desc: "Mikrofon, mikser, nagrywanie i zrzuty",
+    desc: tr("Mikrofon, mikser, nagrywanie i zrzuty"),
     buttons: [
-      B("Mikser", "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
-      B("Mikrofon", "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
-      B("Wycisz Discord", "headphones", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
-      B("Nagraj ekran", "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "R"] }),
-      B("Zrzut ekranu", "camera", "gold", { type: "hotkey", combo: ["WIN", "PRINTSCREEN"] }),
-      B("Wycinek", "scissors", "pink", { type: "hotkey", combo: ["SHIFT", "WIN", "S"] }),
+      B(tr("Mikser"), "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
+      B(tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
+      B(tr("Wycisz Discord"), "headphones", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
+      B(tr("Nagraj ekran"), "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "R"] }),
+      B(tr("Zrzut ekranu"), "camera", "gold", { type: "hotkey", combo: ["WIN", "PRINTSCREEN"] }),
+      B(tr("Wycinek"), "scissors", "pink", { type: "hotkey", combo: ["SHIFT", "WIN", "S"] }),
       B("Discord", "message-circle", "violet", { type: "open", target: "discord:" }),
-      B("Przerwa 10 min", "coffee", "orange", { type: "timer", minutes: 10, then: "none", label: "Przerwa" }),
-      B("Teraz odtwarzane", "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x1" }),
+      B(tr("Przerwa 10 min"), "coffee", "orange", { type: "timer", minutes: 10, then: "none", label: tr("Przerwa") }),
+      B(tr("Teraz odtwarzane"), "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x1" }),
     ],
   },
   {
     id: "office",
-    name: "Biuro",
+    name: tr("Biuro"),
     icon: "briefcase",
     color: "cyan",
-    desc: "Skupienie, schowek, skróty i spotkania",
+    desc: tr("Skupienie, schowek, skróty i spotkania"),
     buttons: [
-      B("Zegar", "clock", "cyan", { type: "widget", widget: "clock" }, { size: "2x1" }),
-      B("Skupienie", "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
-      B("Kopiuj", "copy", "gold", { type: "hotkey", combo: ["CTRL", "C"] }),
-      B("Wklej", "clipboard-paste", "gold", { type: "hotkey", combo: ["CTRL", "V"] }),
-      B("Historia schowka", "clipboard", "pink", { type: "hotkey", combo: ["WIN", "V"] }),
-      B("Schowek z telefonu", "smartphone", "lime", { type: "tool", tool: "clipboard" }),
-      B("Wycisz (Teams)", "mic-off", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
-      B("Pokaż pulpit", "monitor", "cyan", { type: "hotkey", combo: ["WIN", "D"] }),
-      B("Eksplorator", "folder-open", "gold", { type: "open", target: "explorer.exe" }),
-      B("Kalkulator", "calculator", "orange", { type: "open", target: "calc.exe" }),
-      B("Zablokuj", "lock", "slate", { type: "system", key: "lock" }),
+      B(tr("Zegar"), "clock", "cyan", { type: "widget", widget: "clock" }, { size: "2x1" }),
+      B(tr("Skupienie"), "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
+      B(tr("Kopiuj"), "copy", "gold", { type: "hotkey", combo: ["CTRL", "C"] }),
+      B(tr("Wklej"), "clipboard-paste", "gold", { type: "hotkey", combo: ["CTRL", "V"] }),
+      B(tr("Historia schowka"), "clipboard", "pink", { type: "hotkey", combo: ["WIN", "V"] }),
+      B(tr("Schowek z telefonu"), "smartphone", "lime", { type: "tool", tool: "clipboard" }),
+      B(tr("Wycisz (Teams)"), "mic-off", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
+      B(tr("Pokaż pulpit"), "monitor", "cyan", { type: "hotkey", combo: ["WIN", "D"] }),
+      B(tr("Eksplorator"), "folder-open", "gold", { type: "open", target: "explorer.exe" }),
+      B(tr("Kalkulator"), "calculator", "orange", { type: "open", target: "calc.exe" }),
+      B(tr("Zablokuj"), "lock", "slate", { type: "system", key: "lock" }),
     ],
   },
   {
     id: "cinema",
-    name: "Kino",
+    name: tr("Kino"),
     icon: "clapperboard",
     color: "violet",
-    desc: "Sterowanie filmem z kanapy i wyłącznik czasowy",
+    desc: tr("Sterowanie filmem z kanapy i wyłącznik czasowy"),
     buttons: [
-      B("Teraz odtwarzane", "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x2" }),
-      B("Głośność", "volume-2", "blue", { type: "widget", widget: "volume" }, { size: "2x1" }),
-      B("Pełny ekran", "maximize", "cyan", { type: "hotkey", combo: ["F11"] }),
-      B("Spacja", "circle-play", "violet", { type: "hotkey", combo: ["SPACE"] }),
-      B("Do tyłu", "rewind", "slate", { type: "hotkey", combo: ["LEFT"] }),
-      B("Do przodu", "fast-forward", "slate", { type: "hotkey", combo: ["RIGHT"] }),
-      B("Słuchawki / głośniki", "headphones", "blue", { type: "audio", op: "cycle" }),
-      B("Wyłącznik 45 min", "moon-star", "violet", { type: "timer", minutes: 45, then: "pause", label: "Wyłącznik" }),
+      B(tr("Teraz odtwarzane"), "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x2" }),
+      B(tr("Głośność"), "volume-2", "blue", { type: "widget", widget: "volume" }, { size: "2x1" }),
+      B(tr("Pełny ekran"), "maximize", "cyan", { type: "hotkey", combo: ["F11"] }),
+      B(tr("Spacja"), "circle-play", "violet", { type: "hotkey", combo: ["SPACE"] }),
+      B(tr("Do tyłu"), "rewind", "slate", { type: "hotkey", combo: ["LEFT"] }),
+      B(tr("Do przodu"), "fast-forward", "slate", { type: "hotkey", combo: ["RIGHT"] }),
+      B(tr("Słuchawki / głośniki"), "headphones", "blue", { type: "audio", op: "cycle" }),
+      B(tr("Wyłącznik 45 min"), "moon-star", "violet", { type: "timer", minutes: 45, then: "pause", label: tr("Wyłącznik") }),
       B("Touchpad", "mouse-pointer-2", "cyan", { type: "tool", tool: "touchpad" }),
-      B("Wygaś ekran", "monitor-off", "slate", { type: "system", key: "displayoff" }),
+      B(tr("Wygaś ekran"), "monitor-off", "slate", { type: "system", key: "displayoff" }),
     ],
   },
   {
     id: "gaming",
-    name: "Granie",
+    name: tr("Granie"),
     icon: "gamepad-2",
     color: "green",
-    desc: "Wydajność, Game Bar, nagrania i czat głosowy",
+    desc: tr("Wydajność, Game Bar, nagrania i czat głosowy"),
     buttons: [
-      B("Wydajność", "activity", "green", { type: "widget", widget: "stats" }, { size: "2x2" }),
-      B("Mikser", "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
+      B(tr("Wydajność"), "activity", "green", { type: "widget", widget: "stats" }, { size: "2x2" }),
+      B(tr("Mikser"), "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
       B("Game Bar", "gamepad-2", "green", { type: "hotkey", combo: ["WIN", "G"] }),
-      B("Ostatnie 30 s", "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "G"] }),
-      B("Zrzut gry", "camera", "gold", { type: "hotkey", combo: ["ALT", "WIN", "PRINTSCREEN"] }),
+      B(tr("Ostatnie 30 s"), "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "G"] }),
+      B(tr("Zrzut gry"), "camera", "gold", { type: "hotkey", combo: ["ALT", "WIN", "PRINTSCREEN"] }),
       B("Steam", "gamepad-2", "blue", { type: "open", target: "steam:" }),
       B("Discord", "message-circle", "violet", { type: "open", target: "discord:" }),
-      B("Mikrofon", "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
-      B("Słuchawki / głośniki", "headphones", "cyan", { type: "audio", op: "cycle" }),
+      B(tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
+      B(tr("Słuchawki / głośniki"), "headphones", "cyan", { type: "audio", op: "cycle" }),
     ],
   },
 ];
@@ -102,7 +103,7 @@ export function galleryPicker({ onPick }) {
         class: "gal-card fx-card",
         type: "button",
         style: { "--accent": accentVar(p.color), "--i": String(i) },
-        "aria-label": `${p.name}: ${p.desc}, ${p.buttons.length} przycisków`,
+        "aria-label": tr`${p.name}: ${p.desc}, ${p.buttons.length} przycisków`,
         onClick: () => {
           haptic(12);
           onPick?.(p);
@@ -142,7 +143,7 @@ function cleanButton(b) {
 }
 
 const fileName = (name) =>
-  `strona-${String(name || "deck")
+  tr`strona-${String(name || "deck")
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/ł/g, "l")
@@ -171,17 +172,17 @@ export function exportPage(page) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
   const skipped = page.buttons.length - data.page.buttons.length;
-  toast(`Wyeksportowano „${page.name}”`, {
+  toast(tr`Wyeksportowano „${page.name}”`, {
     type: "ok",
     icon: "download",
-    detail: skipped ? `Pominięto przejścia do innych stron (${skipped}).` : "Plik możesz wczytać na innym komputerze z panelem.",
+    detail: skipped ? tr`Pominięto przejścia do innych stron (${skipped}).` : tr("Plik możesz wczytać na innym komputerze z panelem."),
   });
 }
 
 export function parsePageData(data) {
   const src = data?.kind === KIND || OLD_KINDS.includes(data?.kind) ? data.page : data;
-  if (!src || typeof src !== "object" || !Array.isArray(src.buttons)) throw new Error("To nie jest plik strony panelu");
-  const name = String(src.name || "Zaimportowana").trim().slice(0, 24) || "Zaimportowana";
+  if (!src || typeof src !== "object" || !Array.isArray(src.buttons)) throw new Error(tr("To nie jest plik strony panelu"));
+  const name = String(src.name || tr("Zaimportowana")).trim().slice(0, 24) || tr("Zaimportowana");
   const icon = typeof src.icon === "string" && hasIcon(src.icon) ? src.icon : glyphFor(src.emoji) || "";
   const color = COLORS.some((c) => c.value === src.color) ? src.color : "";
   const buttons = [];
@@ -200,7 +201,7 @@ export function parsePageData(data) {
     buttons.push(b);
   }
   skipped += Math.max(0, src.buttons.length - LIMITS.buttonsPerPage);
-  if (!buttons.length) throw new Error("W pliku nie ma przycisków, które da się dodać");
+  if (!buttons.length) throw new Error(tr("W pliku nie ma przycisków, które da się dodać"));
   return { name, icon, color, buttons, skipped };
 }
 
@@ -219,13 +220,13 @@ export function importPageFile() {
       const file = input.files?.[0];
       if (!file) return finish(null);
       if (file.size > 512 * 1024) {
-        toast("Plik jest za duży", { type: "err", detail: "Strona panelu to najwyżej kilkaset kilobajtów." });
+        toast(tr("Plik jest za duży"), { type: "err", detail: tr("Strona panelu to najwyżej kilkaset kilobajtów.") });
         return finish(null);
       }
       try {
         finish(parsePageData(JSON.parse(await file.text())));
       } catch (err) {
-        toast("Nie udało się wczytać strony", { type: "err", detail: err instanceof SyntaxError ? "To nie jest strona zapisana z panelu." : err.message });
+        toast(tr("Nie udało się wczytać strony"), { type: "err", detail: err instanceof SyntaxError ? tr("To nie jest strona zapisana z panelu.") : err.message });
         finish(null);
       }
     });

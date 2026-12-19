@@ -1,4 +1,5 @@
 import { h, pad2, clamp, haptic } from "../utils.js";
+import { tr } from "../i18n.js";
 
 const ITEM = 44;
 
@@ -71,8 +72,8 @@ export function createTimeWheel({ value = "08:00", onChange, minuteStep = 1 } = 
   mm = minutes.reduce((best, m) => (Math.abs(m - mm) < Math.abs(best - mm) ? m : best), 0);
 
   const emit = () => onChange?.(`${pad2(hh)}:${pad2(mm)}`);
-  const H = wheelColumn({ values: hours, index: hh, label: "Godzina", onChange: (v) => { if (v !== hh) { hh = v; emit(); } } });
-  const M = wheelColumn({ values: minutes, index: minutes.indexOf(mm), label: "Minuty", onChange: (v) => { if (v !== mm) { mm = v; emit(); } } });
+  const H = wheelColumn({ values: hours, index: hh, label: tr("Godzina"), onChange: (v) => { if (v !== hh) { hh = v; emit(); } } });
+  const M = wheelColumn({ values: minutes, index: minutes.indexOf(mm), label: tr("Minuty"), onChange: (v) => { if (v !== mm) { mm = v; emit(); } } });
 
   const el = h("div", { class: "wheel" }, h("div", { class: "wheel-band", "aria-hidden": "true" }), H.col, h("span", { class: "wheel-colon", "aria-hidden": "true" }, ":"), M.col);
 

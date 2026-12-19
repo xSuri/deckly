@@ -39,7 +39,7 @@ namespace AppHost
         public static Dictionary<string, object> Parse(string text)
         {
             var d = S.DeserializeObject(text ?? "") as Dictionary<string, object>;
-            if (d == null) throw new FormatException("To nie jest obiekt JSON");
+            if (d == null) throw new FormatException("Not a JSON object");
             return d;
         }
 
@@ -216,7 +216,7 @@ namespace AppHost
 
     sealed class Manifest
     {
-        public string Id, Name, CloseLabel, Icon, Profile, Engine = "webview2", Channel = "", KeyN, KeyE, Version;
+        public string Id, Name, Icon, Profile, Engine = "webview2", Channel = "", KeyN, KeyE, Version;
         public string FlyArt = "";
         public string[] Command, Args, WatchIgnore, Backup;
         public string[] UninstallArgs = new string[0];
@@ -233,11 +233,9 @@ namespace AppHost
             var d = J.Parse(File.ReadAllText(file, Encoding.UTF8));
             var m = new Manifest();
             m.Id = J.Str(d, "id", "");
-            if (!IdRe.IsMatch(m.Id)) throw new FormatException("app.json: pole \"id\" może mieć tylko litery, cyfry, kropki i kreski (do 40 znaków).");
+            if (!IdRe.IsMatch(m.Id)) throw new FormatException(Lang.T("app.json: pole \"id\" może mieć tylko litery, cyfry, kropki i kreski (do 40 znaków)."));
             m.Name = T.Clip(J.Str(d, "name", m.Id), 40);
             m.FormerIds = (J.Strs(d, "formerIds") ?? new string[0]).Where(x => x != null && IdRe.IsMatch(x) && x != m.Id).Distinct().Take(8).ToArray();
-            m.CloseLabel = T.Clip(J.Str(d, "closeLabel", ""), 48);
-            if (m.CloseLabel.Trim().Length == 0) m.CloseLabel = "Zamknij " + m.Name;
             m.Icon = J.Str(d, "icon", "");
             m.Version = Ver.Valid(J.Str(d, "version")) ? J.Str(d, "version") : "";
             var run = J.Obj(d, "run") ?? new Dictionary<string, object>();
@@ -270,6 +268,8 @@ namespace AppHost
 
         static int Clamp(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+        public string CloseLabel { get { return Lang.T("Zamknij {0}", Name); } }
+
         public bool CanUpdate
         {
             get { return Channel.Length > 0 && !string.IsNullOrEmpty(KeyN) && !string.IsNullOrEmpty(KeyE); }
@@ -291,7 +291,7 @@ namespace AppHost
             s.Trial = J.Str(d, "trial");
             var bad = J.Strs(d, "bad");
             if (bad != null) s.Bad.AddRange(bad.Where(Ver.Valid));
-            if (!Ver.Valid(s.Version)) throw new FormatException("current.json: brak poprawnej wersji.");
+            if (!Ver.Valid(s.Version)) throw new FormatException(Lang.T("current.json: brak poprawnej wersji."));
             if (!Ver.Valid(s.Previous)) s.Previous = null;
             if (!Ver.Valid(s.Trial)) s.Trial = null;
             return s;
@@ -353,7 +353,7 @@ namespace AppHost
                     try { L.State.Save(); } catch { }
                 }
             }
-            else throw new FileNotFoundException("Obok programu nie ma pliku app.json (aplikacja w folderze) ani current.json (instalacja).");
+            else throw new FileNotFoundException(Lang.T("Obok programu nie ma pliku app.json (aplikacja w folderze) ani current.json (instalacja)."));
 
             var over = Environment.GetEnvironmentVariable("APPHOST_DATA");
             L.DataFixed = !string.IsNullOrEmpty(over) && Path.IsPathRooted(over);
@@ -422,10 +422,10 @@ namespace AppHost
 
         public void UseVersion(string v)
         {
-            if (!Ver.Valid(v)) throw new InvalidDataException("Nieprawidłowa wersja");
+            if (!Ver.Valid(v)) throw new InvalidDataException(Lang.T("Nieprawidłowa wersja"));
             var root = Path.Combine(AppsDir, v);
             var m = Manifest.Load(Path.Combine(root, "app.json"));
-            if (M != null && m.Id != M.Id && !m.FormerIds.Contains(M.Id)) throw new InvalidDataException("Wersja " + v + " należy do innej aplikacji.");
+            if (M != null && m.Id != M.Id && !m.FormerIds.Contains(M.Id)) throw new InvalidDataException(Lang.T("Wersja {0} należy do innej aplikacji.", v));
             Root = root;
             M = m;
             Version = v;
@@ -615,12 +615,12 @@ namespace AppHost
                     var info = new Extended();
                     info.Basic.LimitFlags = 0x2000 | 0x1000;
                     if (!SetInformationJobObject(handle, 9, ref info, Marshal.SizeOf(typeof(Extended))))
-                        Log.Host("Obiekt zadania bez ustawień (błąd " + Marshal.GetLastWin32Error() + "), aplikacja może przeżyć program");
+                        Log.Host("Job object without limits (error " + Marshal.GetLastWin32Error() + "), the app may outlive the launcher");
                 }
                 if (!AssignProcessToJobObject(handle, p.Handle))
-                    Log.Host("Aplikacja poza obiektem zadania (błąd " + Marshal.GetLastWin32Error() + "), może przeżyć program");
+                    Log.Host("App outside the job object (error " + Marshal.GetLastWin32Error() + "), it may outlive the launcher");
             }
-            catch (Exception e) { Log.Host("Obiekt zadania: " + e.Message); }
+            catch (Exception e) { Log.Host("Job object: " + e.Message); }
         }
     }
 
@@ -672,7 +672,7 @@ namespace AppHost
                 try { hello = J.Parse(reader.ReadLine()); } catch { }
                 if (hello == null || J.Str(hello, "t") != "hello" || J.Str(hello, "token") != Token)
                 {
-                    Log.Host("Do potoku podłączył się nieznany program, rozłączam");
+                    Log.Host("An unknown program connected to the pipe, disconnecting it");
                     return;
                 }
                 connected = true;
@@ -807,7 +807,7 @@ namespace AppHost
         {
             if (L.M.UninstallArgs.Length == 0) return;
             var cmd = L.ResolveCommand();
-            if (cmd == null) { Log.Host("Odinstalowanie: nie znaleziono programu aplikacji"); return; }
+            if (cmd == null) { Log.Host("Uninstall: the app command was not found"); return; }
             var psi = new ProcessStartInfo(cmd, string.Join(" ", L.M.UninstallArgs.Select(a => T.Quote(L.Expand(a)))))
             {
                 UseShellExecute = false,
@@ -835,11 +835,11 @@ namespace AppHost
                     if (!p.WaitForExit(120000))
                     {
                         try { p.Kill(); } catch { }
-                        Log.Host("Odinstalowanie: sprzątanie aplikacji trwało za długo");
+                        Log.Host("Uninstall: the app cleanup took too long");
                     }
                 }
             }
-            catch (Exception e) { Log.Host("Odinstalowanie: " + e.Message); }
+            catch (Exception e) { Log.Host("Uninstall: " + e.Message); }
         }
     }
 
@@ -965,7 +965,7 @@ namespace AppHost
             SystemEvents.UserPreferenceChanged += OnPrefs;
             nextCheck = DateTime.Now.AddMinutes(2);
             RemoveOldExe();
-            Log.Host("Start (" + (L.Installed ? "instalacja, wersja " + L.Version : "folder " + L.Root) + ")");
+            Log.Host("Start (" + (L.Installed ? "installed, version " + L.Version : "folder " + L.Root) + ")");
             if (L.Installed)
             {
                 trial = L.State.Trial != null && L.State.Trial == L.State.Version;
@@ -1029,7 +1029,7 @@ namespace AppHost
             fatal = null;
             intent = "";
             var cmd = ResolveCommand();
-            if (cmd == null) { Fail("Nie znaleziono programu " + L.M.Command.Last() + ". Zainstaluj Node.js albo użyj wersji z wbudowanym Node."); return; }
+            if (cmd == null) { Fail(Lang.T("Nie znaleziono programu {0}. Zainstaluj Node.js albo użyj wersji z wbudowanym Node.", L.M.Command.Last())); return; }
 
             var l = new AppLink();
             l.OnMessage = m => Ui(() => { if (link == l) OnMessage(m); });
@@ -1058,8 +1058,8 @@ namespace AppHost
             catch (Exception e)
             {
                 l.Dispose();
-                Log.Host("Nie udało się uruchomić " + cmd + ": " + e.Message);
-                Fail("Nie udało się uruchomić aplikacji.");
+                Log.Host("Could not start " + cmd + ": " + e.Message);
+                Fail(Lang.T("Nie udało się uruchomić aplikacji."));
                 return;
             }
             Job.Assign(p);
@@ -1069,8 +1069,8 @@ namespace AppHost
             link = l;
             phase = Phase.Starting;
             startedAt = DateTime.Now;
-            SetTip(L.M.Name + ": uruchamiam");
-            Log.Host("Uruchamiam " + Path.GetFileName(cmd) + " " + psi.Arguments + (L.Installed ? " (wersja " + L.Version + (trial ? ", próba" : "") + ")" : ""));
+            SetTip(Lang.T("{0}: uruchamiam", L.M.Name));
+            Log.Host("Starting " + Path.GetFileName(cmd) + " " + psi.Arguments + (L.Installed ? " (version " + L.Version + (trial ? ", trial" : "") + ")" : ""));
         }
 
         void KillApp()
@@ -1101,7 +1101,7 @@ namespace AppHost
             appReady = false;
             var why = intent;
             intent = "";
-            Log.Host("Aplikacja zakończyła działanie (kod " + code + ")");
+            Log.Host("The app exited (code " + code + ")");
 
             if (phase == Phase.Exiting) { Finish(); return; }
             if (why == "relaunch") { Relaunch(); return; }
@@ -1112,31 +1112,31 @@ namespace AppHost
                 StartApp();
                 return;
             }
-            if (trial) { Rollback(fatal ?? (wasReady ? "Zamknęła się chwilę po starcie." : "Start się nie udał.")); return; }
-            if (!wasReady) { Fail(fatal ?? "Start się nie udał."); return; }
+            if (trial) { Rollback(fatal ?? (wasReady ? Lang.T("Aplikacja zamknęła się chwilę po starcie.") : Lang.T("Start się nie udał."))); return; }
+            if (!wasReady) { Fail(fatal ?? Lang.T("Start się nie udał.")); return; }
 
             var now = DateTime.Now;
             crashes.RemoveAll(t => (now - t).TotalMinutes > 5);
             crashes.Add(now);
-            if (crashes.Count >= 3) { Fail("Kilka razy zamknęła się nieoczekiwanie."); return; }
+            if (crashes.Count >= 3) { Fail(Lang.T("Aplikacja kilka razy zamknęła się nieoczekiwanie.")); return; }
             int[] delays = { 1, 3, 10 };
             int wait = delays[Math.Min(crashes.Count - 1, delays.Length - 1)];
             phase = Phase.Idle;
             restartAt = now.AddSeconds(wait);
-            SetTip(L.M.Name + ": uruchamiam ponownie");
-            Log.Host("Nieoczekiwane zamknięcie, uruchamiam ponownie za " + wait + " s");
+            SetTip(Lang.T("{0}: uruchamiam ponownie", L.M.Name));
+            Log.Host("Unexpected exit, restarting in " + wait + " s");
         }
 
         void Fail(string text)
         {
             phase = Phase.Failed;
             restartAt = Never;
-            SetTip(L.M.Name + " nie działa");
-            Log.Host("Nie działa: " + text);
+            SetTip(Lang.T("{0} nie działa", L.M.Name));
+            Log.Host("Not running: " + text);
             if (!failNotified)
             {
                 failNotified = true;
-                Notify(L.M.Name + " nie działa", text + (L.Installed ? " Kliknij ikonę, aby spróbować ponownie." : " Kliknij ikonę, aby spróbować ponownie. Spróbuję też sam po zapisaniu poprawki w plikach."));
+                Notify(Lang.T("{0} nie działa", L.M.Name), text + " " + Lang.T("Kliknij ikonę, aby spróbować ponownie.") + (L.Installed ? "" : " " + Lang.T("Spróbuję też sam po zapisaniu poprawki w plikach.")));
             }
             if (!L.Installed) StartWatcher();
         }
@@ -1177,7 +1177,7 @@ namespace AppHost
                 var args = "--after=" + Process.GetCurrentProcess().Id + " --background";
                 Process.Start(new ProcessStartInfo(L.ExePath, args) { UseShellExecute = false });
             }
-            catch (Exception e) { Log.Host("Nie udało się uruchomić nowej wersji programu: " + e.Message); }
+            catch (Exception e) { Log.Host("Could not start the new launcher: " + e.Message); }
             phase = Phase.Exiting;
             Finish();
         }
@@ -1232,7 +1232,7 @@ namespace AppHost
             try { control.Stop(); } catch { }
             icon.Visible = false;
             icon.Dispose();
-            Log.Host("Koniec");
+            Log.Host("Stopped");
             ExitThread();
         }
 
@@ -1247,7 +1247,7 @@ namespace AppHost
                     failNotified = false;
                     if (phase == Phase.Starting) phase = Phase.Running;
                     SetTip(appTip.Length > 0 ? appTip : L.M.Name);
-                    Log.Host("Aplikacja gotowa" + (baseUrl.Length > 0 ? " (" + baseUrl + ")" : ""));
+                    Log.Host("App ready" + (baseUrl.Length > 0 ? " (" + baseUrl + ")" : ""));
                     if (pendingVersion != null && link != null) link.Send(J.Msg("t", "update", "version", pendingVersion));
                     if (pendingShow != null)
                     {
@@ -1258,6 +1258,9 @@ namespace AppHost
                     break;
                 case "window":
                     ApplyWindow(m);
+                    break;
+                case "lang":
+                    Lang.Choose(J.Str(m, "lang", ""));
                     break;
                 case "menu":
                     var items = J.Arr(m, "items");
@@ -1333,9 +1336,9 @@ namespace AppHost
             HeaderText(out title, out status);
             if (phase == Phase.Failed)
             {
-                menu.Header(title, "Nie działa. Szczegóły są w dzienniku", menu.Bad);
-                TrayMenu.Default(menu.Item("Spróbuj ponownie", "refresh", Retry));
-                menu.Item("Pokaż dziennik", "log", OpenLog);
+                menu.Header(title, Lang.T("Nie działa. Szczegóły są w dzienniku"), menu.Bad);
+                TrayMenu.Default(menu.Item(Lang.T("Spróbuj ponownie"), "refresh", Retry));
+                menu.Item(Lang.T("Pokaż dziennik"), "log", OpenLog);
                 menu.Sep();
                 menu.Item(L.M.CloseLabel, "close", BeginQuit);
                 menu.Done();
@@ -1343,7 +1346,7 @@ namespace AppHost
             }
             if (!appReady)
             {
-                menu.Header(title, phase == Phase.Exiting ? "Zamykam…" : "Uruchamiam…", menu.Warn);
+                menu.Header(title, phase == Phase.Exiting ? Lang.T("Zamykam…") : Lang.T("Uruchamiam…"), menu.Warn);
                 menu.Item(L.M.CloseLabel, "close", BeginQuit);
                 menu.Done();
                 return;
@@ -1376,8 +1379,8 @@ namespace AppHost
                 menu.Add(mi);
             }
             menu.Sep();
-            if (L.Installed && L.M.CanUpdate) menu.Item(checking ? "Sprawdzam aktualizacje…" : "Sprawdź aktualizacje", "update", () => CheckUpdates(true)).Enabled = !checking;
-            menu.Item("Uruchom ponownie", "refresh", Restart);
+            if (L.Installed && L.M.CanUpdate) menu.Item(checking ? Lang.T("Sprawdzam aktualizacje…") : Lang.T("Sprawdź aktualizacje"), "update", () => CheckUpdates(true)).Enabled = !checking;
+            menu.Item(Lang.T("Uruchom ponownie"), "refresh", Restart);
             menu.Item(L.M.CloseLabel, "close", BeginQuit);
             menu.Done();
         }
@@ -1385,7 +1388,7 @@ namespace AppHost
         void HeaderText(out string title, out string status)
         {
             title = L.M.Name;
-            status = "Działa";
+            status = Lang.T("Działa");
             if (appTip.Length == 0) return;
             var lines = appTip.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
             if (lines.Length == 0) return;
@@ -1501,7 +1504,7 @@ namespace AppHost
                 }
                 else Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             }
-            catch (Exception e) { Log.Host("Nie udało się otworzyć okna: " + e.Message); }
+            catch (Exception e) { Log.Host("Could not open the window: " + e.Message); }
         }
 
         bool UseWebView()
@@ -1537,7 +1540,7 @@ namespace AppHost
             }
             catch (Exception e)
             {
-                Log.Host("Okno WebView2: " + e.Message);
+                Log.Host("WebView2 window: " + e.Message);
                 useWebView = false;
                 panel = null;
                 return false;
@@ -1643,7 +1646,7 @@ namespace AppHost
             if (sig == jumpSig) return;
             jumpSig = sig;
             try { JumpList.Apply(L.ExePath, jumpTasks, jumpGroupTitle, jumpGroup, Path.Combine(L.DataDir, "ikony"), dark); }
-            catch (Exception e) { Log.Host("Lista skoków: " + e.Message); }
+            catch (Exception e) { Log.Host("Jump list: " + e.Message); }
         }
 
         void Jump(string id)
@@ -1682,15 +1685,15 @@ namespace AppHost
             {
                 if (phase == Phase.Starting && !appReady && (now - startedAt).TotalSeconds > L.M.StartTimeout)
                 {
-                    if (fatal == null) fatal = "Nie odpowiedziała w ciągu " + L.M.StartTimeout + " s.";
-                    Log.Host(fatal);
+                    if (fatal == null) fatal = Lang.T("Aplikacja nie odpowiedziała w ciągu {0} s.", L.M.StartTimeout);
+                    Log.Host("No answer within " + L.M.StartTimeout + " s");
                     startedAt = now;
                     KillApp();
                 }
                 if (stopDeadline != Never && now > stopDeadline)
                 {
                     stopDeadline = Never;
-                    Log.Host("Aplikacja nie zamknęła się sama, zatrzymuję ją");
+                    Log.Host("The app did not close by itself, stopping it");
                     KillApp();
                 }
                 if (trial && appReady && phase == Phase.Running && (now - readyAt).TotalSeconds >= 20) CommitTrial();
@@ -1699,7 +1702,7 @@ namespace AppHost
             if (retryAt != Never && now >= retryAt)
             {
                 retryAt = Never;
-                if (phase == Phase.Failed) { Log.Host("Pliki się zmieniły, próbuję ponownie"); Retry(); }
+                if (phase == Phase.Failed) { Log.Host("Files changed, trying again"); Retry(); }
             }
             if (focusUntil != Never)
             {
@@ -1757,8 +1760,8 @@ namespace AppHost
                 try { ready = Updates.Prepare(layout, state, out message); }
                 catch (Exception e)
                 {
-                    message = "Nie udało się sprawdzić aktualizacji. " + Updates.Human(e);
-                    Log.Host("Aktualizacje: " + e.Message);
+                    message = Lang.T("Nie udało się sprawdzić aktualizacji.") + " " + Updates.Human(e);
+                    Log.Host("Updates: " + e.Message);
                 }
                 Ui(() =>
                 {
@@ -1766,7 +1769,7 @@ namespace AppHost
                     if (ready != null) OnUpdateReady(ready, manual);
                     else if (message != null)
                     {
-                        Log.Host("Aktualizacje: " + message);
+                        Log.Host("Updates: " + message);
                         if (manual) Notify(L.M.Name, message);
                     }
                 });
@@ -1777,8 +1780,8 @@ namespace AppHost
         {
             if (pendingVersion == v) return;
             pendingVersion = v;
-            Log.Host("Wersja " + v + " czeka, aż aplikacja nic nie będzie robić");
-            if (manual) Notify(L.M.Name, "Pobrano wersję " + v + ". Zainstaluje się sama, gdy nic nie będzie trwało.");
+            Log.Host("Version " + v + " is waiting until the app is idle");
+            if (manual) Notify(L.M.Name, Lang.T("Pobrano wersję {0}. Zainstaluje się sama, gdy nic nie będzie trwało.", v));
             if (proc != null && appReady && link != null) link.Send(J.Msg("t", "update", "version", v));
             else if (proc == null && (phase == Phase.Idle || phase == Phase.Failed)) SwitchTo(v);
         }
@@ -1809,11 +1812,11 @@ namespace AppHost
                 st.Trial = v;
                 st.Save();
                 trial = true;
-                Log.Host("Przechodzę na wersję " + v + " (poprzednia " + from + ")");
+                Log.Host("Switching to version " + v + " (previous " + from + ")");
             }
             catch (Exception e)
             {
-                Log.Host("Nie udało się przejść na wersję " + v + ": " + e.Message);
+                Log.Host("Could not switch to version " + v + ": " + e.Message);
                 if (!st.Bad.Contains(v)) st.Bad.Add(v);
                 try { L.UseVersion(from); st.Version = from; st.Trial = null; st.Save(); } catch { }
             }
@@ -1826,9 +1829,9 @@ namespace AppHost
         {
             trial = false;
             L.State.Trial = null;
-            try { L.State.Save(); } catch (Exception e) { Log.Host("Nie udało się zapisać current.json: " + e.Message); }
-            Log.Host("Wersja " + L.Version + " działa");
-            Notify(L.M.Name, "Zaktualizowano do wersji " + L.Version + ".");
+            try { L.State.Save(); } catch (Exception e) { Log.Host("Could not save current.json: " + e.Message); }
+            Log.Host("Version " + L.Version + " works");
+            Notify(L.M.Name, Lang.T("Zaktualizowano do wersji {0}.", L.Version));
             CleanupVersions();
             SelfUpdate();
         }
@@ -1839,7 +1842,7 @@ namespace AppHost
             var st = L.State;
             var bad = L.Version;
             var back = st.Previous;
-            Log.Host("Wersja " + bad + " nie działa: " + why);
+            Log.Host("Version " + bad + " does not work: " + why);
             if (!st.Bad.Contains(bad)) st.Bad.Add(bad);
             if (back == null || !Directory.Exists(Path.Combine(L.AppsDir, back)))
             {
@@ -1859,12 +1862,12 @@ namespace AppHost
             }
             catch (Exception e)
             {
-                Log.Host("Powrót do wersji " + back + " się nie udał: " + e.Message);
+                Log.Host("Could not go back to version " + back + ": " + e.Message);
                 Fail(why);
                 return;
             }
             SetTrayIcon(LoadIcon());
-            Notify(L.M.Name, "Nowa wersja " + bad + " nie uruchomiła się. Przywrócono wersję " + back + ".");
+            Notify(L.M.Name, Lang.T("Nowa wersja {0} nie uruchomiła się. Przywrócono wersję {1}.", bad, back));
             try { Directory.Delete(Path.Combine(L.AppsDir, bad), true); } catch { }
             phase = Phase.Idle;
             StartApp();
@@ -1890,7 +1893,7 @@ namespace AppHost
                 var src = Path.Combine(dir, f);
                 if (!File.Exists(src)) continue;
                 try { File.Copy(src, Path.Combine(L.DataDir, f), true); }
-                catch (Exception e) { Log.Host("Nie udało się przywrócić " + f + ": " + e.Message); }
+                catch (Exception e) { Log.Host("Could not restore " + f + ": " + e.Message); }
             }
         }
 
@@ -1919,9 +1922,9 @@ namespace AppHost
                 File.Move(L.ExePath, old);
                 try { File.Copy(candidate, L.ExePath); }
                 catch { File.Move(old, L.ExePath); throw; }
-                Log.Host("Nowa wersja programu startowego zadziała od następnego uruchomienia");
+                Log.Host("The new launcher will be used from the next start");
             }
-            catch (Exception e) { Log.Host("Nie udało się podmienić programu startowego: " + e.Message); }
+            catch (Exception e) { Log.Host("Could not replace the launcher: " + e.Message); }
         }
 
         void RemoveOldExe()
@@ -1953,8 +1956,8 @@ namespace AppHost
             try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; }
             catch { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; }
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            Application.ThreadException += (s, e) => Log.Host("Błąd: " + e.Exception);
-            AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Host("Błąd krytyczny: " + e.ExceptionObject);
+            Application.ThreadException += (s, e) => Log.Host("Error: " + e.Exception);
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Host("Fatal error: " + e.ExceptionObject);
 
             if (o.After > 0)
             {
@@ -1966,8 +1969,9 @@ namespace AppHost
             catch (AbandonedMutexException) { owner = true; }
 
             var tookOver = owner && !o.Uninstall && Migration.FromFormer(L);
+            Lang.Init(L.DataDir);
             Log.Init(L.LogFile);
-            if (tookOver) Log.Host("Folder danych przeniesiony spod dawnej nazwy, dawna kopia zamknięta");
+            if (tookOver) Log.Host("Data folder moved from the former name, the former copy was closed");
 
             if (!owner)
             {

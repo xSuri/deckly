@@ -5,17 +5,18 @@ import { openPlayer } from "./player.js";
 import { morphOpen } from "./morph.js";
 import { onTick } from "./widget-kit.js";
 import { seekBar } from "./ui/seek.js";
+import { tr } from "./i18n.js";
 
 export function createMiniPlayer(variant = "float") {
   const art = h("span", { class: "mp-art", "aria-hidden": "true" }, icon("music"));
   const title = h("b", { class: "mp-title" });
   const artist = h("span", { class: "mp-artist" });
   const seek = seekBar({ className: "mp-seek", onSeek: (p) => mediaCmd("seek", { position: p }), current: () => mediaPosition() });
-  const open = h("button", { class: "mp-open", type: "button", "aria-label": "Otwórz odtwarzacz na pełnym ekranie" }, art, h("span", { class: "mp-meta" }, title, artist));
+  const open = h("button", { class: "mp-open", type: "button", "aria-label": tr("Otwórz odtwarzacz na pełnym ekranie") }, art, h("span", { class: "mp-meta" }, title, artist));
   const btn = (cls, iconName, label) => h("button", { class: `mp-btn fx ${cls}`, type: "button", "aria-label": label }, icon(iconName));
-  const play = btn("mp-play", "play", "Odtwórz");
-  const next = btn("mp-next", "skip-forward", "Następny utwór");
-  const el = h("div", { class: `mp mp--${variant}${variant === "side" ? " fx-card" : ""}`, role: "region", "aria-label": "Teraz odtwarzane", hidden: true }, open, play, next, seek.el);
+  const play = btn("mp-play", "play", tr("Odtwórz"));
+  const next = btn("mp-next", "skip-forward", tr("Następny utwór"));
+  const el = h("div", { class: `mp mp--${variant}${variant === "side" ? " fx-card" : ""}`, role: "region", "aria-label": tr("Teraz odtwarzane"), hidden: true }, open, play, next, seek.el);
 
   open.addEventListener("click", () => morphOpen(art, "np-art", ({ instant }) => openPlayer({ instant }), (ctrl) => ctrl.el.querySelector(".pl-art")));
   for (const [b, key] of [[play, "playpause"], [next, "next"]]) {
@@ -50,8 +51,8 @@ export function createMiniPlayer(variant = "float") {
     if (!active) return;
     el.classList.toggle("is-playing", v.playing);
     swapIcon(play, v.playing ? "pause" : "play");
-    play.setAttribute("aria-label", v.playing ? "Pauza" : "Odtwórz");
-    const t = v.title || "Bez tytułu";
+    play.setAttribute("aria-label", v.playing ? tr("Pauza") : tr("Odtwórz"));
+    const t = v.title || tr("Bez tytułu");
     if (t !== lastTitle) {
       lastTitle = t;
       title.textContent = t;

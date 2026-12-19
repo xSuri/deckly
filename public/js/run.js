@@ -8,6 +8,7 @@ import { playIcon } from "./ui/icon-fx.js";
 import { describeAction, isDangerous } from "./action-types.js";
 import { buttonIconName } from "./glyphs.js";
 import { presetActive, presetRestoreDialog } from "./presets.js";
+import { tr } from "./i18n.js";
 
 export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service"];
 const inFlight = new Set();
@@ -62,9 +63,9 @@ export async function runButton(button, opts = {}) {
 
   if (button.confirm && !skipConfirm) {
     const ok = await confirmDialog({
-      title: button.label ? `${button.label}?` : "Na pewno?",
+      title: button.label ? `${button.label}?` : tr("Na pewno?"),
       message: describeAction(a),
-      confirmText: "Wykonaj",
+      confirmText: tr("Wykonaj"),
       danger: a.type === "system" || button.confirm,
       iconName: (button.icon || button.emoji) ? buttonIconName(button) : a.type === "system" ? "power" : undefined,
     });
@@ -105,7 +106,7 @@ export async function runButton(button, opts = {}) {
     emit("action-done", { button, result: res.result });
     const out = shortResult(res.result);
     if (a.type === "ps" && out && !isGuest()) toast(button.label || "PowerShell", { type: "info", icon: "square-terminal", detail: out, duration: 6000 });
-    else if ((a.type === "terminal" || a.type === "open") && a.admin) toast(button.label || "Terminal", { type: "info", icon: "shield", detail: "Kliknij Tak w oknie zgody na komputerze." });
+    else if ((a.type === "terminal" || a.type === "open") && a.admin) toast(button.label || "Terminal", { type: "info", icon: "shield", detail: tr("Kliknij Tak w oknie zgody na komputerze.") });
     else if (!tile || source !== "tile") toast(button.label || describeAction(action), { type: "ok", icon: buttonIconName(button), detail: out || undefined });
     return true;
   } catch (err) {
@@ -113,8 +114,8 @@ export async function runButton(button, opts = {}) {
     flashTile(tile, false);
     sound.err();
     haptic([30, 50, 30]);
-    if (err.status === 429 && !err.pin) toast("Za dużo kliknięć naraz", { type: "err", detail: "Odczekaj chwilę i spróbuj ponownie." });
-    else if (!err.pin) toast(button.label ? `${button.label}: nie udało się` : "Nie udało się", { type: "err", detail: err.message });
+    if (err.status === 429 && !err.pin) toast(tr("Za dużo kliknięć naraz"), { type: "err", detail: tr("Odczekaj chwilę i spróbuj ponownie.") });
+    else if (!err.pin) toast(button.label ? tr`${button.label}: nie udało się` : tr("Nie udało się"), { type: "err", detail: err.message });
     return false;
   } finally {
     inFlight.delete(key);
