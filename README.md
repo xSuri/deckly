@@ -15,7 +15,7 @@ No cloud, no account, no build step.
 ![Node.js 20.11+](https://img.shields.io/badge/Node.js-20.11%2B-34d399)
 [![Sponsor @xSuri](https://img.shields.io/badge/Sponsor-%40xSuri-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/xSuri)
 
-[Polski opis](README.pl.md)
+[Install](#install) · [Windows](#windows) · [Linux](#linux) · [macOS](#macos-preview) · [Roadmap](#roadmap) · [Polski opis](README.pl.md)
 
 <a href="https://xsuri.cclabs.pl/images/projects/deckly/film.mp4"><img src="docs/media/film.webp" alt="Scenes from the Deckly film: tiles, music, Claude sessions, the panel on a phone and on a PC" width="100%"></a>
 
@@ -101,8 +101,7 @@ history of actions, light and dark themes, reduced motion support.
 ## Windows, Linux and macOS
 
 Windows is where Deckly grew up and where it can do the most. Linux works with X11 and Wayland. **macOS is a preview**: it
-was written without a Mac at hand, so expect rough edges and please [open an issue](https://github.com/xSuri/deckly/issues)
-when something breaks.
+was written without a Mac at hand.
 
 | | Windows | Linux | macOS |
 | --- | --- | --- | --- |
@@ -122,93 +121,169 @@ of older X11 apps there.
 
 ## Install
 
+Pick your system. Each guide covers installing, updating and removing Deckly.
+
+**[Windows](#windows)** · **[Linux](#linux)** · **[macOS](#macos-preview)** · **[From source](#from-source)**
+
+When it runs, go to [Connect your phone](#connect-your-phone).
+
 ### Windows
 
-1. Download **`Deckly-<version>-setup.exe`** from the [latest release](https://github.com/xSuri/deckly/releases/latest).
-   It installs for your Windows user only (no admin rights) and brings its own Node.js.
+For Windows 10 and 11. No admin rights needed, Node.js is included.
+
+1. Download **`Deckly-<version>-setup.exe`** from the [latest release](https://github.com/xSuri/deckly/releases/latest) and run it.
+   It installs for your Windows user only.
 2. Windows SmartScreen may say it protected your PC, because the installer is not code signed yet. Choose
    **More info**, then **Run anyway**. Everything in the installer is built from this repository.
 3. Deckly starts in the tray next to the clock and opens the panel.
+4. When Windows asks about the firewall, allow **private networks**. Otherwise your phone cannot reach the panel.
 
-### Linux and macOS
+**Start with Windows:** the switch is in the tray menu.
 
-```bash
-curl -fsSL https://github.com/xSuri/deckly/releases/latest/download/install.sh | sh
+**Update:** Deckly does it on its own. It checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours,
+and right away with *Check for updates* in the tray menu. It accepts only releases signed with the project key, starts the
+new version on trial and goes back to the previous one if it does not come up.
+
+**Remove:** Windows Settings > Apps > Deckly. Your pages, settings and logs stay in `%LOCALAPPDATA%\Deckly` until you delete
+that folder.
+
+<details>
+<summary><b>Optional: temperatures, GPU stats and fan control</b></summary>
+
+- GPU stats need an NVIDIA card.
+- CPU temperature without admin rights comes from [HWiNFO](https://www.hwinfo.com/) (enable *Report value in Gadget* for the
+  CPU sensor).
+- Fan control needs the [PawnIO](https://pawnio.eu) driver and admin mode, which you turn on in Settings > Computer. Windows
+  asks for consent (UAC) once, and once more when a new version brings a new admin helper.
+
+Logs live in `%LOCALAPPDATA%\Deckly\logs\app.log`.
+
+</details>
+
+<details>
+<summary><b>Removing admin mode by hand</b></summary>
+
+Uninstalling Deckly also removes the scheduled task of admin mode, its helper in `%ProgramFiles%\Deckly` and its registry key.
+With *confirm on this PC* turned on, Windows shows one question first. If something is left over, remove it from an
+administrator PowerShell:
+
+```powershell
+schtasks /Delete /TN "Deckly (tryb administratora)" /F
+Remove-Item "$env:ProgramFiles\Deckly" -Recurse -Force
+Remove-Item "HKLM:\SOFTWARE\Deckly" -Recurse -ErrorAction SilentlyContinue
 ```
 
-Run it as your normal user, without `sudo`. The [script](installer/install.sh) downloads Deckly and its own Node.js, checks
-both, puts them in your home folder and opens the panel. Nothing is installed system wide. After that:
+</details>
+
+### Linux
+
+For x64, arm64 and armv7 with glibc 2.28 or newer (Ubuntu 20.04, Debian 11, Fedora, Arch and newer), on X11 or Wayland.
+
+1. Run this in a terminal as your normal user, without `sudo`:
+
+   ```bash
+   curl -fsSL https://github.com/xSuri/deckly/releases/latest/download/install.sh | sh
+   ```
+
+   The [script](installer/install.sh) downloads Deckly and its own Node.js, checks both and puts them in your home folder.
+   Nothing is installed system wide. Then the panel opens.
+2. Open **Settings > Computer** in the panel. It lists the small tools Deckly uses for hotkeys, windows, sound and the clipboard,
+   and gives you one command that installs the missing ones. On Ubuntu with X11 that is usually:
+
+   ```bash
+   sudo apt install xdotool wmctrl xclip pulseaudio-utils
+   ```
+
+3. If you use a firewall, let your home network in:
+
+   ```bash
+   sudo ufw allow from 192.168.0.0/16 to any port 7788 proto tcp
+   ```
+
+**Start with your computer:** `deckly autostart on`
+
+**Update:** `deckly update`. It accepts only releases signed with the project key and goes back to the previous version if the
+new one does not start.
+
+**Remove:** `deckly uninstall`. Your pages and settings stay in `~/.local/share/deckly` until you delete that folder.
+
+<details>
+<summary><b>All commands and how it runs</b></summary>
 
 ```bash
 deckly                 # open the panel
 deckly status          # is it running, and the address for your phone
-deckly autostart on    # start with your computer
+deckly restart         # start it again
 deckly stop            # close it
+deckly logs            # what happened lately
 deckly help            # everything else
 ```
 
-Deckly runs as a user service (systemd on Linux, launchd on a Mac). Systems without systemd work too, then it runs as a plain
-background process.
+Deckly runs as a systemd service of your user. Without systemd it runs as a plain background process. If the terminal
+does not know the `deckly` command, add `~/.local/bin` to your `PATH`.
+
+Alpine and other systems with musl need their own Node.js 20.11 or newer. The script finds it.
+
+</details>
+
+### macOS (preview)
+
+For macOS 11 or newer, Apple silicon and Intel. **This version was written without a Mac at hand**, so expect rough edges and
+please [open an issue](https://github.com/xSuri/deckly/issues) when something breaks.
+
+1. Open Terminal and run this, without `sudo`:
+
+   ```bash
+   curl -fsSL https://github.com/xSuri/deckly/releases/latest/download/install.sh | sh
+   ```
+
+   The [script](installer/install.sh) downloads Deckly and its own Node.js, checks both and puts them in your home folder. Then
+   the panel opens.
+2. Hotkeys, typing and the touchpad need your permission: **System Settings > Privacy & Security > Accessibility**. Look for
+   `node` on that list.
+3. macOS asks once before Deckly may control Spotify or Music. Allow it to get the track and the cover in the panel.
+4. To switch the sound output from the panel, install one more tool: `brew install switchaudio-osx`
+
+**Start with your Mac:** `deckly autostart on`
+
+**Update:** `deckly update`. It accepts only releases signed with the project key and goes back to the previous version if the
+new one does not start.
+
+**Remove:** `deckly uninstall`. Your pages and settings stay in `~/Library/Application Support/Deckly` until you delete that
+folder.
+
+The commands are the same as on Linux: `deckly help` lists them. Deckly runs as a launchd agent of your user.
+
+### Connect your phone
+
+1. In the panel on your computer choose **Connect phone** and scan the QR code. The phone has to be in the same Wi-Fi.
+2. Set a **PIN** in Settings > Security right away. Without it everyone in your network can press your buttons.
+3. Add the page to your home screen, and it opens like an app.
+
+On the computer itself the panel is at `http://localhost:7788`.
 
 ### From source
 
-Requirements: **Windows 10 or 11, Linux or macOS** and **Node.js 20.11+**.
+For Windows, Linux and macOS with **Node.js 20.11+**.
 
 ```bash
 git clone https://github.com/xSuri/deckly.git
 cd deckly
-npm install      # on Windows it also builds Deckly.exe and the small helpers with the C# compiler built into Windows
-npm start        # on Windows you can also double click Deckly.exe for the tray app
+npm install
+npm start
 ```
 
-On Linux and macOS `node bin/deckly.js` gives you the same commands as above. On Windows `npm install` downloads the WebView2 SDK from NuGet with a pinned version and SHA-512 and checks Microsoft's signature
-on every DLL. Apart from npm packages, nothing else is downloaded at build time.
+- **Windows:** `npm install` also builds `Deckly.exe` and the small helpers with the C# compiler built into Windows, and
+  downloads the WebView2 SDK from NuGet (pinned version and SHA-512, every DLL checked for Microsoft's signature). Double click
+  `Deckly.exe` to get the tray app.
+- **Linux and macOS:** `node bin/deckly.js` gives you the same commands as `deckly`.
+- **Update:** `git pull` and `npm install`. A running Deckly restarts its server when the files change (once no action or timer
+  is running), and open panels reload when you are not using them. If `launcher/` changed, run `npm run build:app`.
+- **Remove:** turn off starting with the computer, close Deckly and delete the folder. On Windows use *Settings > Computer >
+  Remove from the computer* first if you turned on admin mode. On Linux and macOS run `node bin/deckly.js uninstall` first.
 
-### First run
-
-Open `http://localhost:7788` on the computer. To connect a phone or tablet, use **Connect phone** (QR code) in the panel or
-in the tray menu. On first start Windows asks about the firewall: allow **private networks**, otherwise your phone cannot
-reach the panel. On Linux allow the port if you use a firewall (`sudo ufw allow from 192.168.0.0/16 to any port 7788
-proto tcp`). Set a **PIN** in Settings > Security right away.
-
-Optional on Windows: an NVIDIA GPU for GPU stats, [HWiNFO](https://www.hwinfo.com/) for CPU temperature without admin rights
-(enable "Report value in Gadget" for the CPU sensor), the [PawnIO](https://pawnio.eu) driver for fan control.
-Logs live in `%LOCALAPPDATA%\Deckly\logs\app.log`.
-
-## Updating
-
-- **Windows installer:** Deckly checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours, and
-  right away from the tray menu (*Check for updates*). It installs only releases signed with the project key,
-  starts the new version on trial and goes back to the previous one if it does not come up. Your settings live in
-  `%LOCALAPPDATA%\Deckly` and are kept.
-- **Linux and macOS:** `deckly update`. It accepts only releases signed with the project key and goes back to the previous
-  version if the new one does not start.
-- **From source:** `git pull` and `npm install`. A running Deckly restarts its server when the files change (once no
-  action or timer is running), and open panels reload when you are not using them. If `launcher/` changed, run
-  `npm run build:app`: it rebuilds `Deckly.exe` and switches the running app over.
-- When a new version brings a new admin helper, Windows asks for consent (UAC) once, the next time admin mode starts.
-
-## Uninstall
-
-- **Linux and macOS:** `deckly uninstall`. Your pages and settings stay in `~/.local/share/deckly` (on a Mac in
-  `~/Library/Application Support/Deckly`) until you delete that folder.
-- **Windows installer:** Windows Settings > Apps > Deckly. **From source:** turn off *Start with Windows* in the tray
-  menu, quit Deckly and delete the folder.
-- On Windows settings and logs stay in `%LOCALAPPDATA%\Deckly` until you delete that folder.
-- Admin mode (fans, services) cleans up after itself: uninstalling removes its scheduled task, the helper in
-  `%ProgramFiles%\Deckly` and its registry key. With *confirm on this PC* turned on, Windows shows one question first.
-  From source, use *Settings > Computer > Remove from the computer* before deleting the folder. If something is left over,
-  remove it from an administrator PowerShell:
-
-  ```powershell
-  schtasks /Delete /TN "Deckly (tryb administratora)" /F
-  Remove-Item "$env:ProgramFiles\Deckly" -Recurse -Force
-  Remove-Item "HKLM:\SOFTWARE\Deckly" -Recurse -ErrorAction SilentlyContinue
-  ```
-
-### Building your own installer
-
-Forks can ship their own signed releases:
+<details>
+<summary><b>Ship your own signed builds</b></summary>
 
 ```bash
 npm run release -- keygen   # once: your signing key (outside the project) and its public half in app.json
@@ -217,7 +292,10 @@ npm run release -- --node   # on Windows: the zip, the Linux and macOS package, 
 ```
 
 Point `update.channel` in `app.json` (and `CHANNEL` in `installer/install.sh`) at the place where you publish everything from
-`dist/channel` (an https URL, on Windows also a folder). Installed copies accept only releases signed with the key whose public half they ship with.
+`dist/channel` (an https URL, on Windows also a folder). Installed copies accept only releases signed with the key whose public
+half they ship with.
+
+</details>
 
 ## Security
 
@@ -278,6 +356,31 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Third-party licenses: [THI
 - More languages. [CONTRIBUTING.md](CONTRIBUTING.md#languages) explains how to add yours.
 - macOS out of preview, once it has run on enough real Macs.
 - A tray icon and audio bars on Linux and macOS.
+- Add-ons you install separately, described below.
+
+### Add-ons
+
+Not everyone needs everything. The plan is to keep Deckly itself small and let you add the rest one piece at a time: install an
+add-on, switch it on or off (also for a single phone or tablet), remove it. None of this exists yet.
+
+1. **Switches first.** What is built in today but not for everyone gets its own switch in Settings > Add-ons: Claude Code, smart
+   home, dev servers, projects, the resting screen.
+2. **A smaller download.** Fan control and audio bars on Windows become separate downloads.
+3. **Add-ons made by anyone.** An add-on can bring a widget, a type of button, a command or a whole page. One that runs something
+   on the computer has to list what it wants to do, and a person at that computer has to agree.
+4. **A gallery in the panel** to find, install, update and remove them. Every file is checked before it runs.
+
+Ideas so far:
+
+| | |
+| --- | --- |
+| **Coding** | GitHub (pull requests waiting for you, Actions runs), Docker (containers, logs, start and stop), other coding agents next to Claude Code, local models in Ollama and the memory they take |
+| **Work day** | Calendar (next meeting and a button to join), focus timer with a weekly summary, mute and camera for Discord, Teams and Zoom |
+| **Home** | Home Assistant, Philips Hue without a cloud, weather, waking up other computers in the network |
+| **Media** | Spotify (playlists, liked songs, queue), OBS (scenes, recording, microphone) |
+| **Look** | Themes, icon packs, ready made pages |
+
+Missing yours, or want one of these first? [Open an issue](https://github.com/xSuri/deckly/issues).
 
 ## Support
 
