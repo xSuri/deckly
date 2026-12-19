@@ -161,7 +161,7 @@ namespace DeckAudio
                 Check(client.Initialize(AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_LOOPBACK, 1000000, 0, fmt, IntPtr.Zero));
             }
             finally { Marshal.FreeCoTaskMem(fmt); }
-            if (channels < 1 || (!isFloat && bits != 16 && bits != 24 && bits != 32)) throw new Exception("Nieobsługiwany format dźwięku");
+            if (channels < 1 || (!isFloat && bits != 16 && bits != 24 && bits != 32)) throw new Exception("Unsupported audio format");
             object s;
             var iidCapture = typeof(IAudioCaptureClient).GUID;
             Check(client.GetService(ref iidCapture, out s));

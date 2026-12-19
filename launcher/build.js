@@ -59,9 +59,9 @@ function replaceExe(out, built) {
 }
 
 function build({ root = path.join(HERE, ".."), out = null } = {}) {
-  if (process.platform !== "win32") throw new Error("Program startowy działa tylko w Windows");
+  if (process.platform !== "win32") throw new Error("The launcher works only on Windows");
   const csc = findCsc();
-  if (!csc) throw new Error("Nie znaleziono kompilatora C# (.NET Framework 4.8)");
+  if (!csc) throw new Error("The C# compiler was not found (.NET Framework 4.8)");
   const { manifest, version, name, file } = readManifest(root);
   out ||= path.join(root, file);
   const obj = path.join(HERE, "obj");
@@ -99,7 +99,7 @@ function build({ root = path.join(HERE, ".."), out = null } = {}) {
     info,
   ];
   const r = spawnSync(csc, args, { encoding: "utf8", windowsHide: true });
-  if (r.status !== 0) throw new Error(`Kompilacja nie powiodła się:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
+  if (r.status !== 0) throw new Error(`Compilation failed:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
   replaceExe(out, built);
   return out;
 }
@@ -127,7 +127,7 @@ if (require.main === module) {
   try {
     if (argv.includes("--if-missing") && !stale(root, out || exePath(root))) process.exit(0);
     const file = build({ root, out });
-    if (!quiet) console.log(`Zbudowano: ${file}`);
+    if (!quiet) console.log(`Built: ${file}`);
     if (argv.includes("--relaunch")) {
       const child = spawn(file, ["--relaunch"], { detached: true, stdio: "ignore", windowsHide: true });
       child.on("error", () => {});
@@ -135,7 +135,7 @@ if (require.main === module) {
     }
   } catch (err) {
     if (quiet) {
-      console.warn(`Program startowy nie został zbudowany: ${err.message.split("\n")[0]}`);
+      console.warn(`The launcher was not built: ${err.message.split("\n")[0]}`);
       process.exit(0);
     }
     console.error(err.message);

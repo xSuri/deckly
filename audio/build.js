@@ -12,9 +12,9 @@ const SOURCE = path.join(HERE, "DeckAudio.cs");
 const OUT = path.join(HERE, "deck-audio.exe");
 
 function build() {
-  if (process.platform !== "win32") throw new Error("Pomocnik dźwięku działa tylko w Windows");
+  if (process.platform !== "win32") throw new Error("The audio helper works only on Windows");
   const csc = findCsc();
-  if (!csc) throw new Error("Nie znaleziono kompilatora C# (.NET Framework 4.8)");
+  if (!csc) throw new Error("The C# compiler was not found (.NET Framework 4.8)");
   const pkg = JSON.parse(fs.readFileSync(path.join(HERE, "..", "package.json"), "utf8"));
   const v4 = fileVersion(pkg.version || "1.0.0");
   const obj = fs.mkdtempSync(path.join(os.tmpdir(), "deck-audio-"));
@@ -23,8 +23,8 @@ function build() {
     fs.writeFileSync(
       info,
       [
-        '[assembly: System.Reflection.AssemblyTitle("Pomocnik dźwięku panelu")]',
-        '[assembly: System.Reflection.AssemblyDescription("Widmo dźwięku dla pasków w odtwarzaczu")]',
+        '[assembly: System.Reflection.AssemblyTitle("Deckly audio helper")]',
+        '[assembly: System.Reflection.AssemblyDescription("Audio spectrum for the bars in the player")]',
         `[assembly: System.Reflection.AssemblyVersion("${v4}")]`,
         `[assembly: System.Reflection.AssemblyFileVersion("${v4}")]`,
         "",
@@ -34,7 +34,7 @@ function build() {
     const built = path.join(obj, "deck-audio.exe");
     const args = ["/nologo", "/target:exe", "/optimize+", "/platform:anycpu", "/codepage:65001", "/utf8output", `/out:${built}`, "/r:System.dll", SOURCE, info];
     const r = spawnSync(csc, args, { encoding: "utf8", windowsHide: true });
-    if (r.status !== 0) throw new Error(`Kompilacja nie powiodła się:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
+    if (r.status !== 0) throw new Error(`Compilation failed:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
     try {
       fs.copyFileSync(built, OUT);
     } catch (err) {
@@ -64,10 +64,10 @@ if (require.main === module) {
   try {
     if (argv.includes("--if-missing") && !stale()) process.exit(0);
     const file = build();
-    if (!quiet) console.log(`Zbudowano: ${file}`);
+    if (!quiet) console.log(`Built: ${file}`);
   } catch (err) {
     if (quiet) {
-      console.warn(`Pomocnik dźwięku nie został zbudowany: ${err.message.split("\n")[0]}`);
+      console.warn(`The audio helper was not built: ${err.message.split("\n")[0]}`);
       process.exit(0);
     }
     console.error(err.message);
