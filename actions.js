@@ -18,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function closeProgram(action) {
   const names = closableProcesses(action.target);
-  if (!names.length) throw new Error(tr("Nie wiem, który program zamknąć. Wybierz aplikację z listy albo podaj plik .exe"));
+  if (!names.length) throw new Error(pc.can.admin ? tr("Nie wiem, który program zamknąć. Wybierz aplikację z listy albo podaj plik .exe") : tr("Nie wiem, który program zamknąć. Wybierz aplikację z listy"));
   const { found, closed } = await pc.programs.close(names, Boolean(action.force));
   if (!found) return tr("Program nie był uruchomiony");
   if (closed) return action.force ? tr("Zamknięto (wymuszone)") : tr("Zamknięto");
@@ -112,6 +112,7 @@ async function run(action, ctx) {
 
     case "system": {
       const svc = ADMIN_SYSTEM_KEYS[action.key];
+      if (svc && !pc.can.admin) throw unsupported();
       if (svc && ctx.admin) return ctx.admin.service(svc);
       if (svc) throw new Error(tr("Ta akcja działa w trybie administratora"));
       const done = pc.can.system.includes(action.key) ? await pc.system(action.key) : null;
@@ -120,9 +121,11 @@ async function run(action, ctx) {
     }
 
     case "service":
+      if (!pc.can.admin) throw unsupported();
       return runService(action, { services: ctx.services, admin: ctx.admin });
 
     case "fans": {
+      if (!pc.can.fans) throw unsupported();
       if (!ctx.admin) throw new Error(tr("Ta akcja działa w trybie administratora"));
       await ctx.admin.profile(action.profile);
       return { auto: tr("Wentylatory: ustawienia BIOS"), quiet: tr("Wentylatory: cicho"), balanced: tr("Wentylatory: zrównoważone"), full: tr("Wentylatory: pełne obroty"), custom: tr("Wentylatory: własna krzywa") }[action.profile];

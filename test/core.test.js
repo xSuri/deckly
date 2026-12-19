@@ -632,7 +632,7 @@ test("akcja terminal: domyślne, cmd zawsze uruchamia, zły folder i powłoka od
   });
   assert.equal(validateAction({ type: "terminal", shell: "cmd", command: "dir" }).run, true);
   assert.throws(() => validateAction({ type: "terminal", dir: 'C:\\x" & calc' }), /niedozwolone/);
-  assert.throws(() => validateAction({ type: "terminal", shell: "bash" }), /powłoka/);
+  assert.throws(() => validateAction({ type: "terminal", shell: "tcsh" }), /powłoka/);
   assert.throws(() => validateAction({ type: "terminal", window: "x" }), /okno/);
 
   const decode = (s) => Buffer.from(s.match(/'-EncodedCommand', '([A-Za-z0-9+/=]+)'/)[1], "base64").toString("utf16le");
