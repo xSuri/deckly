@@ -19,6 +19,7 @@ const { PresetMemory } = require("./lib/presets");
 const { DevServers } = require("./lib/devservers");
 const { Projects } = require("./lib/projects");
 const { ClaudeAgents } = require("./lib/claude");
+const { CodexAgents } = require("./lib/codex");
 const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
@@ -475,6 +476,28 @@ api.get("/claude", async (req, res) => {
   res.json({ ok: true, ...claude.snapshot() });
 });
 
+api.get("/codex", async (req, res) => {
+  await codex.poll();
+  res.json({ ok: true, ...codex.snapshot() });
+});
+
+api.post("/codex", async (req, res) => {
+  if (overLimit(req, res)) return;
+  const was = { on: false, notify: true, ...(config.settings?.codex || {}) };
+  const next = { on: req.body?.on === undefined ? was.on : req.body.on === true, notify: req.body?.notify === undefined ? was.notify : req.body.notify !== false };
+  if (next.on && !codex.installed) return res.status(409).json({ ok: false, error: tr("Nie znalazłem Codexa na tym komputerze") });
+  setCodex(next, next.on && !was.on && taskbarPrefs().claude ? { codex: true } : null);
+  await codex.poll();
+  res.json({ ok: true, ...codex.snapshot() });
+});
+
+function setCodex(next, bar = null) {
+  const was = codex.on;
+  saveSettings({ codex: next, ...(bar && { taskbar: validateTaskbar(bar, taskbarPrefs()) }) });
+  if (codex.on !== was) codex.toggled().then(() => applyTaskbar());
+  else if (bar) applyTaskbar();
+}
+
 function pushState(req) {
   return {
     ok: true,
@@ -532,6 +555,7 @@ api.post("/push/subscribe", (req, res) => {
   if (!push.https) return res.status(409).json({ ok: false, error: tr("Najpierw włącz bezpieczny adres") });
   const device = push.subscribe(req.body, { ua: req.headers["user-agent"] });
   claude.poll().catch(() => {});
+  codex.poll();
   res.json({ ok: true, device, devices: push.list() });
 });
 
@@ -603,6 +627,7 @@ api.post("/taskbar", (req, res) => {
     const next = validateTaskbar(req.body, taskbarPrefs());
     desktop.setTaskbarStats(next.on);
     saveSettings({ taskbar: next });
+    if (req.body.codex === true && codex.installed && !codex.on) setCodex({ notify: true, ...(config.settings?.codex || {}), on: true });
     applyTaskbar();
     res.json({ ok: true, taskbar: next, gpu: Boolean(gpu.available), app: TRAY });
   } catch (err) {
@@ -1100,10 +1125,11 @@ wss.on("connection", (ws, req) => {
     else if (msg && msg.type === "viz" && ws.pingLimiter.take("viz")) viz.want(ws, msg.on === true);
   });
   if (role === "admin") services.poll().catch(() => {});
-  const snap = { ...live.snapshot(), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), notices, viz: viz.available };
+  const snap = { ...live.snapshot(), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available };
   if (role === "guest") {
     delete snap.viz;
     delete snap.claude;
+    delete snap.codex;
     delete snap.notices;
     snap.running = forGuest({ type: "running", ids: snap.running }).ids;
     delete snap.focus;
@@ -1224,13 +1250,17 @@ function claudeInstalled() {
   }
 }
 
+function codexOnBar() {
+  return codex.installed ? Boolean(codex.on && taskbarPrefs().codex) : null;
+}
+
 function updateTray() {
   if (!host) return;
   const ip = lanAddresses({ withVirtual: false })[0] || "";
   const name = config.settings?.name || "Deckly";
   const state = {
     tip: desktop.tipText({ name, addr: ip ? `${ip}:${PORT}` : "", count: clientList().length }),
-    menu: desktop.hostMenu({ addr: ip ? `http://${ip}:${PORT}` : "", label: ip ? `${ip}:${PORT}` : "", autostart: trayAutostart, taskbar: trayTaskbar, tbClaude: claudeInstalled() ? Boolean(taskbarPrefs().claude) : null, tbPeek: taskbarPrefs().peek !== false, admin: fans.status, adminMode: fans.mode, quick: trayQuick() }),
+    menu: desktop.hostMenu({ addr: ip ? `http://${ip}:${PORT}` : "", label: ip ? `${ip}:${PORT}` : "", autostart: trayAutostart, taskbar: trayTaskbar, tbClaude: claudeInstalled() ? Boolean(taskbarPrefs().claude) : null, tbCodex: codexOnBar(), tbPeek: taskbarPrefs().peek !== false, admin: fans.status, adminMode: fans.mode, quick: trayQuick() }),
     titles: windowTitles(),
     jump: desktop.jumpList({ admin: fans.status, quick: trayQuick() }),
   };
@@ -1274,19 +1304,38 @@ function sendGauges(stats) {
   const items = taskbar.gaugeItems(stats, prefs, netRate.read());
   const detail = prefs.peek !== false ? flyout.gaugeDetail({ stats, series: live.series, net: netRate.read(), netHist, cores: live.cores, long: live.long, sys: peekSysFresh(), volumes: volumesFresh(), dev: devFresh(), windowed: windowedFresh(), disks: prefs.disks }) : null;
   if (items) host.gauges(items, "?open=monitor", taskbar.gaugeLook(prefs), "", detail);
-  sendClaudeGauges(prefs);
+  sendAgentGauges(prefs);
 }
 
-let claudeGaugesOn = false;
-function sendClaudeGauges(prefs = taskbarPrefs()) {
-  if (!(prefs.on && prefs.claude) && !claudeGaugesOn) return;
-  const snap = claude.snapshot();
-  const items = prefs.on && prefs.claude ? taskbar.claudeGaugeItems(snap) : null;
-  if (!items && !claudeGaugesOn) return;
-  claudeGaugesOn = Boolean(items);
-  host.gauges(items, "?open=claude", taskbar.gaugeLook(prefs), "side", items && prefs.peek !== false ? flyout.claudeDetail(snap) : null);
+let agentGaugesOn = false;
+function agentsOnBar(prefs = taskbarPrefs()) {
+  const snaps = { claude: prefs.claude && claude.snapshot(), codex: prefs.codex && codex.snapshot() };
+  return { snaps, ...taskbar.shownAgents(prefs, snaps) };
 }
-const taskbarClaude = () => Boolean(host && trayTaskbar && taskbarPrefs().claude);
+
+function sendAgentGauges(prefs = taskbarPrefs()) {
+  const wanted = prefs.on && (prefs.claude || prefs.codex);
+  if (!wanted && !agentGaugesOn) return;
+  const { snaps, list, active } = wanted ? agentsOnBar(prefs) : { list: [], active: "" };
+  const items = active ? taskbar.agentGaugeItems(snaps[active], active, { keep: active === "codex" || list.length > 1 }) : null;
+  if (!items && !agentGaugesOn) return;
+  agentGaugesOn = Boolean(items);
+  const other = list.find((id) => id !== active) || "";
+  const detail = items && prefs.peek !== false ? flyout.agentDetail(snaps[active], { agent: active, other }) : null;
+  host.gauges(items, `?open=${active || "claude"}`, taskbar.gaugeLook(prefs), "side", detail, taskbar.agentSwap({ list, active }));
+}
+
+function switchAgent(id) {
+  const prefs = taskbarPrefs();
+  const { list, active } = agentsOnBar(prefs);
+  if (!list.includes(id) || id === active) return;
+  saveSettings({ taskbar: validateTaskbar({ agent: id }, prefs) });
+  bumpAgent(id);
+  sendAgentGauges();
+}
+
+const bumpAgent = (id) => (id === "codex" ? codex.poll() : claude.bump());
+const onTaskbar = (agent) => Boolean(host && trayTaskbar && taskbarPrefs()[agent]);
 
 function applyTaskbar() {
   trayTaskbar = taskbarPrefs().on;
@@ -1295,8 +1344,8 @@ function applyTaskbar() {
     if (trayTaskbar) sendGauges(live.stats);
     else {
       host.gauges(null);
-      if (claudeGaugesOn) host.gauges(null, "", null, "side");
-      claudeGaugesOn = false;
+      if (agentGaugesOn) host.gauges(null, "", null, "side");
+      agentGaugesOn = false;
     }
   }
   updateTray();
@@ -1318,6 +1367,12 @@ function startTray() {
     if (id === "autostart") setTrayAutostart(checked === true);
     if (id === "taskbar") setTrayTaskbar(checked === true);
     if (id === "tbclaude") setTaskbarPref({ claude: checked === true });
+    if (id === "tbcodex") {
+      if (checked === true && !codex.on) setCodex({ notify: true, ...(config.settings?.codex || {}), on: true }, { codex: true });
+      else setTaskbarPref({ codex: checked === true });
+    }
+    const agent = /^agent:(claude|codex)$/.exec(String(id || ""));
+    if (agent) switchAgent(agent[1]);
     if (id === "tbpeek") setTaskbarPref({ peek: checked === true });
     if (id === "admin") {
       if (fans.status === "off") fans.start().then(() => fans.mode === "uac" && host.show("?open=fans"), (err) => host.notify(tr("Tryb administratora"), err.message));
@@ -1336,7 +1391,7 @@ function startTray() {
   });
   host.on("peek", ({ on, slot }) => {
     if (slot === "side") {
-      if (on === true) claude.bump();
+      if (on === true) bumpAgent(agentsOnBar().active);
       return;
     }
     peekAt = on === true ? Date.now() : 0;
@@ -1475,6 +1530,12 @@ async function flyAction(id) {
     await pc.openUrl(`http://localhost:${Number(srv.port)}/`);
     return tr`Otwarto localhost:${srv.port}`;
   }
+  if (f.kind === "x") {
+    const s = codex.sessions.find((x) => x.key === f.key);
+    if (!s) throw flyError(404, tr("Ta sesja już się skończyła"));
+    for (const pid of await pc.programs.pids(["codex"]).catch(() => [])) if (await pc.windows.focusTree(pid, s.project).catch(() => false)) return tr("Przełączono na sesję Codexa");
+    throw flyError(409, tr("Nie znalazłem okna tej sesji"));
+  }
   const ses = (claude.sessions || []).find((x) => x.pid === f.key);
   if (!ses) throw flyError(404, tr("Ta sesja już się skończyła"));
   if (!(await pc.windows.focusTree(ses.pid, ses.project))) throw flyError(409, tr("Nie znalazłem okna tej sesji"));
@@ -1535,14 +1596,31 @@ services.start();
 const claude = new ClaudeAgents({
   broadcast: (m) => {
     broadcast(m);
-    if (m.type === "claude") watchLimits(m.usage);
+    if (m.type === "claude") watchLimits(m.usage, "claude");
   },
-  wanted: () => [...wss.clients].some((c) => c.readyState === 1 && c.role === "admin") || taskbarClaude() || push.list().length > 0 || widget.recent(),
-  onEvent: claudeNotice,
+  wanted: () => agentWatched("claude") || widget.recent(),
+  onEvent: (e) => agentNotice("claude", e),
   dataDir: desktop.dataDir(),
   accountOn: () => config.settings?.claude?.account === true,
 });
 claude.start();
+
+const codex = new CodexAgents({
+  broadcast: (m) => {
+    broadcast(m);
+    watchLimits(m.usage, "codex");
+  },
+  enabled: () => config.settings?.codex?.on === true,
+  wanted: () => agentWatched("codex"),
+  onEvent: (e) => agentNotice("codex", e),
+  pids: (names) => pc.programs.pids(names),
+  dataDir: desktop.dataDir(),
+});
+codex.start();
+
+function agentWatched(agent) {
+  return [...wss.clients].some((c) => c.readyState === 1 && c.role === "admin") || onTaskbar(agent) || push.list().length > 0;
+}
 
 const viz = new AudioViz({ log: (m) => console.log(`   ${m}`), ...(pc.can.viz ? {} : { exe: "" }) });
 
@@ -1602,7 +1680,7 @@ function pushNotice(n) {
 
 function waitingCount() {
   try {
-    return (claude.sessions || []).filter((s) => s.status === "waiting").length;
+    return [...(claude.sessions || []), ...codex.sessions].filter((s) => s.status === "waiting").length;
   } catch {
     return 0;
   }
@@ -1624,21 +1702,22 @@ async function pcAway() {
 }
 
 const LIMIT_STEPS = [80, 95];
-function watchLimits(u) {
+function watchLimits(u, agent) {
   if (!u) return;
-  for (const [key, label, w] of [["week", tr("Limit tygodnia"), u.week], ["five", tr("Limit 5 godzin"), u.five]]) {
+  const tag = agent === "claude" ? "" : `${agent}:`;
+  for (const [key, w] of [["week", u.week], ["five", u.five]]) {
     if (!w || !Number.isFinite(w.pct) || !w.resets) continue;
     const step = LIMIT_STEPS.filter((x) => w.pct >= x).pop();
     const win = Math.round(Number(w.resets) / 3600e3);
-    if (!step || !push.limitOnce(`${key}:${win}:${step}`)) continue;
-    for (const lower of LIMIT_STEPS.filter((x) => x < step)) push.limitOnce(`${key}:${win}:${lower}`);
-    pushNotice({ kind: "claude-limit", icon: "gauge", title: `${label}: ${w.pct}%`, text: tr`Odnowa ${fmt.resetWhen(w.resets)}` });
+    if (!step || !push.limitOnce(`${tag}${key}:${win}:${step}`)) continue;
+    for (const lower of LIMIT_STEPS.filter((x) => x < step)) push.limitOnce(`${tag}${key}:${win}:${lower}`);
+    const label = fmt.limitName(w.span, key === "week");
+    pushNotice({ kind: `${agent}-limit`, icon: "gauge", title: `${agent === "codex" ? "Codex, " : ""}${label}: ${w.pct}%`, text: tr`Odnowa ${fmt.resetWhen(w.resets)}` });
   }
 }
 
-function claudeSummary() {
-  const snap = claude.snapshot();
-  if (!snap.installed) return null;
+function agentSummary(snap) {
+  if (!snap.installed || snap.on === false) return "";
   const u = snap.usage;
   const parts = [];
   if (u?.week) parts.push(u.week.resets ? tr`tydzień ${u.week.pct}% (odnowa ${fmt.resetWhen(u.week.resets)})` : tr`tydzień ${u.week.pct}%`);
@@ -1648,10 +1727,17 @@ function claudeSummary() {
   const top = tk?.models?.[0]?.name;
   if (top) parts.push(tr`najczęściej ${top}`);
   const body = parts.join(", ");
-  return body ? { title: tr("Claude dziś"), body: body[0].toUpperCase() + body.slice(1) } : null;
+  return body && body[0].toUpperCase() + body.slice(1);
+}
+
+function daySummary() {
+  const [c, x] = [agentSummary(claude.snapshot()), agentSummary(codex.snapshot())];
+  if (c && x) return { title: tr("Claude i Codex dziś"), body: `Claude: ${c}. Codex: ${x}` };
+  if (x) return { title: tr("Codex dziś"), body: x, url: "/?open=codex" };
+  return c ? { title: tr("Claude dziś"), body: c } : null;
 }
 setInterval(() => {
-  if (push.list().some((d) => d.prefs.summary >= 0)) push.summaryTick(Date.now(), claudeSummary).catch(() => {});
+  if (push.list().some((d) => d.prefs.summary >= 0)) push.summaryTick(Date.now(), daySummary).catch(() => {});
 }, 60e3).unref();
 
 function notifyAll(title, text, source = "automatyzacja") {
@@ -1662,11 +1748,11 @@ function notifyAll(title, text, source = "automatyzacja") {
   record({ label: title, icon: "bell", source, type: "notify", ok: true, result: text, ms: 0 });
 }
 
-function claudeNotice({ kind, session }) {
-  if (config.settings?.claude?.notify === false) return;
+function agentNotice(agent, { kind, session }) {
+  if (config.settings?.[agent]?.notify === false) return;
   const where = session.project && session.project !== session.name ? ` (${session.project})` : "";
-  if (kind === "waiting") pushNotice({ kind: "claude-wait", icon: "bot", title: tr("Claude czeka na Ciebie"), text: `${session.name}${where}: ${session.waiting}` });
-  else pushNotice({ kind: "claude-done", icon: "check", title: tr("Claude skończył"), text: `${session.name}${where}` });
+  if (kind === "waiting") pushNotice({ kind: `${agent}-wait`, icon: "bot", title: agent === "codex" ? tr("Codex czeka na Ciebie") : tr("Claude czeka na Ciebie"), text: `${session.name}${where}: ${session.waiting}` });
+  else pushNotice({ kind: `${agent}-done`, icon: "check", title: agent === "codex" ? tr("Codex skończył") : tr("Claude skończył"), text: `${session.name}${where}` });
 }
 
 function runQuick(id) {
@@ -1747,6 +1833,7 @@ function stopAll() {
   timers.stopAll();
   gpu.stop();
   viz.stop();
+  codex.stop();
   secure.stop();
   devices.flush();
 }

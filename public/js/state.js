@@ -110,6 +110,7 @@ export const state = {
     recentApps: [],
     services: {},
     claude: null,
+    codex: null,
     notices: [],
   },
   role: "admin",

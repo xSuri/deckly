@@ -1,5 +1,5 @@
 import { h, icon, haptic } from "./utils.js";
-import { on, isGuest } from "./state.js";
+import { state, on, isGuest } from "./state.js";
 import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
@@ -97,7 +97,7 @@ const rowPicker = (values, onChange) =>
 
 let tbCache = null;
 let admCache = null;
-const tbSig = (st) => JSON.stringify([st.taskbar, Boolean(st.gpu), Boolean(st.app), (st.disks || []).map((d) => d.id)]);
+const tbSig = (st) => JSON.stringify([st.taskbar, Boolean(st.gpu), Boolean(st.app), (st.disks || []).map((d) => d.id), Boolean(state.live.codex?.installed), Boolean(state.live.codex?.on)]);
 
 export function prefetchComputer() {
   if (isGuest()) return;
@@ -187,7 +187,29 @@ function taskbarSection() {
       onChange: saveColor,
     });
     const temp = toggleRow({ title: tr("Temperatura obok obciążenia"), desc: tr("Procesor z HWiNFO albo trybu administratora, karta graficzna z NVIDIA"), iconName: "thermometer", checked: tb.temp, onChange: (v) => save({ temp: v }, () => temp.set(!v, false)) });
-    const claudeRow = toggleRow({ title: tr("Claude po lewej"), desc: tr("Limit Claude w procentach i sesje: czeka na Ciebie, w toku, gotowe. Kliknięcie otwiera okno Claude."), iconName: "bot", checked: Boolean(tb.claude), onChange: (v) => save({ claude: v }, () => claudeRow.set(!v, false)) });
+    const claudeRow = toggleRow({ title: tr("Claude po lewej"), desc: tr("Limit Claude w procentach i sesje: czeka na Ciebie, w toku, gotowe. Kliknięcie otwiera okno Claude."), iconName: "bot", checked: Boolean(tb.claude), onChange: (v) => saveAgents({ claude: v }, () => claudeRow.set(!v, false)) });
+    const codexRow = toggleRow({ title: tr("Codex po lewej"), desc: tr("Limit ChatGPT w procentach i sesje Codexa. Deckly czyta je z plików Codexa na tym komputerze, bez logowania."), iconName: "bot", checked: Boolean(tb.codex && state.live.codex?.on), onChange: (v) => saveAgents({ codex: v }, () => codexRow.set(!v, false)) });
+    const agentSeg = createSegmented({
+      full: true,
+      label: tr("Teraz na pasku"),
+      value: tb.agent || "claude",
+      options: [
+        { value: "claude", label: "Claude" },
+        { value: "codex", label: "Codex" },
+      ],
+      onChange: (v) => save({ agent: v }),
+    });
+    const agentField = h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Teraz na pasku") }), agentSeg.el, h("p", { class: "field-hint", text: tr("Na samym pasku przełącza dwuklik. Okienko po najechaniu pokazuje to, co widać na pasku.") }));
+    const paintAgents = () => (agentField.hidden = !(claudeRow.checked && codexRow.checked && state.live.claude?.installed));
+    const saveAgents = (patch, undo) => {
+      paintAgents();
+      return save(patch, () => {
+        undo();
+        paintAgents();
+      });
+    };
+    codexRow.el.hidden = !state.live.codex?.installed;
+    paintAgents();
     const peekRow = toggleRow({
       title: tr("Szczegóły po najechaniu"),
       desc: tr("Okienko nad paskiem ze wszystkimi odczytami, a nad Claude limity, tokeny i model"),
@@ -243,6 +265,8 @@ function taskbarSection() {
         peekRow.el,
         diskField,
         claudeRow.el,
+        codexRow.el,
+        agentField,
       ].filter(Boolean)
     );
     box.replaceChildren(

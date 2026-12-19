@@ -1202,13 +1202,13 @@ namespace AppHost
                     : new TaskbarGauges(p => Ui(() => ShowWindow(p, true)), () => Ui(ShowTrayMenu), null, on => { var l = link; if (l != null) l.Send(J.Msg("t", "peek", "on", on)); }, FlyAct);
                 if (side) gaugesSide = cur; else gauges = cur;
             }
-            cur.Update(list, SafePath(J.Str(m, "open", "")), GaugeLook.From(J.Obj(m, "look")), FlyDetail.From(J.Obj(m, "detail")));
+            cur.Update(list, SafePath(J.Str(m, "open", "")), GaugeLook.From(J.Obj(m, "look")), FlyDetail.From(J.Obj(m, "detail")), side ? GaugeSwap.From(J.Obj(m, "swap")) : null);
         }
 
         void FlyAct(string id)
         {
             var l = link;
-            if (l != null && id != null && id.StartsWith("fly:") && JumpList.IdRe.IsMatch(id)) l.Send(J.Msg("t", "click", "id", id, "checked", null));
+            if (l != null && id != null && (id.StartsWith("fly:") || id.StartsWith("agent:")) && JumpList.IdRe.IsMatch(id)) l.Send(J.Msg("t", "click", "id", id, "checked", null));
         }
 
         void ShowTrayMenu()

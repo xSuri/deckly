@@ -81,6 +81,8 @@ namespace AppHost
             { "Pobrano wersję {0}. Zainstaluje się sama, gdy nic nie będzie trwało.", new[] { "Version {0} is downloaded. It installs itself when nothing is running.", "Version {0} ist heruntergeladen. Sie installiert sich selbst, sobald nichts mehr läuft." } },
             { "Zaktualizowano do wersji {0}.", new[] { "Updated to version {0}.", "Auf Version {0} aktualisiert." } },
             { "Nowa wersja {0} nie uruchomiła się. Przywrócono wersję {1}.", new[] { "The new version {0} did not start. Version {1} is back.", "Die neue Version {0} ist nicht gestartet. Version {1} ist wieder aktiv." } },
+            { "1 godz.", new[] { "1 h", "1 Std." } },
+            { "Pokaż {0}", new[] { "Show {0}", "{0} anzeigen" } },
             { "Kliknij, aby wrócić", new[] { "Click to go back", "Klicken, um zurückzugehen" } },
             { "Kliknij, aby zobaczyć szczegóły", new[] { "Click to see details", "Klicken für Details" } },
             { "Podpis wydania jest uszkodzony.", new[] { "The release signature is damaged.", "Die Signatur der Veröffentlichung ist beschädigt." } },
