@@ -1,6 +1,7 @@
 import { h, icon, haptic, sound } from "./utils.js";
 import { api } from "./api.js";
 import { setPin } from "./state.js";
+import { tr } from "./i18n.js";
 
 let current = null;
 
@@ -25,7 +26,7 @@ export function askPin({ message = "" } = {}) {
     const n = Math.max(4, pin.length);
     dots.replaceChildren(...Array.from({ length: Math.min(12, n) }, (_, i) => h("span", { class: `pin-dot${i < pin.length ? " on" : ""}` })));
     dots.classList.toggle("err", err);
-    live.textContent = `Wpisano ${pin.length} cyfr`;
+    live.textContent = tr`Wpisano ${pin.length} cyfr`;
   }
 
   const press = (k) => {
@@ -39,7 +40,7 @@ export function askPin({ message = "" } = {}) {
   };
 
   function key(label, k, cls = "", sub = "") {
-    const b = h("button", { class: `key ${cls}`, type: "button", "aria-label": k === "back" ? "Usuń cyfrę" : k === "go" ? "Zatwierdź" : label, onClick: () => press(k) }, typeof label === "string" ? h("span", { text: label }) : label, sub ? h("small", { text: sub }) : null);
+    const b = h("button", { class: `key ${cls}`, type: "button", "aria-label": k === "back" ? tr("Usuń cyfrę") : k === "go" ? tr("Zatwierdź") : label, onClick: () => press(k) }, typeof label === "string" ? h("span", { text: label }) : label, sub ? h("small", { text: sub }) : null);
     keys.push(b);
     return b;
   }
@@ -56,7 +57,7 @@ export function askPin({ message = "" } = {}) {
 
   async function submit() {
     if (pin.length < 4) {
-      msg.textContent = "PIN ma co najmniej 4 cyfry";
+      msg.textContent = tr("PIN ma co najmniej 4 cyfry");
       paintDots(true);
       haptic([20, 40, 20]);
       return;
@@ -75,21 +76,21 @@ export function askPin({ message = "" } = {}) {
       haptic([30, 50, 30]);
       pin = "";
       paintDots(true);
-      if (err.retryAfter) lockout(err.retryAfter, err.message);
+      if (err.retryAfter) lockout(err.retryAfter, err.status === 429);
       else {
-        msg.textContent = err.status === 0 ? "Brak połączenia z komputerem" : err.message || "Nieprawidłowy PIN";
+        msg.textContent = err.status === 0 ? tr("Brak połączenia z komputerem") : err.message || tr("Nieprawidłowy PIN");
         busy = false;
         keys.forEach((k) => (k.disabled = false));
       }
     }
   }
 
-  function lockout(sec, text) {
+  function lockout(sec, many) {
     busy = true;
     keys.forEach((k) => (k.disabled = true));
     let left = sec;
     const tick = () => {
-      msg.textContent = left > 0 ? `${text?.startsWith("Zbyt") ? "Zbyt wiele prób." : "Nieprawidłowy PIN."} Spróbuj za ${left} s` : "";
+      msg.textContent = left > 0 ? `${many ? tr("Zbyt wiele prób.") : tr("Nieprawidłowy PIN.")} ${tr`Spróbuj za ${left} s`}` : "";
       if (left-- <= 0) {
         clearInterval(lockTimer);
         busy = false;
@@ -113,8 +114,8 @@ export function askPin({ message = "" } = {}) {
 
   const screen = h(
     "div",
-    { class: "pin-screen", role: "dialog", "aria-modal": "true", "aria-label": "Podaj PIN" },
-    h("div", { class: "pin-box" }, logo(), h("h1", { text: "Podaj PIN" }), h("p", { text: "Panel jest zabezpieczony. PIN ustawisz lub zmienisz w ustawieniach." }), dots, msg, pad, live)
+    { class: "pin-screen", role: "dialog", "aria-modal": "true", "aria-label": tr("Podaj PIN") },
+    h("div", { class: "pin-box" }, logo(), h("h1", { text: tr("Podaj PIN") }), h("p", { text: tr("Panel jest zabezpieczony. PIN ustawisz lub zmienisz w ustawieniach.") }), dots, msg, pad, live)
   );
 
   function close() {

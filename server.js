@@ -30,7 +30,7 @@ const { GpuMonitor } = require("./lib/gpu");
 const { CpuTemp } = require("./lib/cputemp");
 const { FanControl, systemTask } = require("./lib/fans");
 const { Automations, SENSE_SCRIPT, parseSense } = require("./lib/automations");
-const { seed } = require("./lib/seed");
+const { seed, relabelConfig } = require("./lib/seed");
 const { AppsService } = require("./lib/apps");
 const { SysMonitor, NetRate, hardwareInfo, lanAddresses } = require("./lib/sysinfo");
 const autostart = require("./lib/autostart");
@@ -46,8 +46,24 @@ const { WidgetKeys, widgetData, widgetScript } = require("./lib/widget");
 const { DeviceStore, parseHello } = require("./lib/devices");
 const { createTouchpad } = require("./lib/touchpad");
 const { SecureServer } = require("./lib/secure-server");
+const i18n = require("./lib/i18n");
 
+const { tr, N, lang } = i18n;
 let config = store.load();
+i18n.setLang(i18n.resolveLang(config.settings?.lang));
+function useLangInConfig() {
+  if ((config.settings?.textsLang || "pl") === lang()) return false;
+  const next = relabelConfig(config);
+  config = { ...next, settings: { ...next.settings, textsLang: lang() } };
+  return true;
+}
+if (useLangInConfig()) {
+  try {
+    store.write(config);
+  } catch (err) {
+    console.log(`   ${tr`Nie udało się zapisać ustawień: ${err.message}`}`);
+  }
+}
 (function applySeed() {
   const next = seed(config);
   if (!next) return;
@@ -58,7 +74,7 @@ let config = store.load();
     config = valid;
     store.write(config);
   } catch (err) {
-    console.log(`   Nie udało się dodać strony "Szybkie akcje": ${err.message}`);
+    console.log(`   ${tr`Nie udało się dodać strony "Szybkie akcje": ${err.message}`}`);
   }
 })();
 (function claudeAccountDefault() {
@@ -69,7 +85,7 @@ let config = store.load();
   try {
     store.write(config);
   } catch (err) {
-    console.log(`   Nie udało się zapisać ustawienia limitów Claude: ${err.message}`);
+    console.log(`   ${tr`Nie udało się zapisać ustawienia limitów Claude: ${err.message}`}`);
   }
 })();
 const PORT = Number(process.env.PORT || config.settings?.port || 7788);
@@ -84,10 +100,10 @@ const extraHosts = () => (Array.isArray(config.settings?.allowedHosts) ? config.
 
 const authLimiter = new sec.AuthLimiter();
 const actionLimiter = new sec.RateLimiter({ capacity: 40, refillPerSec: 15 });
-const MANY_ACTIONS = "Za dużo akcji naraz, odczekaj chwilę";
-function overLimit(req, res, error = "Za dużo zmian naraz") {
+const MANY_ACTIONS = N("Za dużo akcji naraz, odczekaj chwilę");
+function overLimit(req, res, error = N("Za dużo zmian naraz")) {
   if (actionLimiter.take(sec.clientIp(req))) return false;
-  res.status(429).json({ ok: false, error });
+  res.status(429).json({ ok: false, error: tr(error) });
   return true;
 }
 const widgetLimiter = new sec.RateLimiter({ capacity: 6, refillPerSec: 0.1 });
@@ -107,6 +123,18 @@ function saveSettings(patch) {
   const next = { ...(config.settings || {}), ...patch };
   if (JSON.stringify(next) === JSON.stringify(config.settings || {})) return;
   saveConfig({ ...config, settings: next });
+}
+
+function applyLang() {
+  const before = lang();
+  i18n.setLang(i18n.resolveLang(config.settings?.lang));
+  if (lang() === before) return;
+  useLangInConfig();
+  saveConfig(config);
+  host?.lang(lang());
+  fans.sendLang();
+  claude.statusLineRefresh();
+  broadcast({ type: "lang", lang: lang() });
 }
 
 const allButtons = () => config.pages.flatMap((p) => p.buttons);
@@ -159,7 +187,7 @@ async function runAndRecord({ action, label, emoji, icon, color, buttonId, sourc
     return { ok: true, result, entry };
   } catch (err) {
     presets.cancel(snap);
-    const error = err.message || "Nieznany błąd";
+    const error = err.message || tr("Nieznany błąd");
     const entry = record({ label, emoji, icon, color, buttonId, source, type: action?.type, ok: false, error, ms: Date.now() - started, ...who });
     return { ok: false, error, entry, status: err.status || 500 };
   } finally {
@@ -187,11 +215,11 @@ const TIMER_ACTIONS = {
 
 async function timerDone(t) {
   broadcast({ type: "timer-done", timer: t });
-  const label = t.label || "Minutnik";
+  const label = t.label || tr("Minutnik");
   if (t.then === "button") {
     const b = findButton(t.button);
     if (!b || CLIENT_ONLY.includes(b.action?.type)) {
-      record({ label, icon: "timer", source: "minutnik", type: "timer", ok: false, error: "Przycisk z minutnika już nie istnieje" });
+      record({ label, icon: "timer", source: "minutnik", type: "timer", ok: false, error: tr("Przycisk z minutnika już nie istnieje") });
       return;
     }
     await runAndRecord({ action: b.action, label: b.label || label, emoji: b.emoji, icon: b.icon, color: b.color, buttonId: b.id, source: "minutnik" });
@@ -199,7 +227,7 @@ async function timerDone(t) {
   }
   const action = TIMER_ACTIONS[t.then];
   if (!action) {
-    record({ label, icon: "timer", source: "minutnik", type: "timer", ok: true, result: "Czas minął" });
+    record({ label, icon: "timer", source: "minutnik", type: "timer", ok: true, result: tr("Czas minął") });
     return;
   }
   await runAndRecord({ action, label, icon: "timer", source: "minutnik" });
@@ -237,15 +265,25 @@ app.use((req, res, next) => {
   res
     .status(403)
     .type("text/plain; charset=utf-8")
-    .send("Niedozwolony adres hosta. Otwórz panel przez adres IP komputera albo dopisz nazwę do settings.allowedHosts w config.json.");
+    .send(tr("Niedozwolony adres hosta. Otwórz panel przez adres IP komputera albo dopisz nazwę do settings.allowedHosts w config.json."));
 });
+
+function webManifest() {
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, "public", "manifest.webmanifest"), "utf8"));
+  return {
+    ...m,
+    lang: lang(),
+    description: tr(m.description),
+    shortcuts: m.shortcuts.map((s) => ({ ...s, name: tr(s.name), short_name: tr(s.short_name) })),
+  };
+}
 
 const api = express.Router();
 api.use(express.json({ limit: "1mb" }));
 
 api.use((req, res, next) => {
   if (sec.originAllowed(req.headers.origin, req.headers.host)) return next();
-  res.status(403).json({ ok: false, error: "Żądanie z innej strony zostało zablokowane" });
+  res.status(403).json({ ok: false, error: tr("Żądanie z innej strony zostało zablokowane") });
 });
 
 const isLocal = (req) => ["127.0.0.1", "::1"].includes(sec.clientIp(req));
@@ -268,20 +306,20 @@ api.get("/info", (req, res) => {
 api.post("/auth", (req, res) => {
   const ip = sec.clientIp(req);
   const wait = authLimiter.retryAfter(ip);
-  if (wait) return res.status(429).json({ ok: false, error: `Zbyt wiele prób. Spróbuj za ${wait} s`, retryAfter: wait });
+  if (wait) return res.status(429).json({ ok: false, error: tr`Zbyt wiele prób. Spróbuj za ${wait} s`, retryAfter: wait });
   const role = sec.roleFor(req.body?.pin ?? "", config.settings);
   if (role) {
     if (role === "admin") authLimiter.success(ip);
     return res.json({ ok: true, role });
   }
   const after = authLimiter.fail(ip);
-  res.status(401).json({ ok: false, error: "Nieprawidłowy PIN", retryAfter: after });
+  res.status(401).json({ ok: false, error: tr("Nieprawidłowy PIN"), retryAfter: after });
 });
 
 api.post("/app/show", (req, res) => {
-  if (!isLocal(req)) return res.status(403).json({ ok: false, error: "Okno panelu można otworzyć tylko na tym komputerze" });
+  if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("Okno panelu można otworzyć tylko na tym komputerze") });
   const page = desktop.safePage(req.body?.page);
-  if (page === null) return res.status(400).json({ ok: false, error: "Nieznane okno" });
+  if (page === null) return res.status(400).json({ ok: false, error: tr("Nieznane okno") });
   if (host) host.show(page ? `?open=${page}` : "");
   else desktop.launchWindow(PORT, page);
   res.json({ ok: true, tray: TRAY });
@@ -289,9 +327,9 @@ api.post("/app/show", (req, res) => {
 
 api.get("/widget", (req, res) => {
   res.set("Cache-Control", "no-store");
-  if (!widgetLimiter.take(sec.clientIp(req))) return res.status(429).json({ ok: false, error: "Za często, spróbuj za chwilę" });
+  if (!widgetLimiter.take(sec.clientIp(req))) return res.status(429).json({ ok: false, error: tr("Za często, spróbuj za chwilę") });
   const was = widget.recent();
-  if (!widget.check(req.headers["x-widget-key"])) return res.status(401).json({ ok: false, error: "Klucz widżetu jest nieaktualny" });
+  if (!widget.check(req.headers["x-widget-key"])) return res.status(401).json({ ok: false, error: tr("Klucz widżetu jest nieaktualny") });
   if (!was) claude.poll().catch(() => {});
   res.json({ ok: true, ...widgetData(claude.snapshot()) });
 });
@@ -303,13 +341,13 @@ api.use((req, res, next) => {
   }
   const ip = sec.clientIp(req);
   const wait = authLimiter.retryAfter(ip);
-  if (wait) return res.status(429).json({ ok: false, pin: true, error: `Zbyt wiele prób. Spróbuj za ${wait} s`, retryAfter: wait });
+  if (wait) return res.status(429).json({ ok: false, pin: true, error: tr`Zbyt wiele prób. Spróbuj za ${wait} s`, retryAfter: wait });
   const pin = req.headers["x-pin"];
-  if (pin === undefined) return res.status(401).json({ ok: false, pin: true, error: "Wymagany PIN" });
+  if (pin === undefined) return res.status(401).json({ ok: false, pin: true, error: tr("Wymagany PIN") });
   const role = sec.roleFor(pin, config.settings);
   if (!role) {
     const after = authLimiter.fail(ip);
-    return res.status(401).json({ ok: false, pin: true, error: "Nieprawidłowy PIN", retryAfter: after });
+    return res.status(401).json({ ok: false, pin: true, error: tr("Nieprawidłowy PIN"), retryAfter: after });
   }
   req.role = role;
   next();
@@ -318,7 +356,7 @@ api.use((req, res, next) => {
 const GUEST_ROUTES = new Set(["GET /config", "POST /action", "GET /live", "GET /appicon", "POST /media/source", "GET /timers", "GET /smarthome/devices"]);
 api.use((req, res, next) => {
   if (req.role !== "guest" || GUEST_ROUTES.has(`${req.method} ${req.path}`)) return next();
-  res.status(403).json({ ok: false, error: "Tryb gościa: ta funkcja jest niedostępna" });
+  res.status(403).json({ ok: false, error: tr("Tryb gościa: ta funkcja jest niedostępna") });
 });
 
 api.get("/config", (req, res) => {
@@ -336,7 +374,7 @@ api.post("/pin", (req, res) => {
   const pin = validatePin(req.body?.pin);
   const g = config.settings?.guest;
   if (pin && g?.pinHash && sec.verifyPin(pin, { pinHash: g.pinHash, pinSalt: g.pinSalt })) {
-    return res.status(400).json({ ok: false, error: "PIN administratora musi różnić się od PIN-u gościa" });
+    return res.status(400).json({ ok: false, error: tr("PIN administratora musi różnić się od PIN-u gościa") });
   }
   const settings = { ...config.settings };
   delete settings.pinHash;
@@ -358,16 +396,16 @@ api.post("/action", async (req, res) => {
   if (req.role === "guest") {
     const b = buttonId ? store.guestButtons(config).get(String(buttonId)) : null;
     if (b) ({ action, label, emoji, icon, color } = b);
-    else if (!GUEST_FREE_TYPES.includes(action?.type)) return res.status(403).json({ ok: false, error: "Tryb gościa: ta akcja jest niedostępna" });
+    else if (!GUEST_FREE_TYPES.includes(action?.type)) return res.status(403).json({ ok: false, error: tr("Tryb gościa: ta akcja jest niedostępna") });
     else { buttonId = ""; label = emoji = icon = color = ""; }
     test = false;
   }
   if (action && CLIENT_ONLY.includes(action.type)) {
-    return res.status(400).json({ ok: false, error: "Ta akcja działa tylko w panelu" });
+    return res.status(400).json({ ok: false, error: tr("Ta akcja działa tylko w panelu") });
   }
   const out = await runAndRecord({
     action,
-    label: String(label || action?.type || "Akcja").slice(0, 60),
+    label: String(label || action?.type || tr("Akcja")).slice(0, 60),
     emoji: String(emoji || "").slice(0, 16),
     icon: String(icon || "").slice(0, 40),
     color: String(color || "").slice(0, 12),
@@ -385,7 +423,7 @@ api.get("/devservers", async (req, res) => {
   try {
     res.json({ ok: true, servers: await devservers.list() });
   } catch (err) {
-    res.status(503).json({ ok: false, error: "Nie udało się sprawdzić serwerów. Spróbuj za chwilę" });
+    res.status(503).json({ ok: false, error: tr("Nie udało się sprawdzić serwerów. Spróbuj za chwilę") });
   }
 });
 
@@ -394,10 +432,10 @@ api.post("/devservers/stop", async (req, res) => {
   const started = Date.now();
   try {
     const s = await devservers.stop(req.body?.pid, req.body?.port);
-    record({ label: `Zatrzymano ${s.label}`, icon: "square", color: "rose", source: "panel", type: "open", ok: true, result: `Port ${s.port} jest wolny`, ms: Date.now() - started });
-    res.json({ ok: true, result: `Zatrzymano ${s.label} (port ${s.port})` });
+    record({ label: tr`Zatrzymano ${s.label}`, icon: "square", color: "rose", source: "panel", type: "open", ok: true, result: tr`Port ${s.port} jest wolny`, ms: Date.now() - started });
+    res.json({ ok: true, result: tr`Zatrzymano ${s.label} (port ${s.port})` });
   } catch (err) {
-    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || "Nie udało się zatrzymać" });
+    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się zatrzymać") });
   }
 });
 
@@ -405,7 +443,7 @@ api.get("/projects", async (req, res) => {
   try {
     res.json({ ok: true, projects: await projects.list() });
   } catch {
-    res.status(503).json({ ok: false, error: "Nie udało się odczytać projektów. Spróbuj za chwilę" });
+    res.status(503).json({ ok: false, error: tr("Nie udało się odczytać projektów. Spróbuj za chwilę") });
   }
 });
 
@@ -415,7 +453,7 @@ api.post("/projects/open", async (req, res) => {
   try {
     p = await projects.actionFor(req.body?.id, req.body?.how || "code");
   } catch (err) {
-    return res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || "Nie udało się otworzyć projektu" });
+    return res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się otworzyć projektu") });
   }
   const out = await runAndRecord({ action: p.action, label: p.label, icon: p.icon, color: "blue", source: "panel", client: /^[\w-]{1,40}$/.test(String(req.body?.client || "")) ? String(req.body.client) : "", device: ["phone", "tablet", "desktop"].includes(req.body?.device) ? req.body.device : "" });
   if (out.ok) return res.json({ ok: true, result: out.result });
@@ -455,7 +493,7 @@ api.get("/widget/key", (req, res) => res.json({ ok: true, ...widget.status(), ur
 api.post("/widget/key", (req, res) => {
   if (overLimit(req, res)) return;
   const urls = widgetUrls();
-  if (!urls.length) return res.status(409).json({ ok: false, error: "Deckly nie widzi domowej sieci. Połącz komputer z siecią i spróbuj jeszcze raz" });
+  if (!urls.length) return res.status(409).json({ ok: false, error: tr("Deckly nie widzi domowej sieci. Połącz komputer z siecią i spróbuj jeszcze raz") });
   const key = widget.create();
   res.set("Cache-Control", "no-store");
   res.json({ ok: true, ...widget.status(), urls, script: widgetScript({ urls, key }) });
@@ -482,7 +520,7 @@ api.post("/push/setup", async (req, res) => {
 
 api.post("/push/subscribe", (req, res) => {
   if (overLimit(req, res)) return;
-  if (!push.https) return res.status(409).json({ ok: false, error: "Najpierw włącz bezpieczny adres" });
+  if (!push.https) return res.status(409).json({ ok: false, error: tr("Najpierw włącz bezpieczny adres") });
   const device = push.subscribe(req.body, { ua: req.headers["user-agent"] });
   claude.poll().catch(() => {});
   res.json({ ok: true, device, devices: push.list() });
@@ -497,25 +535,25 @@ api.post("/push/prefs", (req, res) => {
 api.post("/push/test", async (req, res) => {
   if (overLimit(req, res)) return;
   const id = String(req.body?.id || "");
-  if (!push.list().some((d) => d.id === id)) return res.status(404).json({ ok: false, error: "Nie ma takiego urządzenia" });
-  const sent = await push.broadcast({ title: "Deckly", body: "Powiadomienia działają. Tak przyjdzie na przykład „Claude czeka na Ciebie”.", tag: "deckly-test", url: "/", badge: waitingCount() }, (p, d) => d.id === id);
-  if (!sent) return res.status(502).json({ ok: false, error: "Telefon nie odebrał powiadomienia. Sprawdź, czy ma internet, i spróbuj jeszcze raz" });
+  if (!push.list().some((d) => d.id === id)) return res.status(404).json({ ok: false, error: tr("Nie ma takiego urządzenia") });
+  const sent = await push.broadcast({ title: "Deckly", body: tr("Powiadomienia działają. Tak przyjdzie na przykład „Claude czeka na Ciebie”."), tag: "deckly-test", url: "/", badge: waitingCount() }, (p, d) => d.id === id);
+  if (!sent) return res.status(502).json({ ok: false, error: tr("Telefon nie odebrał powiadomienia. Sprawdź, czy ma internet, i spróbuj jeszcze raz") });
   res.json({ ok: true, devices: push.list() });
 });
 
 api.delete("/push/:id", (req, res) => {
-  if (!push.remove(String(req.params.id || ""))) return res.status(404).json({ ok: false, error: "Nie ma takiego urządzenia" });
+  if (!push.remove(String(req.params.id || ""))) return res.status(404).json({ ok: false, error: tr("Nie ma takiego urządzenia") });
   res.json({ ok: true, devices: push.list() });
 });
 
 api.post("/claude/statusline", (req, res) => {
-  if (!isLocal(req)) return res.status(403).json({ ok: false, error: "To ustawisz tylko na komputerze z Claude Code" });
+  if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("To ustawisz tylko na komputerze z Claude Code") });
   try {
     claude.statusLineSetup();
     claude.send();
     res.json({ ok: true, ...claude.snapshot() });
   } catch (err) {
-    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || "Nie udało się zmienić ustawień Claude Code" });
+    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się zmienić ustawień Claude Code") });
   }
 });
 
@@ -535,7 +573,7 @@ api.post("/fans", async (req, res) => {
     if (op === "confirm") return res.json({ ok: true, ...fans.setConfirm(req.body.on) });
     res.json({ ok: true, ...fans.command(req.body) });
   } catch (err) {
-    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || "Nie udało się" });
+    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się") });
   }
 });
 
@@ -558,7 +596,7 @@ api.post("/taskbar", (req, res) => {
     applyTaskbar();
     res.json({ ok: true, taskbar: next, gpu: Boolean(gpu.available), app: TRAY });
   } catch (err) {
-    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || "Nie udało się zapisać" });
+    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się zapisać") });
   }
 });
 
@@ -566,7 +604,7 @@ api.post("/presets", async (req, res) => {
   if (overLimit(req, res, MANY_ACTIONS)) return;
   const buttonId = String(req.body?.buttonId || "").slice(0, 64);
   const op = req.body?.op === "forget" ? "forget" : "restore";
-  if (!presets.has(buttonId)) return res.status(404).json({ ok: false, error: "Ten preset nie ma już czego przywracać" });
+  if (!presets.has(buttonId)) return res.status(404).json({ ok: false, error: tr("Ten preset nie ma już czego przywracać") });
   if (op === "forget") {
     presets.forget(buttonId);
     return res.json({ ok: true });
@@ -578,11 +616,11 @@ api.post("/presets", async (req, res) => {
     const out = await presets.restore(buttonId, { execute: (a) => execute(a, { timers, source: "panel" }), cancelTimer: (id) => timers.cancel(id) });
     live.poke(350);
     live.pokeRunning();
-    const result = out.failed.length ? `Przywrócono ${out.done} z ${out.done + out.failed.length}` : "Przywrócono stan sprzed presetu";
-    record({ label: `Powrót: ${b?.label || out.label || "preset"}`, icon: "undo-2", color: b?.color, buttonId, source: "panel", type: "macro", ok: !out.failed.length || out.done > 0, result, ms: Date.now() - started });
+    const result = out.failed.length ? tr`Przywrócono ${out.done} z ${out.done + out.failed.length}` : tr("Przywrócono stan sprzed presetu");
+    record({ label: tr`Powrót: ${b?.label || out.label || tr("preset")}`, icon: "undo-2", color: b?.color, buttonId, source: "panel", type: "macro", ok: !out.failed.length || out.done > 0, result, ms: Date.now() - started });
     res.json({ ok: true, result, failed: out.failed });
   } catch (err) {
-    res.status(500).json({ ok: false, error: "Nie udało się przywrócić" });
+    res.status(500).json({ ok: false, error: tr("Nie udało się przywrócić") });
   } finally {
     inflight -= 1;
   }
@@ -590,7 +628,7 @@ api.post("/presets", async (req, res) => {
 
 api.post("/guest", (req, res) => {
   if (!sec.pinRequired(config.settings)) {
-    return res.status(400).json({ ok: false, error: "Najpierw ustaw swój PIN. Bez niego każdy ma pełny dostęp" });
+    return res.status(400).json({ ok: false, error: tr("Najpierw ustaw swój PIN. Bez niego każdy ma pełny dostęp") });
   }
   const { pin, pages, remove } = req.body || {};
   const settings = { ...config.settings };
@@ -607,12 +645,12 @@ api.post("/guest", (req, res) => {
   const guest = { ...(settings.guest || {}) };
   const newPin = validatePin(pin);
   if (newPin) {
-    if (sec.verifyPin(newPin, config.settings)) return res.status(400).json({ ok: false, error: "PIN gościa musi różnić się od PIN-u administratora" });
+    if (sec.verifyPin(newPin, config.settings)) return res.status(400).json({ ok: false, error: tr("PIN gościa musi różnić się od PIN-u administratora") });
     Object.assign(guest, sec.hashPin(newPin));
   }
-  if (!guest.pinHash) return res.status(400).json({ ok: false, error: "Podaj PIN gościa (4-12 cyfr)" });
+  if (!guest.pinHash) return res.status(400).json({ ok: false, error: tr("Podaj PIN gościa (4-12 cyfr)") });
   if (pages !== undefined) {
-    if (!Array.isArray(pages)) return res.status(400).json({ ok: false, error: "Nieprawidłowa lista stron" });
+    if (!Array.isArray(pages)) return res.status(400).json({ ok: false, error: tr("Nieprawidłowa lista stron") });
     const ids = new Set(config.pages.map((p) => p.id));
     guest.pages = [...new Set(pages.map(String))].filter((id) => ids.has(id)).slice(0, 30);
   }
@@ -631,7 +669,7 @@ api.get("/audio", async (req, res) => {
     });
     res.json({ ok: true, devices: data.devices || [], apps, mic: data.mic });
   } catch (err) {
-    res.status(503).json({ ok: false, error: `Mikser jest niedostępny (${err.message})` });
+    res.status(503).json({ ok: false, error: tr`Mikser jest niedostępny (${err.message})` });
   }
 });
 
@@ -642,7 +680,7 @@ api.post("/audio", async (req, res) => {
     live.poke(300);
     res.json({ ok: true, result });
   } catch (err) {
-    res.status(err.status || 500).json({ ok: false, error: err.message || "Nie udało się" });
+    res.status(err.status || 500).json({ ok: false, error: err.message || tr("Nie udało się") });
   }
 });
 
@@ -653,19 +691,19 @@ api.get("/clipboard", async (req, res) => {
     const text = await worker.run("$t = Get-Clipboard -Raw -Format Text; if ($null -eq $t) { '' } else { $t }", 4000);
     res.json({ ok: true, text: text.slice(0, CLIP_MAX), truncated: text.length > CLIP_MAX });
   } catch (err) {
-    res.status(503).json({ ok: false, error: `Nie udało się odczytać schowka (${err.message})` });
+    res.status(503).json({ ok: false, error: tr`Nie udało się odczytać schowka (${err.message})` });
   }
 });
 
 api.post("/clipboard", async (req, res) => {
   const text = cleanText(req.body?.text ?? "");
-  if (!text.trim()) return res.status(400).json({ ok: false, error: "Pusty tekst" });
-  if (text.length > CLIP_MAX) return res.status(400).json({ ok: false, error: `Za długi tekst (maks. ${CLIP_MAX} znaków)` });
+  if (!text.trim()) return res.status(400).json({ ok: false, error: tr("Pusty tekst") });
+  if (text.length > CLIP_MAX) return res.status(400).json({ ok: false, error: tr`Za długi tekst (maks. ${CLIP_MAX} znaków)` });
   try {
     await worker.run(`Set-Clipboard -Value '${psq(text)}'`, 4000);
     res.json({ ok: true });
   } catch (err) {
-    res.status(503).json({ ok: false, error: `Nie udało się zapisać schowka (${err.message})` });
+    res.status(503).json({ ok: false, error: tr`Nie udało się zapisać schowka (${err.message})` });
   }
 });
 
@@ -675,7 +713,7 @@ api.post("/timers", (req, res) => {
   const { seconds, minutes, then, button, label } = req.body || {};
   if (then === "button") {
     const b = findButton(String(button || ""));
-    if (!b || CLIENT_ONLY.includes(b.action?.type)) return res.status(400).json({ ok: false, error: "Wybierz przycisk wykonywany na komputerze" });
+    if (!b || CLIENT_ONLY.includes(b.action?.type)) return res.status(400).json({ ok: false, error: tr("Wybierz przycisk wykonywany na komputerze") });
   }
   const timer = timers.start({ seconds, minutes, then, button, label: cleanText(label ?? "").trim(), source: "panel" });
   res.json({ ok: true, now: Date.now(), timer });
@@ -687,7 +725,7 @@ api.patch("/timers/:id", (req, res) => {
 });
 
 api.delete("/timers/:id", (req, res) => {
-  if (!timers.cancel(String(req.params.id))) return res.status(404).json({ ok: false, error: "Ten minutnik już się skończył" });
+  if (!timers.cancel(String(req.params.id))) return res.status(404).json({ ok: false, error: tr("Ten minutnik już się skończył") });
   res.json({ ok: true });
 });
 
@@ -706,7 +744,7 @@ api.get("/apps", async (req, res, next) => {
     const list = await apps.getList({ refresh: req.query.refresh === "1" });
     res.json({ ok: true, apps: list });
   } catch (err) {
-    next(Object.assign(new Error("Nie udało się odczytać listy aplikacji"), { status: 503, expose: true, cause: err }));
+    next(Object.assign(new Error(tr("Nie udało się odczytać listy aplikacji")), { status: 503, expose: true, cause: err }));
   }
 });
 
@@ -719,7 +757,7 @@ api.get("/appicon", async (req, res) => {
     if (file) source = { file };
   }
   const buf = source ? await apps.icon(source, size).catch(() => null) : null;
-  if (!buf) return res.status(404).json({ ok: false, error: "Brak ikony" });
+  if (!buf) return res.status(404).json({ ok: false, error: tr("Brak ikony") });
   res.set("Cache-Control", "private, max-age=86400");
   res.type("image/png").send(buf);
 });
@@ -728,7 +766,7 @@ api.get("/sys", async (req, res, next) => {
   try {
     res.json({ ok: true, ...(await sysmon.get()) });
   } catch (err) {
-    next(Object.assign(new Error("Nie udało się odczytać danych systemu"), { status: 503, expose: true, cause: err }));
+    next(Object.assign(new Error(tr("Nie udało się odczytać danych systemu")), { status: 503, expose: true, cause: err }));
   }
 });
 
@@ -741,7 +779,7 @@ api.get("/sys/more", async (req, res) => {
     delete more.net;
     res.json({ ok: true, more });
   } catch {
-    res.status(503).json({ ok: false, error: "Nie udało się odczytać szczegółów" });
+    res.status(503).json({ ok: false, error: tr("Nie udało się odczytać szczegółów") });
   }
 });
 
@@ -750,14 +788,14 @@ api.post("/sys/act", async (req, res) => {
   try {
     res.json({ ok: true, result: await flyAction(req.body?.id) });
   } catch (err) {
-    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || "Nie udało się" });
+    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się") });
   }
 });
 
 const HISTORY_RANGES = new Set([60, 600, 3600]);
 api.get("/sys/history", (req, res) => {
   const range = Number(req.query.range);
-  if (!HISTORY_RANGES.has(range)) return res.status(400).json({ ok: false, error: "Nieznany zakres historii" });
+  if (!HISTORY_RANGES.has(range)) return res.status(400).json({ ok: false, error: tr("Nieznany zakres historii") });
   res.json({ ok: true, now: Date.now(), ...live.history(range, 120) });
 });
 
@@ -765,26 +803,26 @@ api.get("/hardware", async (req, res, next) => {
   try {
     res.json({ ok: true, hardware: await hardwareInfo({ refresh: req.query.refresh === "1" }) });
   } catch (err) {
-    next(Object.assign(new Error("Nie udało się odczytać podzespołów"), { status: 503, expose: true, cause: err }));
+    next(Object.assign(new Error(tr("Nie udało się odczytać podzespołów")), { status: 503, expose: true, cause: err }));
   }
 });
 
 api.post("/media/source", async (req, res) => {
   const id = cleanText(req.body?.id ?? "").trim();
   const known = (live.media?.sessions || []).some((s) => s.id === id);
-  if (id && !known) return res.status(400).json({ ok: false, error: "To źródło już nie odtwarza" });
+  if (id && !known) return res.status(400).json({ ok: false, error: tr("To źródło już nie odtwarza") });
   try {
     await setMediaSource(id);
     live.poke(100);
     res.json({ ok: true });
   } catch (err) {
-    res.status(503).json({ ok: false, error: `Nie udało się zmienić źródła (${err.message})` });
+    res.status(503).json({ ok: false, error: tr`Nie udało się zmienić źródła (${err.message})` });
   }
 });
 
 const smartErr = (res, err) => {
   if (!err?.status) console.error(err);
-  res.status(err?.status || 500).json({ ok: false, error: err?.status ? err.message : "Błąd smarthome" });
+  res.status(err?.status || 500).json({ ok: false, error: err?.status ? err.message : tr("Błąd smarthome") });
 };
 
 api.get("/smarthome", (req, res) => res.json({ ok: true, ...smarthome.status() }));
@@ -830,7 +868,7 @@ api.get("/system/startup", async (req, res) => {
 });
 
 api.post("/system/startup", async (req, res) => {
-  if (!isLocal(req)) return res.status(403).json({ ok: false, error: "Tę opcję można zmienić tylko na komputerze z panelem" });
+  if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("Tę opcję można zmienić tylko na komputerze z panelem") });
   const { autostart: on, desktop: desk, startmenu } = req.body || {};
   try {
     let st = await autostart.status();
@@ -841,7 +879,7 @@ api.post("/system/startup", async (req, res) => {
     updateTray();
     res.json({ ok: true, local: true, tray: TRAY, ...st });
   } catch (err) {
-    res.status(500).json({ ok: false, error: `Nie udało się zapisać skrótu. ${err.message}` });
+    res.status(500).json({ ok: false, error: tr`Nie udało się zapisać skrótu. ${err.message}` });
   }
 });
 
@@ -862,12 +900,12 @@ api.get("/devices", (req, res) => {
 api.patch("/devices/:id", (req, res) => {
   if (overLimit(req, res)) return;
   const id = String(req.params.id || "");
-  if (!devices.get(id)) return res.status(404).json({ ok: false, error: "Nie ma takiego urządzenia" });
+  if (!devices.get(id)) return res.status(404).json({ ok: false, error: tr("Nie ma takiego urządzenia") });
   let d;
   try {
     d = devices.update(id, req.body || {}, configIds());
   } catch {
-    return res.status(500).json({ ok: false, error: "Nie udało się zapisać ustawień urządzenia" });
+    return res.status(500).json({ ok: false, error: tr("Nie udało się zapisać ustawień urządzenia") });
   }
   deviceChanged(id);
   res.json({ ok: true, device: devices.view(d, onlineDevices().has(id)) });
@@ -876,32 +914,41 @@ api.patch("/devices/:id", (req, res) => {
 api.delete("/devices/:id", (req, res) => {
   if (overLimit(req, res)) return;
   const id = String(req.params.id || "");
-  if (onlineDevices().has(id)) return res.status(409).json({ ok: false, error: "To urządzenie jest teraz połączone. Możesz przywrócić jego ustawienia domyślne." });
+  if (onlineDevices().has(id)) return res.status(409).json({ ok: false, error: tr("To urządzenie jest teraz połączone. Możesz przywrócić jego ustawienia domyślne.") });
   let removed;
   try {
     removed = devices.remove(id);
   } catch {
-    return res.status(500).json({ ok: false, error: "Nie udało się usunąć urządzenia" });
+    return res.status(500).json({ ok: false, error: tr("Nie udało się usunąć urządzenia") });
   }
-  if (!removed) return res.status(404).json({ ok: false, error: "Nie ma takiego urządzenia" });
+  if (!removed) return res.status(404).json({ ok: false, error: tr("Nie ma takiego urządzenia") });
   sendAdmins({ type: "devices" });
   res.json({ ok: true });
 });
 
 api.post("/app/quit", (req, res) => {
-  if (!isLocal(req)) return res.status(403).json({ ok: false, error: "Deckly można zamknąć tylko na komputerze z panelem" });
+  if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("Deckly można zamknąć tylko na komputerze z panelem") });
   const restart = req.body?.restart === true;
   if (restart && !host && !desktop.hostExe()) {
-    return res.status(409).json({ ok: false, error: "W oknie konsoli uruchom Deckly ponownie sam" });
+    return res.status(409).json({ ok: false, error: tr("W oknie konsoli uruchom Deckly ponownie sam") });
   }
   res.json({ ok: true, restart });
   setTimeout(() => shutdown({ restart }), 150);
 });
 
+api.post("/lang", (req, res) => {
+  if (overLimit(req, res)) return;
+  const want = String(req.body?.lang || "");
+  if (want !== "auto" && !i18n.LANGS.includes(want)) return res.status(400).json({ ok: false, error: tr("Nieznany język") });
+  saveSettings({ lang: want });
+  applyLang();
+  res.json({ ok: true, setting: want, lang: lang() });
+});
+
 api.get("/qr", async (req, res) => {
   const url = String(req.query.url || "");
   if (!/^https?:\/\/[\w.:[\]-]+(\/[\w./-]*)?(\?open=[a-z]+)?$/.test(url) || url.length > 200) {
-    return res.status(400).json({ ok: false, error: "Nieprawidłowy adres" });
+    return res.status(400).json({ ok: false, error: tr("Nieprawidłowy adres") });
   }
   const svg = await QRCode.toString(url, {
     type: "svg",
@@ -915,17 +962,17 @@ api.get("/qr", async (req, res) => {
 api.get("/export", (req, res) => {
   const { pages, schedules, settings } = store.publicConfig(config);
   const day = new Date().toISOString().slice(0, 10);
-  res.set("Content-Disposition", `attachment; filename="deckly-kopia-${day}.json"`);
+  res.set("Content-Disposition", `attachment; filename="${tr`deckly-kopia-${day}.json`}"`);
   res.json({ version: 2, exportedAt: new Date().toISOString(), settings: { name: settings.name }, pages, schedules });
 });
 
-api.use((req, res) => res.status(404).json({ ok: false, error: "Nie znaleziono" }));
+api.use((req, res) => res.status(404).json({ ok: false, error: tr("Nie znaleziono") }));
 
 app.use("/api", api);
 
 app.get(["/deckly.mobileconfig", "/deckly-ca.crt"], (req, res) => {
   const der = secure.caDer();
-  if (!der) return res.status(404).type("text/plain; charset=utf-8").send("Najpierw włącz bezpieczny adres w Ustawieniach, w sekcji Powiadomienia.");
+  if (!der) return res.status(404).type("text/plain; charset=utf-8").send(tr("Najpierw włącz bezpieczny adres w Ustawieniach, w sekcji Powiadomienia."));
   res.set("Cache-Control", "no-store");
   if (req.path.endsWith(".mobileconfig")) {
     res.set("Content-Disposition", 'attachment; filename="Deckly.mobileconfig"');
@@ -933,6 +980,16 @@ app.get(["/deckly.mobileconfig", "/deckly-ca.crt"], (req, res) => {
   }
   res.set("Content-Disposition", 'attachment; filename="Deckly.crt"');
   res.type("application/x-x509-ca-cert").send(der);
+});
+
+app.get("/lang.js", (req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.type("text/javascript; charset=utf-8").send(i18n.panelScript());
+});
+
+app.get("/manifest.webmanifest", (req, res) => {
+  res.set("Cache-Control", "no-cache");
+  res.type("application/manifest+json; charset=utf-8").send(JSON.stringify(webManifest()));
 });
 
 app.use(
@@ -946,9 +1003,9 @@ app.use(
 
 app.use((err, req, res, next) => {
   let status = err.status || err.statusCode || 500;
-  let error = "Błąd serwera";
-  if (err.type === "entity.parse.failed") error = "Nieprawidłowy JSON";
-  else if (err.type === "entity.too.large") error = "Za duże dane";
+  let error = tr("Błąd serwera");
+  if (err.type === "entity.parse.failed") error = tr("Nieprawidłowy JSON");
+  else if (err.type === "entity.too.large") error = tr("Za duże dane");
   else if (err instanceof ValidationError || status < 500 || err.expose === true) error = err.message;
   if (status >= 500) console.error(err);
   if (status < 400) status = 500;
@@ -1038,7 +1095,7 @@ wss.on("connection", (ws, req) => {
     delete snap.services;
   }
   const device = ws.deviceId ? devices.view(devices.get(ws.deviceId), true) : null;
-  ws.send(JSON.stringify({ type: "hello", ...snap, timers: timers.list(), role, device, version: pkg.version, build: updater?.build || "" }));
+  ws.send(JSON.stringify({ type: "hello", ...snap, timers: timers.list(), role, device, version: pkg.version, build: updater?.build || "", lang: lang() }));
 });
 
 function sendAdmins(msg) {
@@ -1137,7 +1194,7 @@ function trayQuick() {
     .filter((b) => b.tray && !b.confirm && b.action && !CLIENT_ONLY.includes(b.action.type))
     .slice(0, 20);
   quickIds = list.map((b) => b.id);
-  return list.map((b, i) => ({ id: `quick:${i}`, text: b.label || "Przycisk" }));
+  return list.map((b, i) => ({ id: `quick:${i}`, text: b.label || tr("Przycisk") }));
 }
 
 const windowTitles = () => [...new Set([config.settings?.name || "Deckly", "Deckly"])];
@@ -1246,14 +1303,14 @@ function startTray() {
     if (id === "tbclaude") setTaskbarPref({ claude: checked === true });
     if (id === "tbpeek") setTaskbarPref({ peek: checked === true });
     if (id === "admin") {
-      if (fans.status === "off") fans.start().then(() => fans.mode === "uac" && host.show("?open=fans"), (err) => host.notify("Tryb administratora", err.message));
+      if (fans.status === "off") fans.start().then(() => fans.mode === "uac" && host.show("?open=fans"), (err) => host.notify(tr("Tryb administratora"), err.message));
       else fans.stop();
     }
     if (id === "donate" && desktop.projectLinks().sponsor) worker.run(`Start-Process '${psq(desktop.projectLinks().sponsor)}'`, 4000).catch(() => {});
     const quick = /^quick:(\d{1,2})$/.exec(String(id || ""));
     if (quick) runQuick(quickIds[Number(quick[1])]);
     const media = /^media:(prev|playpause|next)$/.exec(String(id || ""));
-    if (media) runAndRecord({ action: { type: "media", key: media[1] }, label: "Muzyka", source: "pasek zadań", quiet: true }).catch(() => {});
+    if (media) runAndRecord({ action: { type: "media", key: media[1] }, label: tr("Muzyka"), source: "pasek zadań", quiet: true }).catch(() => {});
     if (String(id || "").startsWith("fly:")) flyAction(id).catch((err) => err.status && err.status !== 400 && host.notify("Deckly", err.message));
   });
   host.on("opened", ({ path }) => {
@@ -1274,9 +1331,10 @@ function startTray() {
   });
   host.on("stop", ({ reason }) => shutdown({ fromHost: true, reason }));
   host.on("update", ({ version }) => {
-    if (/^\d+(\.\d+){1,3}$/.test(String(version))) restartWhenIdle([`wersja ${version}`]);
+    if (/^\d+(\.\d+){1,3}$/.test(String(version))) restartWhenIdle([tr`wersja ${version}`]);
   });
   host.on("lost", () => shutdown({ fromHost: true, reason: "quit" }));
+  host.lang(lang());
   host.ready({ url: `http://localhost:${PORT}/`, titles: windowTitles() });
   trayStarted = true;
   gaugesFrom = Date.now();
@@ -1292,10 +1350,10 @@ function startTray() {
     .catch(() => {});
   autostart
     .refresh(host.exe)
-    .then((n) => n && log(`Poprawiono skróty: ${n}`))
+    .then((n) => n && log(tr`Poprawiono skróty: ${n}`))
     .catch(() => {});
   if (desktop.firstTrayRun()) {
-    host.notify("Deckly działa w tle", "Ikona jest w zasobniku obok zegara (pod strzałką). Kliknij ją, aby otworzyć panel. Zamkniesz go z menu ikony.");
+    host.notify(tr("Deckly działa w tle"), tr("Ikona jest w zasobniku obok zegara (pod strzałką). Kliknij ją, aby otworzyć panel. Zamkniesz go z menu ikony."));
   }
 }
 
@@ -1378,31 +1436,31 @@ const windowedFresh = () => (windowed && Date.now() - windowed.at < 15_000 ? win
 const flyError = (status, message) => Object.assign(new Error(message), { status });
 async function flyAction(id) {
   const f = flyout.parseFlyId(id);
-  if (!f) throw flyError(400, "Nieznane polecenie");
-  if (!worker.ready) throw flyError(503, "Deckly jeszcze się uruchamia");
+  if (!f) throw flyError(400, tr("Nieznane polecenie"));
+  if (!worker.ready) throw flyError(503, tr("Deckly jeszcze się uruchamia"));
   if (f.kind === "p") {
     const p = ((await sysmon.get()).procs || []).find((x) => String(x?.name || "").toLowerCase() === f.key);
-    if (!p) throw flyError(404, "Ten program już nie działa");
-    if ((await worker.run(`[Deck.Win]::Focus('${psq(p.name)}')`, 4000)) !== "True") throw flyError(409, "Ten program nie ma okna");
-    return "Przełączono na okno";
+    if (!p) throw flyError(404, tr("Ten program już nie działa"));
+    if ((await worker.run(`[Deck.Win]::Focus('${psq(p.name)}')`, 4000)) !== "True") throw flyError(409, tr("Ten program nie ma okna"));
+    return tr("Przełączono na okno");
   }
   if (f.kind === "d") {
     const vols = volumesFresh() || (await sysmon.get()).disk?.volumes || [];
     const vol = vols.find((v) => v?.type === 3 && /^[A-Z]:$/.test(v.id) && v.id.toLowerCase() === `${f.key}:`);
-    if (!vol) throw flyError(404, "Nie ma takiego dysku");
+    if (!vol) throw flyError(404, tr("Nie ma takiego dysku"));
     await worker.run(`Start-Process -FilePath 'explorer.exe' -ArgumentList '${psq(vol.id)}\\'`, 4000);
-    return `Otwarto dysk ${vol.id}`;
+    return tr`Otwarto dysk ${vol.id}`;
   }
   if (f.kind === "v") {
     const srv = (await devservers.list()).find((x) => x.port === f.key && x.kind !== "service");
-    if (!srv) throw flyError(404, "Ten serwer już nie działa");
+    if (!srv) throw flyError(404, tr("Ten serwer już nie działa"));
     await worker.run(`Start-Process 'http://localhost:${Number(srv.port)}/'`, 4000);
-    return `Otwarto localhost:${srv.port}`;
+    return tr`Otwarto localhost:${srv.port}`;
   }
   const ses = (claude.sessions || []).find((x) => x.pid === f.key);
-  if (!ses) throw flyError(404, "Ta sesja już się skończyła");
-  if ((await worker.run(`[Deck.Win]::FocusTree(${Number(ses.pid)}, '${psq(ses.project || "")}')`, 4000)) !== "True") throw flyError(409, "Nie znalazłem okna tej sesji");
-  return "Przełączono na sesję";
+  if (!ses) throw flyError(404, tr("Ta sesja już się skończyła"));
+  if ((await worker.run(`[Deck.Win]::FocusTree(${Number(ses.pid)}, '${psq(ses.project || "")}')`, 4000)) !== "True") throw flyError(409, tr("Nie znalazłem okna tej sesji"));
+  return tr("Przełączono na sesję");
 }
 const netHist = { rx: [], tx: [], at: 0 };
 function trackNet() {
@@ -1502,7 +1560,7 @@ async function runSchedule(s, detail = {}, source = "harmonogram") {
     if (!button || CLIENT_ONLY.includes(button.action?.type)) continue;
     await runAndRecord({
       action: button.action,
-      label: button.label || s.name || "Automatyzacja",
+      label: button.label || s.name || tr("Automatyzacja"),
       emoji: button.emoji,
       icon: button.icon,
       color: button.color,
@@ -1549,13 +1607,13 @@ async function pcAway() {
 const LIMIT_STEPS = [80, 95];
 function watchLimits(u) {
   if (!u) return;
-  for (const [key, label, w] of [["week", "tygodnia", u.week], ["five", "5 godzin", u.five]]) {
+  for (const [key, label, w] of [["week", tr("Limit tygodnia"), u.week], ["five", tr("Limit 5 godzin"), u.five]]) {
     if (!w || !Number.isFinite(w.pct) || !w.resets) continue;
     const step = LIMIT_STEPS.filter((x) => w.pct >= x).pop();
     const win = Math.round(Number(w.resets) / 3600e3);
     if (!step || !push.limitOnce(`${key}:${win}:${step}`)) continue;
     for (const lower of LIMIT_STEPS.filter((x) => x < step)) push.limitOnce(`${key}:${win}:${lower}`);
-    pushNotice({ kind: "claude-limit", icon: "gauge", title: `Limit ${label}: ${w.pct}%`, text: `Odnowa ${fmt.resetWhen(w.resets)}` });
+    pushNotice({ kind: "claude-limit", icon: "gauge", title: `${label}: ${w.pct}%`, text: tr`Odnowa ${fmt.resetWhen(w.resets)}` });
   }
 }
 
@@ -1564,14 +1622,14 @@ function claudeSummary() {
   if (!snap.installed) return null;
   const u = snap.usage;
   const parts = [];
-  if (u?.week) parts.push(`tydzień ${u.week.pct}%${u.week.resets ? ` (odnowa ${fmt.resetWhen(u.week.resets)})` : ""}`);
-  if (u?.five?.pct) parts.push(`5 godzin ${u.five.pct}%`);
+  if (u?.week) parts.push(u.week.resets ? tr`tydzień ${u.week.pct}% (odnowa ${fmt.resetWhen(u.week.resets)})` : tr`tydzień ${u.week.pct}%`);
+  if (u?.five?.pct) parts.push(tr`5 godzin ${u.five.pct}%`);
   const tk = snap.tokens;
-  if (tk?.today?.total) parts.push(`dziś ${fmt.tokText(tk.today.total)} tokenów`);
+  if (tk?.today?.total) parts.push(tr`dziś ${fmt.tokText(tk.today.total)} tokenów`);
   const top = tk?.models?.[0]?.name;
-  if (top) parts.push(`najczęściej ${top}`);
+  if (top) parts.push(tr`najczęściej ${top}`);
   const body = parts.join(", ");
-  return body ? { title: "Claude dziś", body: body[0].toUpperCase() + body.slice(1) } : null;
+  return body ? { title: tr("Claude dziś"), body: body[0].toUpperCase() + body.slice(1) } : null;
 }
 setInterval(() => {
   if (push.list().some((d) => d.prefs.summary >= 0)) push.summaryTick(Date.now(), claudeSummary).catch(() => {});
@@ -1587,14 +1645,14 @@ function notifyAll(title, text, source = "automatyzacja") {
 function claudeNotice({ kind, session }) {
   if (config.settings?.claude?.notify === false) return;
   const where = session.project && session.project !== session.name ? ` (${session.project})` : "";
-  if (kind === "waiting") pushNotice({ kind: "claude-wait", icon: "bot", title: "Claude czeka na Ciebie", text: `${session.name}${where}: ${session.waiting}` });
-  else pushNotice({ kind: "claude-done", icon: "check", title: "Claude skończył", text: `${session.name}${where}` });
+  if (kind === "waiting") pushNotice({ kind: "claude-wait", icon: "bot", title: tr("Claude czeka na Ciebie"), text: `${session.name}${where}: ${session.waiting}` });
+  else pushNotice({ kind: "claude-done", icon: "check", title: tr("Claude skończył"), text: `${session.name}${where}` });
 }
 
 function runQuick(id) {
   const b = id && findButton(id);
   if (!b?.tray || b.confirm || !b.action || CLIENT_ONLY.includes(b.action.type)) return;
-  runAndRecord({ action: b.action, label: b.label || "Szybka akcja", emoji: b.emoji, icon: b.icon, color: b.color, buttonId: b.id, source: "menu ikony" })
+  runAndRecord({ action: b.action, label: b.label || tr("Szybka akcja"), emoji: b.emoji, icon: b.icon, color: b.color, buttonId: b.id, source: "menu ikony" })
     .then((r) => !r.ok && host?.notify(b.label || "Deckly", r.error))
     .catch(() => {});
 }
@@ -1608,25 +1666,25 @@ async function adminAutostart() {
     if (interactive) adminPrefs.set({ askedAt: Date.now() });
     await fans.start({ interactive, remember: false });
   } catch (err) {
-    log(`Tryb administratora: ${err.message}`);
+    log(tr`Tryb administratora: ${err.message}`);
   }
 }
 
 let restartWait = null;
 function restartWhenIdle(files) {
   if (!TRAY) {
-    console.log(`   Zmienił się kod serwera (${files.join(", ")}). Uruchom ponownie, aby wczytać nową wersję.`);
+    console.log(`   ${tr`Zmienił się kod serwera (${files.join(", ")}). Uruchom ponownie, aby wczytać nową wersję.`}`);
     return;
   }
   clearTimeout(restartWait);
   const busy = inflight > 0 ? "akcja" : timers.list().length ? "minutnik" : "";
   if (busy) {
-    if (!restartWait) console.log(`   Jest nowa wersja serwera, uruchomię ponownie, gdy skończy się ${busy}.`);
+    if (!restartWait) console.log(`   ${tr`Jest nowa wersja serwera, uruchomię ponownie, gdy skończy się ${tr(busy)}.`}`);
     restartWait = setTimeout(() => restartWhenIdle(files), busy === "akcja" ? 2000 : 30000);
     return;
   }
   restartWait = null;
-  console.log(`   Nowa wersja serwera (${files.join(", ")}), uruchamiam ponownie.`);
+  console.log(`   ${tr`Nowa wersja serwera (${files.join(", ")}), uruchamiam ponownie.`}`);
   shutdown({ restart: true });
 }
 
@@ -1643,18 +1701,18 @@ server.on("error", async (err) => {
   if (err.code === "EADDRINUSE") {
     if (await desktop.isDeckAt(PORT)) {
       await desktop.showAt(PORT);
-      if (host) host.fatal(`Na porcie ${PORT} działa już inny Deckly, na przykład w oknie konsoli.`);
-      else console.log("\n   Deckly już działa (ikona w zasobniku obok zegara). Pokazuję jego okno.\n");
+      if (host) host.fatal(tr`Na porcie ${PORT} działa już inny Deckly, na przykład w oknie konsoli.`);
+      else console.log(`\n   ${tr("Deckly już działa (ikona w zasobniku obok zegara). Pokazuję jego okno.")}\n`);
       stopAll();
       setTimeout(() => process.exit(host ? 1 : 0), 200);
       return;
     }
-    console.error(`\n   Port ${PORT} zajmuje inny program.`);
-    console.error(`   Zamknij go albo zmień "port" w config.json.\n`);
-    host?.fatal(`Port ${PORT} zajmuje inny program. Zamknij go albo zmień port w config.json.`);
+    console.error(`\n   ${tr`Port ${PORT} zajmuje inny program.`}`);
+    console.error(`   ${tr('Zamknij go albo zmień "port" w config.json.')}\n`);
+    host?.fatal(tr`Port ${PORT} zajmuje inny program. Zamknij go albo zmień port w config.json.`);
   } else {
     console.error(err);
-    host?.fatal("Serwer panelu nie wystartował.");
+    host?.fatal(tr("Serwer panelu nie wystartował."));
   }
   stopAll();
   setTimeout(() => process.exit(1), 200);
@@ -1680,7 +1738,7 @@ function shutdown({ restart = false, fromHost = false, reason = "" } = {}) {
   if (closing) return;
   closing = true;
   const again = restart || reason === "restart";
-  console.log(again ? "\n   Uruchamiam ponownie…" : "\n   Zamykam Deckly…");
+  console.log(again ? `\n   ${tr("Uruchamiam ponownie…")}` : `\n   ${tr("Zamykam Deckly…")}`);
   if (host && !fromHost) {
     if (restart) host.restart();
     else host.quit();
@@ -1710,12 +1768,12 @@ function onListening() {
   const addrs = lanAddresses({ withVirtual: false });
   console.log("");
   console.log("  ============================================");
-  console.log(`   DECKLY ${pkg.version}, panel sterowania komputerem`);
+  console.log(`   DECKLY ${pkg.version}, ${tr("panel sterowania komputerem")}`);
   console.log("  ============================================");
   console.log("");
-  console.log(`   Na tym komputerze:  http://localhost:${PORT}`);
-  for (const a of addrs) console.log(`   Z tabletu/telefonu: http://${a}:${PORT}`);
-  console.log(`   Albo po nazwie:     http://${os.hostname().toLowerCase()}.local:${PORT}  (jeśli sieć to wspiera)`);
+  console.log(`   ${tr("Na tym komputerze:")}  http://localhost:${PORT}`);
+  for (const a of addrs) console.log(`   ${tr("Z tabletu albo telefonu:")} http://${a}:${PORT}`);
+  console.log(`   ${tr`Albo po nazwie:     http://${os.hostname().toLowerCase()}.local:${PORT}  (jeśli sieć to wspiera)`}`);
   console.log("");
   if (addrs[0] && !host) {
     QRCode.toString(`http://${addrs[0]}:${PORT}`, { type: "terminal", small: true })
@@ -1723,18 +1781,18 @@ function onListening() {
       .catch(() => {});
   }
   if (!sec.pinRequired(config.settings)) {
-    console.log("   UWAGA: panel nie ma PIN-u. Każde urządzenie w tej sieci może nim sterować.");
-    console.log("   Ustaw PIN w panelu: Ustawienia, Bezpieczeństwo.");
+    console.log(`   ${tr("UWAGA: panel nie ma PIN-u. Każde urządzenie w tej sieci może nim sterować.")}`);
+    console.log(`   ${tr("Ustaw PIN w panelu: Ustawienia, Bezpieczeństwo.")}`);
     console.log("");
   }
-  console.log("   Wskazówka: przy pierwszym uruchomieniu Windows zapyta o dostęp w zaporze.");
-  console.log("   Kliknij Zezwól (sieć prywatna), inaczej telefon się nie połączy.");
+  console.log(`   ${tr("Wskazówka: przy pierwszym uruchomieniu Windows zapyta o dostęp w zaporze.")}`);
+  console.log(`   ${tr("Kliknij Zezwól (sieć prywatna), inaczej telefon się nie połączy.")}`);
   console.log("");
 }
 
 boot();
 
-process.on("unhandledRejection", (err) => console.error("   Nieobsłużony błąd:", err?.message || err));
+process.on("unhandledRejection", (err) => console.error(`   ${tr("Nieobsłużony błąd:")}`, err?.message || err));
 for (const sig of ["SIGINT", "SIGTERM"]) {
   process.on(sig, () => {
     stopAll();

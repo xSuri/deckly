@@ -1,5 +1,6 @@
 import { h, clamp, formatDuration, haptic } from "../utils.js";
 import { showScrubTip, hideScrubTip, hoverScrub } from "./scrub-tip.js";
+import { tr } from "../i18n.js";
 
 const MINUS = "−";
 
@@ -9,7 +10,7 @@ function delta(to, from) {
   return `${d > 0 ? "+" : MINUS}${formatDuration(Math.abs(d))}`;
 }
 
-export function seekBar({ className = "", label = "Pozycja utworu", onSeek, current = () => 0 }) {
+export function seekBar({ className = "", label = tr("Pozycja utworu"), onSeek, current = () => 0 }) {
   const fill = h("i", { class: "seek-fill" });
   const ghost = h("i", { class: "seek-ghost" });
   const thumb = h("i", { class: "seek-thumb" });
@@ -26,7 +27,7 @@ export function seekBar({ className = "", label = "Pozycja utworu", onSeek, curr
     el.setAttribute("aria-valuemin", "0");
     el.setAttribute("aria-valuemax", String(Math.round(duration)));
     el.setAttribute("aria-valuenow", String(Math.round(pos)));
-    el.setAttribute("aria-valuetext", `${formatDuration(pos)} z ${formatDuration(duration)}`);
+    el.setAttribute("aria-valuetext", tr`${formatDuration(pos)} z ${formatDuration(duration)}`);
   };
   const ratio = (e) => {
     const r = el.getBoundingClientRect();

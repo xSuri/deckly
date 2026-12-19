@@ -7,8 +7,9 @@ import { toast } from "./ui/toast.js";
 import { runButton } from "./run.js";
 import { accentVar, ACTION_TYPES } from "./action-types.js";
 import { glyphFor } from "./glyphs.js";
+import { tr, locale } from "./i18n.js";
 
-const SOURCE = { harmonogram: ["Automatyzacja", "brand"], automatyzacja: ["Automatyzacja", "brand"], "menu ikony": ["Menu ikony", ""], test: ["Test", ""], panel: ["", ""] };
+const SOURCE = { harmonogram: [tr("Automatyzacja"), "brand"], automatyzacja: [tr("Automatyzacja"), "brand"], "menu ikony": [tr("Menu ikony"), ""], test: ["Test", ""], panel: ["", ""] };
 
 export async function loadHistory() {
   try {
@@ -28,19 +29,19 @@ function row(e) {
     h(
       "span",
       { class: "li-text" },
-      h("span", { class: "li-title", text: e.label || ACTION_TYPES[e.type]?.label || "Akcja" }),
+      h("span", { class: "li-title", text: e.label || ACTION_TYPES[e.type]?.label || tr("Akcja") }),
       h(
         "span",
         { class: "li-sub" },
-        e.ok ? null : h("span", { class: "tag err", text: "Błąd" }),
+        e.ok ? null : h("span", { class: "tag err", text: tr("Błąd") }),
         srcLabel ? h("span", { class: `tag ${srcCls}`, text: srcLabel }) : null,
-        h("span", { text: e.ok ? String(e.result || "").split("\n")[0].slice(0, 80) || "Wykonano" : e.error || "Nie udało się" })
+        h("span", { text: e.ok ? String(e.result || "").split("\n")[0].slice(0, 80) || tr("Wykonano") : e.error || tr("Nie udało się") })
       )
     ),
-    h("span", { class: "li-meta", "data-tip": Number.isFinite(e.ms) ? `Trwało ${(e.ms / 1000).toLocaleString("pl-PL", { maximumFractionDigits: e.ms < 10000 ? 1 : 0 })} s` : null }, h("span", { text: timeAgo(e.at), dataset: { at: String(e.at) } })),
+    h("span", { class: "li-meta", "data-tip": Number.isFinite(e.ms) ? tr`Trwało ${(e.ms / 1000).toLocaleString(locale(), { maximumFractionDigits: e.ms < 10000 ? 1 : 0 })} s` : null }, h("span", { text: timeAgo(e.at), dataset: { at: String(e.at) } })),
   ];
   if (hit && hit.button.action?.type !== "widget") {
-    return h("button", { class: "list-item", type: "button", "data-tip": "Uruchom ponownie", onClick: () => runButton(hit.button, { source: "history" }) }, ...body, h("span", { class: "li-go", "aria-hidden": "true" }, icon("rotate-ccw")));
+    return h("button", { class: "list-item", type: "button", "data-tip": tr("Uruchom ponownie"), onClick: () => runButton(hit.button, { source: "history" }) }, ...body, h("span", { class: "li-go", "aria-hidden": "true" }, icon("rotate-ccw")));
   }
   return h("div", { class: "list-item" }, ...body);
 }
@@ -58,8 +59,8 @@ export function openHistory() {
           "div",
           { class: "empty" },
           h("div", { class: "empty-icon" }, icon(filter === "all" ? "history" : "circle-check")),
-          h("h3", { text: filter === "all" ? "Jeszcze nic się nie wydarzyło" : "Bez błędów" }),
-          h("p", { text: filter === "all" ? "Tu pojawią się akcje uruchomione z panelu, innych urządzeń i automatyzacji." : "Wszystkie ostatnie akcje się udały." })
+          h("h3", { text: filter === "all" ? tr("Jeszcze nic się nie wydarzyło") : tr("Bez błędów") }),
+          h("p", { text: filter === "all" ? tr("Tu pojawią się akcje uruchomione z panelu, innych urządzeń i automatyzacji.") : tr("Wszystkie ostatnie akcje się udały.") })
         )
       );
       return;
@@ -68,11 +69,11 @@ export function openHistory() {
   }
 
   const seg = createSegmented({
-    label: "Filtr",
+    label: tr("Filtr"),
     value: filter,
     options: [
-      { value: "all", label: "Wszystko" },
-      { value: "err", label: "Błędy", icon: "circle-alert" },
+      { value: "all", label: tr("Wszystko") },
+      { value: "err", label: tr("Błędy"), icon: "circle-alert" },
     ],
     onChange: (v) => {
       filter = v;
@@ -81,8 +82,8 @@ export function openHistory() {
   });
 
   const dlg = openDialog({
-    title: "Historia",
-    subtitle: "Ostatnie akcje z tego komputera",
+    title: tr("Historia"),
+    subtitle: tr("Ostatnie akcje z tego komputera"),
     icon: "history",
     size: "lg",
     body: [seg.el, list],
@@ -94,20 +95,20 @@ export function openHistory() {
           type: "button",
           onClick: async () => {
             if (!state.history.length) return;
-            const ok = await confirmDialog({ title: "Wyczyścić historię?", message: "Dotyczy wszystkich urządzeń.", confirmText: "Wyczyść", danger: true });
+            const ok = await confirmDialog({ title: tr("Wyczyścić historię?"), message: tr("Dotyczy wszystkich urządzeń."), confirmText: tr("Wyczyść"), danger: true });
             if (!ok) return;
             try {
               await api("/history", { method: "DELETE" });
             } catch (err) {
-              toast("Nie udało się wyczyścić", { type: "err", detail: err.message });
+              toast(tr("Nie udało się wyczyścić"), { type: "err", detail: err.message });
             }
           },
         },
         icon("trash-2"),
-        "Wyczyść"
+        tr("Wyczyść")
       ),
       h("span", { class: "spacer" }),
-      h("button", { class: "btn btn-primary", type: "button", onClick: () => c.close() }, "Zamknij"),
+      h("button", { class: "btn btn-primary", type: "button", onClick: () => c.close() }, tr("Zamknij")),
     ],
     onClose: () => offs.forEach((f) => f()),
   });

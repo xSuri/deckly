@@ -5,6 +5,7 @@ import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { toggleRow, createSegmented } from "./ui/controls.js";
 import { panelAddresses, loadQr } from "./connect.js";
+import { tr } from "./i18n.js";
 
 const ID_KEY = "deckly-push-id";
 
@@ -52,7 +53,7 @@ const storeId = (id) => {
 async function subscribeHere(key) {
   const perm = await Notification.requestPermission();
   if (perm !== "granted") {
-    throw new Error(perm === "denied" ? "Powiadomienia są wyłączone w ustawieniach telefonu" : "Bez zgody telefon nie pokaże powiadomień");
+    throw new Error(perm === "denied" ? tr("Powiadomienia są wyłączone w ustawieniach telefonu") : tr("Bez zgody telefon nie pokaże powiadomień"));
   }
   const reg = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
@@ -100,7 +101,7 @@ function steps(list) {
 
 const KIND_ICON = { iphone: "smartphone", android: "smartphone", ipad: "tablet", other: "globe" };
 const SUMMARY_HOURS = [
-  { value: "-1", label: "Nie" },
+  { value: "-1", label: tr("Nie") },
   { value: "9", label: "9:00" },
   { value: "13", label: "13:00" },
   { value: "18", label: "18:00" },
@@ -108,7 +109,7 @@ const SUMMARY_HOURS = [
 ];
 
 export function pushTab(section) {
-  const host = h("div", { class: "push-host" }, h("p", { class: "field-hint", text: "Sprawdzam…" }));
+  const host = h("div", { class: "push-host" }, h("p", { class: "field-hint", text: tr("Sprawdzam…") }));
   let st = null;
   let myId = "";
   let probeTimer = 0;
@@ -118,7 +119,7 @@ export function pushTab(section) {
     try {
       st = await api("/push");
     } catch {
-      host.replaceChildren(note("circle-alert", "Nie udało się sprawdzić powiadomień. Spróbuj za chwilę.", "warn"));
+      host.replaceChildren(note("circle-alert", tr("Nie udało się sprawdzić powiadomień. Spróbuj za chwilę."), "warn"));
       return;
     }
     await render();
@@ -130,36 +131,36 @@ export function pushTab(section) {
     myId = sub ? await endpointId(sub.endpoint) : "";
     const parts = [];
     if (!st.https.on) {
-      parts.push(section("Powiadomienia na telefonie", "Claude czeka na Ciebie, skończył pracę albo kończy się limit. Także poza domem, a na ikonie Deckly widać, ile sesji czeka.", setupCard()));
+      parts.push(section(tr("Powiadomienia na telefonie"), tr("Claude czeka na Ciebie, skończył pracę albo kończy się limit. Także poza domem, a na ikonie Deckly widać, ile sesji czeka."), setupCard()));
     } else {
       const pf = platform();
-      if (onSecure()) parts.push(section("To urządzenie", "", ...hereCard(pf, sub)));
-      else if (pf === "pc") parts.push(section("Dodaj telefon", "Zeskanuj kod aparatem telefonu. Otworzy się ta sekcja z instrukcją krok po kroku.", qrCard()));
-      else parts.push(section("Dodaj ten telefon", "Kilka kroków, tylko raz. Potem powiadomienia przychodzą same.", guide(pf)));
-      if (st.devices.length) parts.push(section("Telefony z powiadomieniami", "Każdy telefon wybiera, co chce dostawać.", h("div", { class: "push-devs" }, st.devices.map(deviceCard))));
-      parts.push(section("Bezpieczny adres", "Ten sam panel pod adresem https, z certyfikatem Deckly ważnym tylko w Twojej sieci domowej.", addrCard()));
+      if (onSecure()) parts.push(section(tr("To urządzenie"), "", ...hereCard(pf, sub)));
+      else if (pf === "pc") parts.push(section(tr("Dodaj telefon"), tr("Zeskanuj kod aparatem telefonu. Otworzy się ta sekcja z instrukcją krok po kroku."), qrCard()));
+      else parts.push(section(tr("Dodaj ten telefon"), tr("Kilka kroków, tylko raz. Potem powiadomienia przychodzą same."), guide(pf)));
+      if (st.devices.length) parts.push(section(tr("Telefony z powiadomieniami"), tr("Każdy telefon wybiera, co chce dostawać."), h("div", { class: "push-devs" }, st.devices.map(deviceCard))));
+      parts.push(section(tr("Bezpieczny adres"), tr("Ten sam panel pod adresem https, z certyfikatem Deckly ważnym tylko w Twojej sieci domowej."), addrCard()));
     }
     host.replaceChildren(...parts);
   }
 
   function setupCard() {
-    const btn = h("button", { class: "btn btn-primary", type: "button" }, icon("bell-ring"), "Włącz powiadomienia na telefon");
+    const btn = h("button", { class: "btn btn-primary", type: "button" }, icon("bell-ring"), tr("Włącz powiadomienia na telefon"));
     btn.addEventListener("click", async () => {
       haptic(8);
       busy(btn, true);
       try {
         st = await api("/push/setup", { method: "POST", body: { on: true } });
-        toast("Bezpieczny adres działa", { type: "ok", icon: "lock" });
+        toast(tr("Bezpieczny adres działa"), { type: "ok", icon: "lock" });
         await render();
       } catch (err) {
-        toast("Nie udało się włączyć", { type: "err", detail: err.message });
+        toast(tr("Nie udało się włączyć"), { type: "err", detail: err.message });
         busy(btn, false);
       }
     });
     return h(
       "div",
       { class: "form-stack" },
-      note("lock", "Telefon pokazuje powiadomienia tylko ze strony pod bezpiecznym adresem. Deckly wystawi sobie certyfikat, który działa wyłącznie w Twojej sieci domowej, a telefon raz mu zaufa. Samo powiadomienie idzie przez Apple albo Google, zaszyfrowane kluczem telefonu, więc nikt po drodze go nie przeczyta."),
+      note("lock", tr("Telefon pokazuje powiadomienia tylko ze strony pod bezpiecznym adresem. Deckly wystawi sobie certyfikat, który działa wyłącznie w Twojej sieci domowej, a telefon raz mu zaufa. Samo powiadomienie idzie przez Apple albo Google, zaszyfrowane kluczem telefonu, więc nikt po drodze go nie przeczyta.")),
       h("div", {}, btn)
     );
   }
@@ -168,16 +169,16 @@ export function pushTab(section) {
     if (pf === "ios" && !standalone()) {
       return [
         steps([
-          ["Stuknij Udostępnij, czyli kwadrat ze strzałką w górę, na dole Safari.", "share"],
-          ["Wybierz Do ekranu początkowego i potwierdź Dodaj.", "square-plus"],
-          ["Otwórz Deckly z nowej ikony i wróć tutaj: Ustawienia, Powiadomienia.", "smartphone"],
+          [tr("Stuknij Udostępnij, czyli kwadrat ze strzałką w górę, na dole Safari."), "share"],
+          [tr("Wybierz Do ekranu początkowego i potwierdź Dodaj."), "square-plus"],
+          [tr("Otwórz Deckly z nowej ikony i wróć tutaj: Ustawienia, Powiadomienia."), "smartphone"],
         ]),
-        note("info", "iPhone pozwala na powiadomienia tylko aplikacjom z ekranu początkowego. Starą ikonę Deckly, dodaną ze zwykłego adresu, możesz potem usunąć."),
+        note("info", tr("iPhone pozwala na powiadomienia tylko aplikacjom z ekranu początkowego. Starą ikonę Deckly, dodaną ze zwykłego adresu, możesz potem usunąć.")),
       ];
     }
-    if (!pushable()) return [note("bell-off", pf === "ios" ? "Ten iPhone nie obsługuje powiadomień ze stron. Potrzebny jest iOS 16.4 lub nowszy." : "Ta przeglądarka nie obsługuje powiadomień. Na Androidzie użyj Chrome.", "warn")];
+    if (!pushable()) return [note("bell-off", pf === "ios" ? tr("Ten iPhone nie obsługuje powiadomień ze stron. Potrzebny jest iOS 16.4 lub nowszy.") : tr("Ta przeglądarka nie obsługuje powiadomień. Na Androidzie użyj Chrome."), "warn")];
     if (Notification.permission === "denied") {
-      return [note("bell-off", pf === "ios" ? "Powiadomienia dla Deckly są wyłączone w ustawieniach telefonu: Ustawienia, Powiadomienia, Deckly. Włącz je tam i wróć." : "Powiadomienia dla tej strony są zablokowane. Odblokuj je w ustawieniach strony (kłódka obok adresu) i wróć.", "warn")];
+      return [note("bell-off", pf === "ios" ? tr("Powiadomienia dla Deckly są wyłączone w ustawieniach telefonu: Ustawienia, Powiadomienia, Deckly. Włącz je tam i wróć.") : tr("Powiadomienia dla tej strony są zablokowane. Odblokuj je w ustawieniach strony (kłódka obok adresu) i wróć."), "warn")];
     }
     const mine = sub && st.devices.find((d) => d.id === myId);
     if (mine) {
@@ -186,11 +187,11 @@ export function pushTab(section) {
           "div",
           { class: "push-here is-on" },
           h("span", { class: "push-here-ico", "aria-hidden": "true" }, icon("bell-ring")),
-          h("div", { class: "push-here-text" }, h("b", { text: "Ten telefon dostaje powiadomienia" }), h("small", { text: "Wybory poniżej, przy nazwie telefonu." }))
+          h("div", { class: "push-here-text" }, h("b", { text: tr("Ten telefon dostaje powiadomienia") }), h("small", { text: tr("Wybory poniżej, przy nazwie telefonu.") }))
         ),
       ];
     }
-    const btn = h("button", { class: "btn btn-primary", type: "button" }, icon("bell-ring"), "Włącz powiadomienia");
+    const btn = h("button", { class: "btn btn-primary", type: "button" }, icon("bell-ring"), tr("Włącz powiadomienia"));
     btn.addEventListener("click", async () => {
       haptic(8);
       busy(btn, true);
@@ -199,14 +200,14 @@ export function pushTab(section) {
         st.devices = res.devices;
         try {
           st.devices = (await api("/push/test", { method: "POST", body: { id: res.device.id } })).devices;
-          toast("Gotowe. Zaraz przyjdzie próbne powiadomienie", { type: "ok", icon: "bell-ring" });
+          toast(tr("Gotowe. Zaraz przyjdzie próbne powiadomienie"), { type: "ok", icon: "bell-ring" });
         } catch (err) {
           st = await api("/push").catch(() => st);
-          toast("Próbne powiadomienie nie doszło", { type: "err", detail: `${err.message}. Stuknij Włącz jeszcze raz.` });
+          toast(tr("Próbne powiadomienie nie doszło"), { type: "err", detail: tr`${err.message}. Stuknij Włącz jeszcze raz.` });
         }
         await render();
       } catch (err) {
-        toast("Nie udało się włączyć powiadomień", { type: "err", detail: err.message });
+        toast(tr("Nie udało się włączyć powiadomień"), { type: "err", detail: err.message });
         busy(btn, false);
       }
     });
@@ -215,7 +216,7 @@ export function pushTab(section) {
         "div",
         { class: "push-here" },
         h("span", { class: "push-here-ico", "aria-hidden": "true" }, icon("bell")),
-        h("div", { class: "push-here-text" }, h("b", { text: "Powiadomienia są wyłączone" }), h("small", { text: "Telefon zapyta o zgodę. Wybierzesz potem, co ma przychodzić." })),
+        h("div", { class: "push-here-text" }, h("b", { text: tr("Powiadomienia są wyłączone") }), h("small", { text: tr("Telefon zapyta o zgodę. Wybierzesz potem, co ma przychodzić.") })),
         btn
       ),
     ];
@@ -223,7 +224,7 @@ export function pushTab(section) {
 
   function guide(pf) {
     const urls = st.https.urls;
-    const link = h("a", { class: "btn btn-soft btn-sm", href: `${urls[0] || ""}/?open=push` }, icon("lock"), "Otwórz bezpieczny adres");
+    const link = h("a", { class: "btn btn-soft btn-sm", href: `${urls[0] || ""}/?open=push` }, icon("lock"), tr("Otwórz bezpieczny adres"));
     const probeState = h("small", { class: "push-probe", text: "" });
     const run = ++probeRun;
     async function probe() {
@@ -235,14 +236,14 @@ export function pushTab(section) {
           await fetch(`${u}/icons/icon-192.png`, { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(3500) });
           if (run !== probeRun) return;
           link.href = `${u}/?open=push`;
-          probeState.textContent = "Telefon ufa certyfikatowi, adres działa.";
+          probeState.textContent = tr("Telefon ufa certyfikatowi, adres działa.");
           probeState.className = "push-probe is-ok";
           return;
         } catch {
         }
       }
       if (run !== probeRun) return;
-      probeState.textContent = "Telefon jeszcze nie ufa certyfikatowi. Najpierw kroki wyżej.";
+      probeState.textContent = tr("Telefon jeszcze nie ufa certyfikatowi. Najpierw kroki wyżej.");
       probeState.className = "push-probe";
       probeTimer = setTimeout(probe, 5000);
     }
@@ -253,24 +254,24 @@ export function pushTab(section) {
     const open = h("div", { class: "push-step-act" }, link, probeState);
     if (pf === "ios") {
       return steps([
-        ["Pobierz profil z certyfikatem Deckly. Safari zapyta o pozwolenie, stuknij Zezwól.", "download", dl("/deckly.mobileconfig", "Pobierz profil")],
-        ["Otwórz Ustawienia telefonu, stuknij Pobrano profil u góry listy i zainstaluj go.", "settings"],
-        [`Ustawienia, Ogólne, Informacje, Ustawienia zaufania certyfikatów: włącz „Deckly na ${host_}”.`, "shield-check"],
-        ["Wróć tutaj i otwórz bezpieczny adres.", "lock", open],
-        ["Tam stuknij Udostępnij, Do ekranu początkowego. Otwórz Deckly z nowej ikony i włącz powiadomienia.", "share"],
+        [tr("Pobierz profil z certyfikatem Deckly. Safari zapyta o pozwolenie, stuknij Zezwól."), "download", dl("/deckly.mobileconfig", tr("Pobierz profil"))],
+        [tr("Otwórz Ustawienia telefonu, stuknij Pobrano profil u góry listy i zainstaluj go."), "settings"],
+        [tr`Ustawienia, Ogólne, Informacje, Ustawienia zaufania certyfikatów: włącz „Deckly na ${host_}”.`, "shield-check"],
+        [tr("Wróć tutaj i otwórz bezpieczny adres."), "lock", open],
+        [tr("Tam stuknij Udostępnij, Do ekranu początkowego. Otwórz Deckly z nowej ikony i włącz powiadomienia."), "share"],
       ]);
     }
     return steps([
-      ["Pobierz certyfikat Deckly.", "download", dl("/deckly-ca.crt", "Pobierz certyfikat")],
-      ["Zainstaluj go jako certyfikat CA: w Ustawieniach wpisz w wyszukiwarkę „certyfikat CA” i wybierz pobrany plik.", "shield-check"],
-      ["Otwórz bezpieczny adres.", "lock", open],
-      ["Stuknij tam Włącz powiadomienia. Telefon zapyta o zgodę.", "bell-ring"],
+      [tr("Pobierz certyfikat Deckly."), "download", dl("/deckly-ca.crt", tr("Pobierz certyfikat"))],
+      [tr("Zainstaluj go jako certyfikat CA: w Ustawieniach wpisz w wyszukiwarkę „certyfikat CA” i wybierz pobrany plik."), "shield-check"],
+      [tr("Otwórz bezpieczny adres."), "lock", open],
+      [tr("Stuknij tam Włącz powiadomienia. Telefon zapyta o zgodę."), "bell-ring"],
     ]);
   }
 
   function qrCard() {
     const url = `${panelAddresses().main}/?open=push`;
-    const img = h("img", { alt: "Kod QR do ustawień powiadomień", width: "180", height: "180" });
+    const img = h("img", { alt: tr("Kod QR do ustawień powiadomień"), width: "180", height: "180" });
     loadQr(img, url).catch(() => img.removeAttribute("src"));
     return h(
       "div",
@@ -279,8 +280,8 @@ export function pushTab(section) {
       h(
         "div",
         { class: "addr-col" },
-        h("p", { class: "field-hint", text: "Na telefonie przejdziesz przez trzy rzeczy: certyfikat Deckly, bezpieczny adres i ikonę na ekranie początkowym. Robi się to raz." }),
-        h("p", { class: "field-hint", text: "Bez kodu: otwórz panel na telefonie, potem Ustawienia, Powiadomienia." })
+        h("p", { class: "field-hint", text: tr("Na telefonie przejdziesz przez trzy rzeczy: certyfikat Deckly, bezpieczny adres i ikonę na ekranie początkowym. Robi się to raz.") }),
+        h("p", { class: "field-hint", text: tr("Bez kodu: otwórz panel na telefonie, potem Ustawienia, Powiadomienia.") })
       )
     );
   }
@@ -292,7 +293,7 @@ export function pushTab(section) {
         const res = await api("/push/prefs", { method: "POST", body: { id: d.id, prefs } });
         Object.assign(d.prefs, res.device.prefs);
       } catch (err) {
-        toast("Nie udało się zapisać", { type: "err", detail: err.message });
+        toast(tr("Nie udało się zapisać"), { type: "err", detail: err.message });
         revert?.();
       }
     };
@@ -302,7 +303,7 @@ export function pushTab(section) {
     };
     const summary = createSegmented({
       full: true,
-      label: "Podsumowanie dnia",
+      label: tr("Podsumowanie dnia"),
       value: String(d.prefs.summary),
       options: SUMMARY_HOURS,
       onChange: (v) => {
@@ -310,28 +311,29 @@ export function pushTab(section) {
         save({ summary: Number(v) }, () => summary.set(prev, false));
       },
     });
-    const sub = h("small", { text: `${mine ? "To urządzenie. " : ""}${d.last ? `Ostatnie powiadomienie ${timeAgo(d.last)}` : "Jeszcze bez powiadomień"}` });
-    const test = h("button", { class: "btn btn-soft btn-sm", type: "button" }, icon("send"), "Wyślij próbne");
+    const lastText = (at) => [mine && tr("To urządzenie."), at ? tr`Ostatnie powiadomienie ${timeAgo(at)}` : tr("Jeszcze bez powiadomień")].filter(Boolean).join(" ");
+    const sub = h("small", { text: lastText(d.last) });
+    const test = h("button", { class: "btn btn-soft btn-sm", type: "button" }, icon("send"), tr("Wyślij próbne"));
     test.addEventListener("click", async () => {
       haptic(8);
       busy(test, true);
       try {
         const res = await api("/push/test", { method: "POST", body: { id: d.id } });
-        toast(`Wysłano na ${d.name}`, { type: "ok", icon: "send" });
+        toast(tr`Wysłano na ${d.name}`, { type: "ok", icon: "send" });
         const fresh = res.devices.find((x) => x.id === d.id);
-        if (fresh?.last) sub.textContent = `${mine ? "To urządzenie. " : ""}Ostatnie powiadomienie ${timeAgo(fresh.last)}`;
+        if (fresh?.last) sub.textContent = lastText(fresh.last);
       } catch (err) {
-        toast("Nie doszło", { type: "err", detail: err.message });
+        toast(tr("Nie doszło"), { type: "err", detail: err.message });
       } finally {
         busy(test, false);
       }
     });
-    const del = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("trash-2"), "Usuń");
+    const del = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("trash-2"), tr("Usuń"));
     del.addEventListener("click", async () => {
       const ok = await confirmDialog({
-        title: `Usunąć ${d.name}?`,
-        message: "Telefon przestanie dostawać powiadomienia. Dodasz go z powrotem w tej sekcji na telefonie.",
-        confirmText: "Usuń",
+        title: tr`Usunąć ${d.name}?`,
+        message: tr("Telefon przestanie dostawać powiadomienia. Dodasz go z powrotem w tej sekcji na telefonie."),
+        confirmText: tr("Usuń"),
         danger: true,
         iconName: "trash-2",
       });
@@ -343,10 +345,10 @@ export function pushTab(section) {
           storeId("");
         }
         st.devices = res.devices;
-        toast("Usunięto", { type: "ok", icon: "trash-2" });
+        toast(tr("Usunięto"), { type: "ok", icon: "trash-2" });
         await render();
       } catch (err) {
-        toast("Nie udało się usunąć", { type: "err", detail: err.message });
+        toast(tr("Nie udało się usunąć"), { type: "err", detail: err.message });
       }
     });
     return h(
@@ -361,26 +363,26 @@ export function pushTab(section) {
       h(
         "div",
         { class: "form-stack" },
-        row("wait", "Claude czeka na Ciebie", "Pytanie albo prośba o zgodę w sesji Claude Code", "hand"),
-        row("done", "Claude skończył", "Sesja zakończyła pracę i czeka na kolejne zadanie", "check"),
-        row("limit", "Limit Claude", "Przy 80% i 95% limitu tygodnia albo 5 godzin", "gauge"),
-        row("auto", "Automatyzacje", "Powiadomienia ustawione w Twoich automatyzacjach", "bell"),
-        row("away", "Claude tylko pod Twoją nieobecność", "Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą. Przy komputerze widzisz to w samym Claude.", "moon")
+        row("wait", tr("Claude czeka na Ciebie"), tr("Pytanie albo prośba o zgodę w sesji Claude Code"), "hand"),
+        row("done", tr("Claude skończył"), tr("Sesja zakończyła pracę i czeka na kolejne zadanie"), "check"),
+        row("limit", tr("Limit Claude"), tr("Przy 80% i 95% limitu tygodnia albo 5 godzin"), "gauge"),
+        row("auto", tr("Automatyzacje"), tr("Powiadomienia ustawione w Twoich automatyzacjach"), "bell"),
+        row("away", tr("Claude tylko pod Twoją nieobecność"), tr("Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą. Przy komputerze widzisz to w samym Claude."), "moon")
       ),
-      h("div", { class: "push-sum" }, h("span", { class: "push-sum-label" }, icon("clock"), "Podsumowanie dnia: limity i tokeny"), summary.el),
+      h("div", { class: "push-sum" }, h("span", { class: "push-sum-label" }, icon("clock"), tr("Podsumowanie dnia: limity i tokeny")), summary.el),
       h("div", { class: "push-dev-btns" }, test, del)
     );
   }
 
   function addrCard() {
-    const off = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("power"), "Wyłącz bezpieczny adres");
+    const off = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("power"), tr("Wyłącz bezpieczny adres"));
     off.addEventListener("click", async () => {
       const ok = await confirmDialog({
-        title: "Wyłączyć bezpieczny adres?",
+        title: tr("Wyłączyć bezpieczny adres?"),
         message: onSecure()
-          ? "Ta strona i aplikacja Deckly dodana z tego adresu przestaną się otwierać. Zapisane telefony dalej dostaną powiadomienia, dopóki ich nie usuniesz."
-          : "Aplikacja Deckly dodana z bezpiecznego adresu przestanie się otwierać. Zapisane telefony dalej dostaną powiadomienia, dopóki ich nie usuniesz.",
-        confirmText: "Wyłącz",
+          ? tr("Ta strona i aplikacja Deckly dodana z tego adresu przestaną się otwierać. Zapisane telefony dalej dostaną powiadomienia, dopóki ich nie usuniesz.")
+          : tr("Aplikacja Deckly dodana z bezpiecznego adresu przestanie się otwierać. Zapisane telefony dalej dostaną powiadomienia, dopóki ich nie usuniesz."),
+        confirmText: tr("Wyłącz"),
         danger: true,
         iconName: "power",
       });
@@ -389,7 +391,7 @@ export function pushTab(section) {
         st = await api("/push/setup", { method: "POST", body: { on: false } });
         await render();
       } catch (err) {
-        toast("Nie udało się wyłączyć", { type: "err", detail: err.message });
+        toast(tr("Nie udało się wyłączyć"), { type: "err", detail: err.message });
       }
     });
     const rows = st.https.urls.map((u) =>
@@ -397,15 +399,15 @@ export function pushTab(section) {
         "div",
         { class: "addr" },
         h("span", { text: u }),
-        h("button", { class: "icon-btn plain sm", type: "button", "aria-label": `Kopiuj ${u}`, "data-tip": "Kopiuj adres", onClick: async () => {
-          if (await copyText(u)) toast("Skopiowano adres", { type: "ok", icon: "copy" });
+        h("button", { class: "icon-btn plain sm", type: "button", "aria-label": tr`Kopiuj ${u}`, "data-tip": tr("Kopiuj adres"), onClick: async () => {
+          if (await copyText(u)) toast(tr("Skopiowano adres"), { type: "ok", icon: "copy" });
         } }, icon("copy"))
       )
     );
     return h(
       "div",
       { class: "form-stack" },
-      st.https.running ? null : note("circle-alert", `Bezpieczny adres jest włączony, ale nie działa. Port ${st.https.port} może zajmować inny program.`, "warn"),
+      st.https.running ? null : note("circle-alert", tr`Bezpieczny adres jest włączony, ale nie działa. Port ${st.https.port} może zajmować inny program.`, "warn"),
       h("div", { class: "addr-list push-addrs" }, rows),
       h("div", {}, off)
     );
@@ -436,10 +438,10 @@ export function initPushBadge() {
   if (onSecure() && pushable() && Notification.permission === "default" && !state.prefs.pushHint && platform() !== "pc") {
     setTimeout(() => {
       setPref("pushHint", true);
-      toast("Włącz powiadomienia z Claude na tym telefonie", {
+      toast(tr("Włącz powiadomienia z Claude na tym telefonie"), {
         type: "info",
         icon: "bell-ring",
-        action: { label: "Włącz", onClick: () => import("./settings.js").then((m) => m.openSettings("push")) },
+        action: { label: tr("Włącz"), onClick: () => import("./settings.js").then((m) => m.openSettings("push")) },
       });
     }, 2500);
   }

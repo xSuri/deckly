@@ -8,6 +8,7 @@ import { appIconEl } from "./app-icons.js";
 import { setVolume, toggleMute } from "./media.js";
 import { subscribeAudio, audioData, setAppLevel, setAppMute, setOutput, setMic, appName } from "./audio.js";
 import { sizeModes, expandBtn } from "./widget-kit.js";
+import { tr, lang } from "./i18n.js";
 
 const outputIcon = (name = "") => (/słuch|head|airpods|buds|earphone/i.test(name) ? "headphones" : /hdmi|tv|monitor|display/i.test(name) ? "tv" : "speaker");
 
@@ -20,7 +21,7 @@ function mixRow({ key, master = false }) {
     min: 0,
     max: 100,
     value: 0,
-    label: master ? "Głośność główna" : "Głośność aplikacji",
+    label: master ? tr("Głośność główna") : tr("Głośność aplikacji"),
     format: (v) => `${v}%`,
     className: "mx-slider",
     onInput: (v) => {
@@ -63,7 +64,7 @@ function mixRow({ key, master = false }) {
         mute.dataset.i = want;
         mute.replaceChildren(icon(want));
       }
-      mute.setAttribute("aria-label", `${muted ? "Włącz dźwięk" : "Wycisz"}: ${label}`);
+      mute.setAttribute("aria-label", `${muted ? tr("Włącz dźwięk") : tr("Wycisz")}: ${label}`);
       mute.setAttribute("aria-pressed", String(Boolean(muted)));
       const ik = master ? "master" : app?.icon && app.proc ? `p:${app.proc}` : key === "_system" ? "sys" : "none";
       if (ik !== row.iconKey) {
@@ -94,8 +95,8 @@ function sendMaster(v, final) {
 
 function outputChip() {
   const ico = h("span", { class: "mx-out-ico" }, icon("speaker"));
-  const name = h("span", { class: "mx-out-name", text: "Wyjście" });
-  const el = h("button", { class: "mx-out chip sm", type: "button", "data-tip": "Wyjście dźwięku" }, ico, name, icon("chevrons-up-down"));
+  const name = h("span", { class: "mx-out-name", text: tr("Wyjście") });
+  const el = h("button", { class: "mx-out chip sm", type: "button", "data-tip": tr("Wyjście dźwięku") }, ico, name, icon("chevrons-up-down"));
   el.addEventListener("click", (e) => {
     e.stopPropagation();
     pickOutput(el);
@@ -104,7 +105,7 @@ function outputChip() {
     el,
     update(d) {
       const cur = d?.devices?.find((x) => x.default);
-      setText(name, cur?.name || "Brak urządzenia");
+      setText(name, cur?.name || tr("Brak urządzenia"));
       const want = outputIcon(cur?.name);
       if (ico.dataset.i !== want) {
         ico.dataset.i = want;
@@ -121,7 +122,7 @@ function pickOutput(anchor) {
   openMenu(
     anchor,
     [
-      { head: h("span", { class: "menu-title" }, icon("speaker"), h("span", { text: "Wyjście dźwięku" })) },
+      { head: h("span", { class: "menu-title" }, icon("speaker"), h("span", { text: tr("Wyjście dźwięku") })) },
       ...list.map((d) => ({
         label: d.name,
         checked: Boolean(d.default),
@@ -130,12 +131,12 @@ function pickOutput(anchor) {
           haptic(10);
           if (!d.default && (await setOutput(d.id, d.name))) {
             const { toast } = await import("./ui/toast.js");
-            toast(`Dźwięk: ${d.name}`, { type: "ok", icon: outputIcon(d.name), duration: 2000 });
+            toast(tr`Dźwięk: ${d.name}`, { type: "ok", icon: outputIcon(d.name), duration: 2000 });
           }
         },
       })),
     ],
-    { title: "Wyjście dźwięku" }
+    { title: tr("Wyjście dźwięku") }
   );
 }
 
@@ -156,8 +157,8 @@ function micButton() {
       el.dataset.i = want;
       el.replaceChildren(icon(want));
     }
-    el.setAttribute("aria-label", m === 1 ? "Włącz mikrofon" : "Wycisz mikrofon");
-    el.dataset.tip = m === 1 ? "Włącz mikrofon" : "Wycisz mikrofon";
+    el.setAttribute("aria-label", m === 1 ? tr("Włącz mikrofon") : tr("Wycisz mikrofon"));
+    el.dataset.tip = m === 1 ? tr("Włącz mikrofon") : tr("Wycisz mikrofon");
     el.setAttribute("aria-pressed", String(m === 1));
   };
   paint();
@@ -168,19 +169,19 @@ function mixerView({ inDialog = false } = {}) {
   const out = outputChip();
   const mic = micButton();
   const list = h("div", { class: "mx-list", role: "list" });
-  const empty = h("div", { class: "mx-empty", hidden: true }, icon("audio-lines"), h("span", { text: "Żadna aplikacja nie odtwarza teraz dźwięku" }));
+  const empty = h("div", { class: "mx-empty", hidden: true }, icon("audio-lines"), h("span", { text: tr("Żadna aplikacja nie odtwarza teraz dźwięku") }));
   const status = h("div", { class: "mx-status", hidden: true });
   const master = mixRow({ key: "__master", master: true });
   const rows = new Map();
 
   function paintMaster() {
     const v = state.live.volume;
-    master.update(v?.level ?? 0, v?.muted, "Wszystko");
+    master.update(v?.level ?? 0, v?.muted, tr("Wszystko"));
   }
 
   function paint(d, err) {
     if (err) {
-      status.textContent = err.status === 0 ? "Brak połączenia z komputerem" : err.message;
+      status.textContent = err.status === 0 ? tr("Brak połączenia z komputerem") : err.message;
       status.hidden = false;
       if (!d) {
         empty.hidden = true;
@@ -189,7 +190,7 @@ function mixerView({ inDialog = false } = {}) {
     } else status.hidden = true;
     out.update(d);
     mic.paint();
-    const apps = [...(d?.apps || [])].sort((a, b) => (a.key === "_system") - (b.key === "_system") || Number(b.active) - Number(a.active) || appName(a).localeCompare(appName(b), "pl"));
+    const apps = [...(d?.apps || [])].sort((a, b) => (a.key === "_system") - (b.key === "_system") || Number(b.active) - Number(a.active) || appName(a).localeCompare(appName(b), lang()));
     const nodes = [master.el];
     const seen = new Set();
     for (const a of apps) {
@@ -213,7 +214,7 @@ function mixerView({ inDialog = false } = {}) {
   paintMaster();
   if (guest) {
     syncChildren(list, [master.el]);
-    status.textContent = "Tryb gościa: tylko głośność ogólna";
+    status.textContent = tr("Tryb gościa: tylko głośność ogólna");
     status.classList.add("is-note");
     status.hidden = false;
   }
@@ -243,12 +244,12 @@ function mixerView({ inDialog = false } = {}) {
 export function mixerWidget() {
   const view = mixerView();
   const count = h("b", { class: "mx-count" });
-  const mini = h("button", { class: "mx-mini", type: "button", "aria-label": "Otwórz mikser" }, icon("audio-lines"), h("span", {}, count, h("small", { text: "Mikser" })));
+  const mini = h("button", { class: "mx-mini", type: "button", "aria-label": tr("Otwórz mikser") }, icon("audio-lines"), h("span", {}, count, h("small", { text: tr("Mikser") })));
   mini.addEventListener("click", (e) => {
     e.stopPropagation();
     openMixer();
   });
-  const head = h("div", { class: "mx-whead" }, h("span", { class: "w-title" }, icon("audio-lines"), "Mikser"), expandBtn("Mikser na pełnym ekranie", () => openMixer()));
+  const head = h("div", { class: "mx-whead" }, h("span", { class: "w-title" }, icon("audio-lines"), tr("Mikser")), expandBtn(tr("Mikser na pełnym ekranie"), () => openMixer()));
   const el = h("div", { class: "widget w-mixer" }, head, view.el, mini);
   let vertical = false;
   setText(count, "-");
@@ -279,8 +280,8 @@ export function openMixer() {
   const off = isGuest() ? () => {} : subscribeAudio(() => orient());
   mq.addEventListener("change", orient);
   openCtl = openDialog({
-    title: "Mikser",
-    subtitle: "Głośność aplikacji, wyjście dźwięku i mikrofon",
+    title: tr("Mikser"),
+    subtitle: tr("Głośność aplikacji, wyjście dźwięku i mikrofon"),
     icon: "audio-lines",
     size: "lg",
     className: "dlg-mixer",

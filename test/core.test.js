@@ -1627,7 +1627,7 @@ test("tryb administratora: usunięcie z komputera przez zadanie, ponowienie, odm
   const ok = fake({ helper: removes });
   assert.equal(await systemTask(opts(ok)).remove(), "removed");
   assert.equal(ok.runs, 1);
-  assert.deepEqual(Object.keys(ok.files[0]).sort(), ["at", "op"], "w pliku tylko polecenie i czas, bez potoku i tokenu");
+  assert.deepEqual(Object.keys(ok.files[0]).sort(), ["at", "lang", "op"], "w pliku tylko polecenie, język i czas, bez potoku i tokenu");
   assert.equal(ok.files[0].op, "uninstall");
   assert.ok(!fs.existsSync(handoff));
 
@@ -2138,7 +2138,7 @@ test("okienka nad paskiem: szczegóły w kafelkach, stopka pod myszą i obraz t�
   const rows = (t) => t.more.map((r) => `${r.k}: ${r.v}`);
   assert.deepEqual(rows(cpu), ["Chrome: 12%", "VS Code: 4%", "Szczyt o 11:30: 92%"]);
   assert.equal(cpu.hint, "Najwięcej procesora: Chrome, 12%");
-  assert.deepEqual(rows(gpu), ["Wentylator: 45%", "Zegar: 1920 MHz", "Szczyt o 11:33: 88%"]);
+  assert.deepEqual(rows(gpu), ["Wentylator: 45%", "Taktowanie: 1920 MHz", "Szczyt o 11:33: 88%"]);
   assert.equal(gpu.hint, "Karta RTX 4070 Ti SUPER, teraz 120 W");
   assert.deepEqual(rows(ram), ["VS Code: 2,9 GB", "Chrome: 2,4 GB", "Wolne: 19,5 GB"]);
   assert.equal(ram.hint, "Najwięcej pamięci: VS Code, 2,9 GB");
@@ -2879,7 +2879,7 @@ test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer 
   const keys = JSON.parse(src.match(/export const SYNC_KEYS = (\[[^\]]+\])/)[1]);
   assert.deepEqual([...keys].sort(), Object.keys(PREFS).sort());
   const settings = fs.readFileSync(path.join(__dirname, "..", "public", "js", "settings.js"), "utf8");
-  const accents = [...settings.matchAll(/\{ value: "(\w+)", label: "[^"]+", c1:/g)].map((m) => m[1]);
+  const accents = [...settings.matchAll(/\{ value: "(\w+)", label: tr\("[^"]+"\), c1:/g)].map((m) => m[1]);
   assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
 });
 

@@ -8,6 +8,7 @@ import { toast } from "./ui/toast.js";
 import { appIconEl } from "./app-icons.js";
 import { createSpark, createBar, loadColor, fmtBytes, fmtRate, fmtGB, fmtNum } from "./charts.js";
 import { fansTab } from "./fans.js";
+import { tr, locale } from "./i18n.js";
 
 const subs = new Set();
 let timer = 0;
@@ -135,12 +136,12 @@ function miniProcRow(p) {
 }
 
 const RANGES = [
-  { value: "60", label: "1 min", long: "Ostatnia minuta" },
-  { value: "600", label: "10 min", long: "Ostatnie 10 min" },
-  { value: "3600", label: "1 godz.", long: "Ostatnia godzina" },
+  { value: "60", label: tr("1 min"), long: tr("Ostatnia minuta") },
+  { value: "600", label: tr("10 min"), long: tr("Ostatnie 10 min") },
+  { value: "3600", label: tr("1 godz."), long: tr("Ostatnia godzina") },
 ];
 let lastRange = "60";
-const clockText = (t) => new Date(t).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+const clockText = (t) => new Date(t).toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
 
 async function loadHistory(range) {
   const d = await api(`/sys/history?range=${range}`, { signal: AbortSignal.timeout(8000) });
@@ -166,8 +167,8 @@ function peakText(hist, k) {
   if (!Number.isFinite(avg) || !peak) return "";
   const r = RANGES.find((x) => Number(x.value) === hist.range);
   const partial = hist.from && hist.from > Date.now() - hist.range * 1000 + 90000;
-  const head = partial ? `Od ${clockText(hist.from)}` : r?.long || "";
-  return `${head}: średnio ${pct(avg)}, najwięcej ${pct(peak.v)} o ${clockText(peak.t)}`;
+  const head = partial ? tr`Od ${clockText(hist.from)}` : r?.long || "";
+  return tr`${head}: średnio ${pct(avg)}, najwięcej ${pct(peak.v)} o ${clockText(peak.t)}`;
 }
 
 function liveTab() {
@@ -180,83 +181,83 @@ function liveTab() {
   const timesOf = (k) => (range === "60" ? state.live.seriesT[k] : hist?.t || []);
 
   const cpuModel = h("p", { class: "sm-sub" });
-  const cpuBig = bigValue("obciążenia");
-  const cpuSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: "Procesor", times: () => timesOf("cpu") } });
+  const cpuBig = bigValue(tr("obciążenia"));
+  const cpuSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: tr("Procesor"), times: () => timesOf("cpu") } });
   const cpuPeak = h("p", { class: "sm-peak", hidden: true });
-  const cores = h("div", { class: "sm-cores", "aria-label": "Obciążenie rdzeni" });
-  const cpuTemp = metric("Temperatura");
+  const cores = h("div", { class: "sm-cores", "aria-label": tr("Obciążenie rdzeni") });
+  const cpuTemp = metric(tr("Temperatura"));
   cpuTemp.el.hidden = true;
-  cpuTemp.el.dataset.tip = "Ciepło od 80°C, gorąco od 90°C";
-  const cpuClock = metric("Taktowanie");
-  const cpuThreads = metric("Wątki");
-  const cpuProcs = metric("Procesy");
-  const cpuUp = metric("Działa od");
+  cpuTemp.el.dataset.tip = tr("Ciepło od 80°C, gorąco od 90°C");
+  const cpuClock = metric(tr("Taktowanie"));
+  const cpuThreads = metric(tr("Wątki"));
+  const cpuProcs = metric(tr("Procesy"));
+  const cpuUp = metric(tr("Działa od"));
   const cpuTop = h("div", { class: "sm-top" });
   const cpuCard = card(
     "cpu",
-    "Procesor",
+    tr("Procesor"),
     cpuModel,
     h("div", { class: "sm-row" }, cpuBig.el, cpuSpark.el),
     cpuPeak,
     cores,
     h("div", { class: "sm-metrics" }, cpuTemp.el, cpuClock.el, cpuThreads.el, cpuProcs.el, cpuUp.el),
-    h("div", { class: "sm-top-wrap" }, h("small", { class: "sm-label", text: "Najbardziej obciążają procesor" }), cpuTop)
+    h("div", { class: "sm-top-wrap" }, h("small", { class: "sm-label", text: tr("Najbardziej obciążają procesor") }), cpuTop)
   );
   cpuCard.style.setProperty("--sc", "var(--cyan)");
 
   const ramSub = h("p", { class: "sm-sub" });
   const ramBig = bigValue();
-  const ramSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: "Pamięć RAM", times: () => timesOf("ram") } });
+  const ramSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: tr("Pamięć RAM"), times: () => timesOf("ram") } });
   const ramPeak = h("p", { class: "sm-peak", hidden: true });
   const ramBar = createBar({ base: "var(--violet)" });
-  const ramUsed = metric("Zajęte");
-  const ramFree = metric("Wolne");
-  const ramAll = metric("Razem");
+  const ramUsed = metric(tr("Zajęte"));
+  const ramFree = metric(tr("Wolne"));
+  const ramAll = metric(tr("Razem"));
   const ramTop = h("div", { class: "sm-top" });
   const ramCard = card(
     "memory-stick",
-    "Pamięć RAM",
+    tr("Pamięć RAM"),
     ramSub,
     h("div", { class: "sm-row" }, ramBig.el, ramSpark.el),
     ramPeak,
     ramBar.el,
     h("div", { class: "sm-metrics three" }, ramUsed.el, ramFree.el, ramAll.el),
-    h("div", { class: "sm-top-wrap" }, h("small", { class: "sm-label", text: "Najwięcej pamięci" }), ramTop)
+    h("div", { class: "sm-top-wrap" }, h("small", { class: "sm-label", text: tr("Najwięcej pamięci") }), ramTop)
   );
   ramCard.style.setProperty("--sc", "var(--violet)");
 
   const gpuSub = h("p", { class: "sm-sub" });
-  const gpuBig = bigValue("obciążenia");
-  const gpuSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: "Karta graficzna", times: () => timesOf("gpu") } });
+  const gpuBig = bigValue(tr("obciążenia"));
+  const gpuSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: tr("Karta graficzna"), times: () => timesOf("gpu") } });
   const gpuPeak = h("p", { class: "sm-peak", hidden: true });
   const vramText = h("span");
   const vramBar = createBar({ base: "var(--pink)" });
-  const gTemp = metric("Temperatura");
-  gTemp.el.dataset.tip = "Ciepło od 70°C, gorąco od 83°C";
-  const gPower = metric("Pobór mocy");
-  const gFan = metric("Wentylator");
-  const gClock = metric("Zegar rdzenia");
+  const gTemp = metric(tr("Temperatura"));
+  gTemp.el.dataset.tip = tr("Ciepło od 70°C, gorąco od 83°C");
+  const gPower = metric(tr("Pobór mocy"));
+  const gFan = metric(tr("Wentylator"));
+  const gClock = metric(tr("Zegar rdzenia"));
   const gpuBody = h("div", { class: "sm-gpu" }, h("div", { class: "sm-row" }, gpuBig.el, gpuSpark.el), gpuPeak, h("div", { class: "sm-line" }, h("small", { text: "VRAM" }), vramText), vramBar.el, h("div", { class: "sm-metrics" }, gTemp.el, gPower.el, gFan.el, gClock.el));
-  const gpuNone = h("p", { class: "sm-empty", text: "Brak danych z karty graficznej (szczegóły są dostępne dla kart NVIDIA)." });
-  const gpuCard = card("gpu", "Karta graficzna", gpuSub, gpuBody, gpuNone);
+  const gpuNone = h("p", { class: "sm-empty", text: tr("Brak danych z karty graficznej (szczegóły są dostępne dla kart NVIDIA).") });
+  const gpuCard = card("gpu", tr("Karta graficzna"), gpuSub, gpuBody, gpuNone);
   gpuCard.style.setProperty("--sc", "var(--pink)");
 
-  const dRead = metric("Odczyt");
-  const dWrite = metric("Zapis");
-  const dActive = metric("Aktywność");
+  const dRead = metric(tr("Odczyt"));
+  const dWrite = metric(tr("Zapis"));
+  const dActive = metric(tr("Aktywność"));
   const sysTimes = () => sysSeries.t;
-  const readSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm", inspect: { format: fmtRate, label: "Odczyt", times: sysTimes } });
-  const writeSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm alt", inspect: { format: fmtRate, label: "Zapis", times: sysTimes } });
+  const readSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm", inspect: { format: fmtRate, label: tr("Odczyt"), times: sysTimes } });
+  const writeSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm alt", inspect: { format: fmtRate, label: tr("Zapis"), times: sysTimes } });
   const volumes = h("div", { class: "sm-volumes" });
-  const diskCard = card("hard-drive", "Dyski", h("p", { class: "sm-sub", text: "Wszystkie dyski razem" }), h("div", { class: "sm-metrics three" }, dRead.el, dWrite.el, dActive.el), h("div", { class: "sm-sparks" }, readSpark.el, writeSpark.el), volumes);
+  const diskCard = card("hard-drive", tr("Dyski"), h("p", { class: "sm-sub", text: tr("Wszystkie dyski razem") }), h("div", { class: "sm-metrics three" }, dRead.el, dWrite.el, dActive.el), h("div", { class: "sm-sparks" }, readSpark.el, writeSpark.el), volumes);
   diskCard.style.setProperty("--sc", "var(--gold)");
 
   const netSub = h("p", { class: "sm-sub" });
-  const nDown = metric("Pobieranie", "down");
-  const nUp = metric("Wysyłanie", "up");
-  const rxSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm", inspect: { format: fmtRate, label: "Pobieranie", times: sysTimes } });
-  const txSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm alt", inspect: { format: fmtRate, label: "Wysyłanie", times: sysTimes } });
-  const netCard = card("network", "Sieć", netSub, h("div", { class: "sm-metrics two" }, nDown.el, nUp.el), h("div", { class: "sm-sparks" }, rxSpark.el, txSpark.el));
+  const nDown = metric(tr("Pobieranie"), "down");
+  const nUp = metric(tr("Wysyłanie"), "up");
+  const rxSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm", inspect: { format: fmtRate, label: tr("Pobieranie"), times: sysTimes } });
+  const txSpark = createSpark({ max: "auto", className: "sm-spark sm-spark-sm alt", inspect: { format: fmtRate, label: tr("Wysyłanie"), times: sysTimes } });
+  const netCard = card("network", tr("Sieć"), netSub, h("div", { class: "sm-metrics two" }, nDown.el, nUp.el), h("div", { class: "sm-sparks" }, rxSpark.el, txSpark.el));
   netCard.style.setProperty("--sc", "var(--green)");
 
   const coreBars = [];
@@ -270,7 +271,7 @@ function liveTab() {
     cores.replaceChildren(
       ...Array.from({ length: n }, (_, i) => {
         const fill = h("i");
-        const el = h("span", { class: "sm-core", "data-tip": `Wątek ${i + 1}` }, fill);
+        const el = h("span", { class: "sm-core", "data-tip": tr`Wątek ${i + 1}` }, fill);
         coreBars.push({ el, fill, p: -1, c: "" });
         return el;
       })
@@ -284,11 +285,11 @@ function liveTab() {
     if (s.cores) cpuThreads.set(String(s.cores));
     cpuBig.set(pct(s.cpu), undefined, loadColor(s.cpu, "var(--cyan)"));
     cpuSpark.update(seriesOf("cpu"));
-    ramBig.set(fmtGB(s.ramUsed), `z ${fmtGB(s.ramTotal)}`);
-    setText(ramSub, `Zajęte ${pct(s.ram)}`);
+    ramBig.set(fmtGB(s.ramUsed), tr`z ${fmtGB(s.ramTotal)}`);
+    setText(ramSub, tr`Zajęte ${pct(s.ram)}`);
     ramSpark.update(seriesOf("ram"));
     ramBar.set(s.ram);
-    tipOnce(ramBar.el, Number.isFinite(s.ramUsed) ? `Zajęte ${fmtGB(s.ramUsed)} z ${fmtGB(s.ramTotal)} (${pct(s.ram)})` : "");
+    tipOnce(ramBar.el, Number.isFinite(s.ramUsed) ? tr`Zajęte ${fmtGB(s.ramUsed)} z ${fmtGB(s.ramTotal)} (${pct(s.ram)})` : "");
     ramUsed.set(pct(s.ram));
     ramFree.set(Number.isFinite(s.ramTotal) && Number.isFinite(s.ramUsed) ? fmtGB(Math.max(0, s.ramTotal - s.ramUsed)) : "-");
     ramAll.set(fmtGB(s.ramTotal));
@@ -308,9 +309,9 @@ function liveTab() {
       setText(gpuSub, g.name || "");
       gpuBig.set(pct(g.util), undefined, loadColor(g.util, "var(--pink)"));
       gpuSpark.update(seriesOf("gpu"));
-      setText(vramText, `${fmtGB(g.memUsed)} z ${fmtGB(g.memTotal)}`);
+      setText(vramText, tr`${fmtGB(g.memUsed)} z ${fmtGB(g.memTotal)}`);
       vramBar.set(g.memTotal ? (100 * g.memUsed) / g.memTotal : NaN);
-      tipOnce(vramBar.el, g.memTotal ? `Pamięć karty: zajęte ${fmtGB(g.memUsed)} z ${fmtGB(g.memTotal)} (${pct((100 * g.memUsed) / g.memTotal)})` : "");
+      tipOnce(vramBar.el, g.memTotal ? tr`Pamięć karty: zajęte ${fmtGB(g.memUsed)} z ${fmtGB(g.memTotal)} (${pct((100 * g.memUsed) / g.memTotal)})` : "");
       gTemp.set(Number.isFinite(g.temp) ? `${fmtNum(g.temp)}°C` : "-");
       const gt = Number.isFinite(g.temp) ? (g.temp >= 83 ? "hot" : g.temp >= 70 ? "warm" : "") : "";
       if (gTemp.el.dataset.tone !== gt) gTemp.el.dataset.tone = gt;
@@ -338,7 +339,7 @@ function liveTab() {
     cpuThreads.set(String(d.cpu?.threads || "-"));
     cpuProcs.set(fmtNum(d.procCount));
     const mhz = d.cpu?.mhz;
-    cpuClock.set(Number.isFinite(d.cpu?.perf) && mhz ? `${fmtNum((mhz * d.cpu.perf) / 100000, 2)} GHz` : Number.isFinite(d.cpu?.perf) ? `${Math.round(d.cpu.perf)}% bazowego` : "-");
+    cpuClock.set(Number.isFinite(d.cpu?.perf) && mhz ? `${fmtNum((mhz * d.cpu.perf) / 100000, 2)} GHz` : Number.isFinite(d.cpu?.perf) ? tr`${Math.round(d.cpu.perf)}% bazowego` : "-");
     const list = d.cpu?.cores || [];
     ensureCores(list.length);
     if (list.length) cores.classList.add("is-live");
@@ -348,7 +349,7 @@ function liveTab() {
       if (p !== b.p) {
         b.p = p;
         b.fill.style.transform = `scaleY(${p / 100})`;
-        b.el.dataset.tip = `Wątek ${i + 1}: ${Math.round(v)}%`;
+        b.el.dataset.tip = tr`Wątek ${i + 1}: ${Math.round(v)}%`;
       }
       const c = loadColor(v, "var(--cyan)");
       if (c !== b.c) b.el.style.setProperty("--sc", (b.c = c));
@@ -374,9 +375,9 @@ function liveTab() {
           volRows.set(v.id, r);
         }
         setText(r.name, `${v.id}${v.label ? ` ${v.label}` : ""}`);
-        setText(r.free, `${fmtBytes(v.free)} wolne z ${fmtBytes(v.size)}`);
+        setText(r.free, tr`${fmtBytes(v.free)} wolne z ${fmtBytes(v.size)}`);
         r.bar.set(v.size ? (100 * (v.size - v.free)) / v.size : 0);
-        tipOnce(r.el, v.size ? `Zajęte ${fmtBytes(v.size - v.free)} z ${fmtBytes(v.size)} (${pct((100 * (v.size - v.free)) / v.size)})` : "");
+        tipOnce(r.el, v.size ? tr`Zajęte ${fmtBytes(v.size - v.free)} z ${fmtBytes(v.size)} (${pct((100 * (v.size - v.free)) / v.size)})` : "");
         return r.el;
       })
     );
@@ -433,12 +434,12 @@ function liveTab() {
   }
 
   const rangeSeg = createSegmented({
-    label: "Zakres wykresów",
+    label: tr("Zakres wykresów"),
     value: range,
     options: RANGES.map(({ value, label }) => ({ value, label })),
     onChange: setRange,
   });
-  const rangeBar = h("div", { class: "sm-range" }, h("span", { class: "sm-range-label", text: "Wykresy" }), rangeSeg.el);
+  const rangeBar = h("div", { class: "sm-range" }, h("span", { class: "sm-range-label", text: tr("Wykresy") }), rangeSeg.el);
 
   paintLive();
   if (range !== "60") refreshHistory();
@@ -450,26 +451,26 @@ function liveTab() {
   return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
-const plProc = (n) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? "procesy" : "procesów");
+const plProc = (n) => (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? tr("procesy") : tr("procesów"));
 
 function procsTab() {
   let sort = "cpu";
   let filter = "";
-  const search = h("input", { class: "input", type: "search", placeholder: "Szukaj procesu…", autocomplete: "off", enterkeyhint: "search", "aria-label": "Szukaj procesu" });
+  const search = h("input", { class: "input", type: "search", placeholder: tr("Szukaj procesu…"), autocomplete: "off", enterkeyhint: "search", "aria-label": tr("Szukaj procesu") });
   const sortSeg = createSegmented({
-    label: "Sortuj",
+    label: tr("Sortuj"),
     value: sort,
     options: [
-      { value: "cpu", label: "Procesor", icon: "cpu" },
-      { value: "mem", label: "Pamięć", icon: "memory-stick" },
+      { value: "cpu", label: tr("Procesor"), icon: "cpu" },
+      { value: "mem", label: tr("Pamięć"), icon: "memory-stick" },
     ],
     onChange: (v) => {
       sort = v;
       paint(state.live.sys);
     },
   });
-  const list = h("div", { class: "sm-procs", role: "table", "aria-label": "Procesy" });
-  const note = h("p", { class: "field-hint", text: "Najbardziej obciążające procesy (zgrupowane po nazwie, jak w Menedżerze zadań). Odświeżane co 2 sekundy." });
+  const list = h("div", { class: "sm-procs", role: "table", "aria-label": tr("Procesy") });
+  const note = h("p", { class: "field-hint", text: tr("Najbardziej obciążające procesy (zgrupowane po nazwie, jak w Menedżerze zadań). Odświeżane co 2 sekundy.") });
   const rows = new Map();
 
   function row(p) {
@@ -493,9 +494,9 @@ function procsTab() {
     } };
   }
 
-  const head = h("div", { class: "sm-proc sm-proc-head", role: "row" }, h("span"), h("span", { role: "columnheader", text: "Proces" }), h("span", { role: "columnheader", text: "Procesor" }), h("span", { role: "columnheader", text: "Pamięć" }));
-  const loading = h("p", { class: "sm-empty", text: "Odczytuję procesy…" });
-  const none = h("p", { class: "sm-empty", text: "Brak pasujących procesów" });
+  const head = h("div", { class: "sm-proc sm-proc-head", role: "row" }, h("span"), h("span", { role: "columnheader", text: tr("Proces") }), h("span", { role: "columnheader", text: tr("Procesor") }), h("span", { role: "columnheader", text: tr("Pamięć") }));
+  const loading = h("p", { class: "sm-empty", text: tr("Odczytuję procesy…") });
+  const none = h("p", { class: "sm-empty", text: tr("Brak pasujących procesów") });
 
   function paint(d) {
     if (!d) {
@@ -536,7 +537,7 @@ const yesNo = (v) => (v ? v : "-");
 function dateOnly(s) {
   if (!s) return "";
   const d = new Date(s);
-  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(d.getTime()) ? String(s) : d.toLocaleDateString(locale(), { day: "numeric", month: "long", year: "numeric" });
 }
 
 function hwSections(hw) {
@@ -547,62 +548,62 @@ function hwSections(hw) {
       title: "System",
       rows: [
         ["System", hw.os?.name],
-        ["Wersja", [hw.os?.version, hw.os?.build ? `kompilacja ${hw.os.build}` : ""].filter(Boolean).join(", ")],
-        ["Architektura", hw.os?.arch],
-        ["Nazwa komputera", hw.hostname],
-        ["Producent", [hw.computer?.maker, hw.computer?.model].filter(Boolean).join(" ")],
-        ["Uruchomiony", hw.os?.boot ? `${dateOnly(hw.os.boot)} (${formatUptime(hw.uptime)} temu)` : ""],
+        [tr("Wersja"), [hw.os?.version, hw.os?.build ? tr`kompilacja ${hw.os.build}` : ""].filter(Boolean).join(", ")],
+        [tr("Architektura"), hw.os?.arch],
+        [tr("Nazwa komputera"), hw.hostname],
+        [tr("Producent"), [hw.computer?.maker, hw.computer?.model].filter(Boolean).join(" ")],
+        [tr("Uruchomiony"), hw.os?.boot ? tr`${dateOnly(hw.os.boot)} (${formatUptime(hw.uptime)} temu)` : ""],
       ],
     },
     {
       icon: "cpu",
-      title: "Procesor",
+      title: tr("Procesor"),
       rows: [
         ["Model", hw.cpu?.name],
-        ["Rdzenie / wątki", hw.cpu ? `${hw.cpu.cores} / ${hw.cpu.threads}` : ""],
-        ["Taktowanie bazowe", hw.cpu?.mhz ? `${fmtNum(hw.cpu.mhz / 1000, 2)} GHz` : ""],
-        ["Pamięć podręczna", [hw.cpu?.l2 ? `L2 ${fmtBytes(hw.cpu.l2 * 1024)}` : "", hw.cpu?.l3 ? `L3 ${fmtBytes(hw.cpu.l3 * 1024)}` : ""].filter(Boolean).join(", ")],
-        ["Gniazdo", hw.cpu?.socket],
+        [tr("Rdzenie / wątki"), hw.cpu ? `${hw.cpu.cores} / ${hw.cpu.threads}` : ""],
+        [tr("Taktowanie bazowe"), hw.cpu?.mhz ? `${fmtNum(hw.cpu.mhz / 1000, 2)} GHz` : ""],
+        [tr("Pamięć podręczna"), [hw.cpu?.l2 ? `L2 ${fmtBytes(hw.cpu.l2 * 1024)}` : "", hw.cpu?.l3 ? `L3 ${fmtBytes(hw.cpu.l3 * 1024)}` : ""].filter(Boolean).join(", ")],
+        [tr("Gniazdo"), hw.cpu?.socket],
       ],
     },
     {
       icon: "circuit-board",
-      title: "Płyta główna",
+      title: tr("Płyta główna"),
       rows: [
         ["Model", [hw.board?.maker, hw.board?.model].filter(Boolean).join(" ")],
-        ["BIOS", [hw.board?.bios, hw.board?.biosDate ? `z ${dateOnly(hw.board.biosDate)}` : ""].filter(Boolean).join(" ")],
+        ["BIOS", [hw.board?.bios, hw.board?.biosDate ? tr`z dnia ${dateOnly(hw.board.biosDate)}` : ""].filter(Boolean).join(" ")],
       ],
     },
     {
       icon: "memory-stick",
-      title: "Pamięć RAM",
+      title: tr("Pamięć RAM"),
       rows: [
-        ["Razem", `${fmtBytes(ramTotal)}${hw.ramSlots ? `, zajęte gniazda ${(hw.ram || []).length} z ${hw.ramSlots}` : ""}`],
+        [tr("Razem"), hw.ramSlots ? tr`${fmtBytes(ramTotal)}, zajęte gniazda ${(hw.ram || []).length} z ${hw.ramSlots}` : fmtBytes(ramTotal)],
         ...(hw.ram || []).map((m, i) => [
-          `Moduł ${i + 1}`,
+          tr`Moduł ${i + 1}`,
           [fmtBytes(m.size), m.typeName, m.speed ? `${m.speed} MT/s` : "", m.maker && m.maker !== "Unknown" ? m.maker : "", m.part].filter(Boolean).join(" · "),
         ]),
       ],
     },
     ...(hw.gpus || []).map((g, i, all) => ({
       icon: "gpu",
-      title: all.length > 1 ? `Karta graficzna ${i + 1}` : "Karta graficzna",
+      title: all.length > 1 ? tr`Karta graficzna ${i + 1}` : tr("Karta graficzna"),
       rows: [
         ["Model", g.name],
-        ["Pamięć (VRAM)", g.vram ? fmtBytes(g.vram) : ""],
-        ["Sterownik", [g.driver, g.driverDate ? `z ${dateOnly(g.driverDate)}` : ""].filter(Boolean).join(" ")],
-        ["Obraz", g.w ? `${g.w} × ${g.h}${g.hz ? `, ${g.hz} Hz` : ""}` : ""],
+        [tr("Pamięć (VRAM)"), g.vram ? fmtBytes(g.vram) : ""],
+        [tr("Sterownik"), [g.driver, g.driverDate ? tr`z dnia ${dateOnly(g.driverDate)}` : ""].filter(Boolean).join(" ")],
+        [tr("Obraz"), g.w ? `${g.w} × ${g.h}${g.hz ? `, ${g.hz} Hz` : ""}` : ""],
       ],
     })),
     {
       icon: "hard-drive",
-      title: "Dyski",
-      rows: (hw.disks || []).map((d) => [d.name, [fmtBytes(d.size), d.media, d.bus, d.health === "Healthy" ? "sprawny" : d.health].filter(Boolean).join(" · ")]),
+      title: tr("Dyski"),
+      rows: (hw.disks || []).map((d) => [d.name, [fmtBytes(d.size), d.media, d.bus, d.health === "Healthy" ? tr("sprawny") : d.health].filter(Boolean).join(" · ")]),
     },
-    { icon: "monitor", title: "Monitory", rows: (hw.monitors || []).map((m, i) => [`Monitor ${i + 1}`, [m.maker, m.name].filter(Boolean).join(" ")]) },
-    { icon: "network", title: "Sieć", rows: (hw.nics || []).map((n) => [n.name, [n.desc, n.speed].filter(Boolean).join(" · ")]) },
-    { icon: "speaker", title: "Dźwięk", rows: (hw.audio || []).map((a, i) => [`Urządzenie ${i + 1}`, a]) },
-    hw.battery ? { icon: "battery", title: "Bateria", rows: [["Stan", `${hw.battery.charge ?? "-"}%`], ["Zasilanie", hw.battery.status || ""]] } : null,
+    { icon: "monitor", title: tr("Monitory"), rows: (hw.monitors || []).map((m, i) => [tr`Monitor ${i + 1}`, [m.maker, m.name].filter(Boolean).join(" ")]) },
+    { icon: "network", title: tr("Sieć"), rows: (hw.nics || []).map((n) => [n.name, [n.desc, n.speed].filter(Boolean).join(" · ")]) },
+    { icon: "speaker", title: tr("Dźwięk"), rows: (hw.audio || []).map((a, i) => [tr`Urządzenie ${i + 1}`, a]) },
+    hw.battery ? { icon: "battery", title: tr("Bateria"), rows: [[tr("Stan"), `${hw.battery.charge ?? "-"}%`], [tr("Zasilanie"), hw.battery.status || ""]] } : null,
   ].filter(Boolean);
   return sections.map((s) => ({ ...s, rows: s.rows.filter(([, v]) => v !== undefined && v !== null && v !== "") }));
 }
@@ -615,10 +616,10 @@ function hwText(hw) {
 }
 
 function hardwareTab() {
-  const host = h("div", { class: "hw-grid" }, h("div", { class: "sm-empty sm-loading" }, icon("loader-circle"), h("span", { text: "Odczytuję podzespoły… to trwa kilka sekund" })));
+  const host = h("div", { class: "hw-grid" }, h("div", { class: "sm-empty sm-loading" }, icon("loader-circle"), h("span", { text: tr("Odczytuję podzespoły… to trwa kilka sekund") })));
   let hw = null;
-  const refreshBtn = h("button", { class: "btn btn-soft btn-sm", type: "button" }, icon("refresh-cw"), "Odśwież");
-  const copyBtn = h("button", { class: "btn btn-soft btn-sm", type: "button", disabled: true }, icon("copy"), "Kopiuj jako tekst");
+  const refreshBtn = h("button", { class: "btn btn-soft btn-sm", type: "button" }, icon("refresh-cw"), tr("Odśwież"));
+  const copyBtn = h("button", { class: "btn btn-soft btn-sm", type: "button", disabled: true }, icon("copy"), tr("Kopiuj jako tekst"));
   const paint = () => {
     host.replaceChildren(
       ...hwSections(hw)
@@ -640,7 +641,7 @@ function hardwareTab() {
       copyBtn.disabled = false;
       paint();
     } catch (err) {
-      host.replaceChildren(h("p", { class: "sm-empty", text: `Nie udało się odczytać podzespołów: ${err.message}` }));
+      host.replaceChildren(h("p", { class: "sm-empty", text: tr`Nie udało się odczytać podzespołów: ${err.message}` }));
     } finally {
       refreshBtn.disabled = false;
     }
@@ -649,10 +650,10 @@ function hardwareTab() {
   copyBtn.addEventListener("click", async () => {
     if (!hw) return;
     const ok = await copyText(hwText(hw));
-    toast(ok ? "Skopiowano listę podzespołów" : "Nie udało się skopiować", { type: ok ? "ok" : "err", icon: "copy" });
+    toast(ok ? tr("Skopiowano listę podzespołów") : tr("Nie udało się skopiować"), { type: ok ? "ok" : "err", icon: "copy" });
   });
   load(false);
-  const el = h("div", { class: "form-stack" }, h("div", { class: "sm-tools end" }, h("p", { class: "field-hint", text: "Bez numerów seryjnych i adresów sprzętowych." }), refreshBtn, copyBtn), host);
+  const el = h("div", { class: "form-stack" }, h("div", { class: "sm-tools end" }, h("p", { class: "field-hint", text: tr("Bez numerów seryjnych i adresów sprzętowych.") }), refreshBtn, copyBtn), host);
   return { el, destroy() {} };
 }
 
@@ -677,14 +678,14 @@ export function openSysMonitor(tab = "live", { instant = false } = {}) {
     if (dir && !reduceMotion()) animate(current.el, [{ opacity: 0, transform: `translateX(${dir * 22}px)` }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE.out });
   };
   const seg = createSegmented({
-    label: "Widok",
+    label: tr("Widok"),
     value: tab,
     full: true,
     options: [
-      { value: "live", label: "Na żywo", icon: "activity" },
-      { value: "procs", label: "Procesy", icon: "list-ordered" },
-      { value: "hw", label: "Sprzęt", icon: "circuit-board" },
-      { value: "fans", label: "Wentylatory", icon: "fan" },
+      { value: "live", label: tr("Na żywo"), icon: "activity" },
+      { value: "procs", label: tr("Procesy"), icon: "list-ordered" },
+      { value: "hw", label: tr("Sprzęt"), icon: "circuit-board" },
+      { value: "fans", label: tr("Wentylatory"), icon: "fan" },
     ],
     onChange: show,
   });
@@ -692,8 +693,8 @@ export function openSysMonitor(tab = "live", { instant = false } = {}) {
   show(tab);
   const tabsBar = h("div", { class: "sm-tabs" }, seg.el);
   const dlg = openDialog({
-    title: "Monitor komputera",
-    subtitle: state.info?.hostname ? `Komputer ${state.info.hostname}` : "",
+    title: tr("Monitor komputera"),
+    subtitle: state.info?.hostname ? tr`Komputer ${state.info.hostname}` : "",
     icon: "activity",
     size: "xl",
     className: "sysmon-dlg",

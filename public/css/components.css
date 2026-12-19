@@ -107,7 +107,7 @@
   cursor: pointer; text-align: left; width: 100%;
 }
 .toggle-row .tr-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.toggle-row .tr-title { font-weight: 600; font-size: 14.5px; display: flex; gap: 8px; align-items: center; }
+.toggle-row .tr-title { overflow-wrap: anywhere; font-weight: 600; font-size: 14.5px; display: flex; gap: 8px; align-items: center; }
 .toggle-row .tr-desc { font-size: 12.5px; color: var(--text-3); }
 .toggle-row:disabled { cursor: default; opacity: 0.55; }
 
@@ -402,7 +402,7 @@ dialog.dlg[open] { display: grid; }
 .dlg-icon { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: color-mix(in oklab, var(--brand-1) 16%, transparent); color: var(--brand-1); flex: 0 0 auto; font-size: 21px; }
 .dlg-icon svg.i { width: 21px; height: 21px; }
 .dlg-titles { flex: 1; min-width: 0; }
-.dlg-titles h2 { font-size: 18px; }
+.dlg-titles h2 { font-size: 18px; overflow-wrap: anywhere; }
 .dlg-titles p { font-size: 13px; color: var(--text-3); margin-top: 2px; }
 .dlg-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 6px var(--dlg-px) 20px; display: flex; flex-direction: column; gap: 18px; }
 .dlg-body.flush { padding: 0; gap: 0; }

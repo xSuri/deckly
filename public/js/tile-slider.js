@@ -5,6 +5,7 @@ import { audioData, loadAudio, setAppLevel } from "./audio.js";
 import { lampLevel, smartOptimistic } from "./live-tiles.js";
 import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
+import { tr } from "./i18n.js";
 
 export function slideKind(b) {
   const a = b?.action;
@@ -46,10 +47,10 @@ async function sendBrightness(b, level) {
   try {
     await api("/action", {
       method: "POST",
-      body: { action, label: b.label || "Jasność", icon: "sun", color: b.color || "", client: CLIENT_ID, device: DEVICE },
+      body: { action, label: b.label || tr("Jasność"), icon: "sun", color: b.color || "", client: CLIENT_ID, device: DEVICE },
     });
   } catch (err) {
-    if (!err.pin) toast(`${b.label || "Jasność"}: nie udało się`, { type: "err", detail: err.message });
+    if (!err.pin) toast(tr`${b.label || tr("Jasność")}: nie udało się`, { type: "err", detail: err.message });
   }
 }
 

@@ -1,4 +1,5 @@
 (function () {
+  if (window.DECKLY_LANG) document.documentElement.lang = window.DECKLY_LANG.lang;
   try {
     for (var k = localStorage.length - 1; k >= 0; k--) {
       var key = localStorage.key(k);

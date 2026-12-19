@@ -1,5 +1,6 @@
 import { state, emit, DEVICE, DEVICE_ID } from "./state.js";
 import { debounce } from "./utils.js";
+import { tr } from "./i18n.js";
 
 export class ApiError extends Error {
   constructor(message, { status, pin, retryAfter } = {}) {
@@ -19,11 +20,11 @@ export async function api(path, { method = "GET", body, headers = {}, signal } =
     res = await fetch(`/api${path}`, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body), signal });
   } catch (err) {
     if (err.name === "AbortError") throw err;
-    throw new ApiError("Brak połączenia z komputerem", { status: 0 });
+    throw new ApiError(tr("Brak połączenia z komputerem"), { status: 0 });
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) {
-    const err = new ApiError(data.error || `Błąd ${res.status}`, { status: res.status, pin: data.pin, retryAfter: data.retryAfter });
+    const err = new ApiError(data.error || tr`Błąd ${res.status}`, { status: res.status, pin: data.pin, retryAfter: data.retryAfter });
     if (err.pin && (res.status === 401 || res.status === 429)) emit("auth-required", err);
     throw err;
   }
@@ -109,7 +110,7 @@ export function connectWS() {
     state.online = false;
     if (manualClose) return;
     if (e.code === 4001) {
-      emit("auth-required", new ApiError("Nieprawidłowy PIN", { pin: true }));
+      emit("auth-required", new ApiError(tr("Nieprawidłowy PIN"), { pin: true }));
       return;
     }
     clearTimeout(offlineTimer);

@@ -4,6 +4,7 @@ import { goToPage } from "./deck.js";
 import { dialogOpen } from "./ui/dialog.js";
 import { openMenu } from "./ui/popover.js";
 import { appIconEl } from "./app-icons.js";
+import { tr } from "./i18n.js";
 
 const QUIET_MS = 8000;
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
@@ -56,7 +57,7 @@ function paintChip() {
   if (!head) return;
   const show = Boolean(auto && currentPage()?.id === auto.to);
   if (!chip) {
-    chip = h("span", { class: "page-auto", "data-tip": "Strona pokazana sama, bo ten program jest na wierzchu na komputerze" }, icon("focus"), h("span"));
+    chip = h("span", { class: "page-auto", "data-tip": tr("Strona pokazana sama, bo ten program jest na wierzchu na komputerze") }, icon("focus"), h("span"));
   }
   if (show) {
     chip.lastChild.textContent = auto.name;
@@ -95,8 +96,8 @@ export function pageAppsField(initial = []) {
   let apps = [...new Set(initial)];
   const nameOf = (app) => state.live.recentApps.find((a) => a.app === app)?.name || app;
   const list = h("div", { class: "chips sm page-apps" });
-  const add = h("button", { class: "chip chip-add", type: "button" }, icon("plus"), "Dodaj program");
-  const custom = h("input", { class: "input page-apps-input", type: "text", maxlength: "64", autocomplete: "off", spellcheck: "false", placeholder: "Nazwa procesu, np. code", hidden: true, enterkeyhint: "done" });
+  const add = h("button", { class: "chip chip-add", type: "button" }, icon("plus"), tr("Dodaj program"));
+  const custom = h("input", { class: "input page-apps-input", type: "text", maxlength: "64", autocomplete: "off", spellcheck: "false", placeholder: tr("Nazwa procesu, np. code"), hidden: true, enterkeyhint: "done" });
 
   const paint = () => {
     list.replaceChildren(
@@ -104,7 +105,7 @@ export function pageAppsField(initial = []) {
         ...apps.map((app) =>
           h(
             "button",
-            { class: "chip is-on", type: "button", "aria-label": `Usuń ${nameOf(app)}`, "data-tip": `Proces: ${app}`, onClick: () => { haptic(6); apps = apps.filter((x) => x !== app); paint(); } },
+            { class: "chip is-on", type: "button", "aria-label": tr`Usuń ${nameOf(app)}`, "data-tip": tr`Proces: ${app}`, onClick: () => { haptic(6); apps = apps.filter((x) => x !== app); paint(); } },
             appIconEl({ proc: app }, { size: 32, fallback: "app-window", className: "chip-app-ico" }),
             h("span", { text: nameOf(app) }),
             icon("x")
@@ -126,12 +127,12 @@ export function pageAppsField(initial = []) {
     openMenu(
       add,
       [
-        recent.length ? { head: h("span", { class: "menu-title" }, icon("history"), h("span", { text: "Ostatnio na komputerze" })) } : { head: h("span", { class: "menu-title is-note" }, icon("info"), h("span", { text: "Przełącz się na komputerze na program, a pojawi się tutaj" })) },
+        recent.length ? { head: h("span", { class: "menu-title" }, icon("history"), h("span", { text: tr("Ostatnio na komputerze") })) } : { head: h("span", { class: "menu-title is-note" }, icon("info"), h("span", { text: tr("Przełącz się na komputerze na program, a pojawi się tutaj") })) },
         ...recent.map((a) => ({ label: a.name, iconNode: appIconEl({ proc: a.app }, { size: 48, fallback: "app-window", className: "menu-app-ico" }), onClick: () => push(a.app) })),
         "sep",
-        { label: "Wpisz nazwę procesu", iconNode: icon("keyboard"), onClick: () => { custom.hidden = false; custom.focus(); } },
+        { label: tr("Wpisz nazwę procesu"), iconNode: icon("keyboard"), onClick: () => { custom.hidden = false; custom.focus(); } },
       ],
-      { title: "Program" }
+      { title: tr("Program") }
     );
   });
   custom.addEventListener("keydown", (e) => {
@@ -147,10 +148,10 @@ export function pageAppsField(initial = []) {
   const el = h(
     "div",
     { class: "field" },
-    h("span", { class: "field-label" }, "Przy programach", h("span", { class: "opt", text: "strona pokaże się sama" })),
+    h("span", { class: "field-label" }, tr("Przy programach"), h("span", { class: "opt", text: tr("strona pokaże się sama") })),
     list,
     custom,
-    h("p", { class: "field-hint", text: "Gdy na komputerze przejdziesz do takiego programu, panel sam otworzy tę stronę, a potem wróci." })
+    h("p", { class: "field-hint", text: tr("Gdy na komputerze przejdziesz do takiego programu, panel sam otworzy tę stronę, a potem wróci.") })
   );
   return {
     el,

@@ -4,6 +4,7 @@ import { flashTile } from "./run.js";
 import { loadSmartDevices } from "./smarthome.js";
 import { mediaView } from "./media.js";
 import { presetActive } from "./presets.js";
+import { tr } from "./i18n.js";
 
 let grid = null;
 const smart = new Map();
@@ -11,7 +12,7 @@ let smartT = 0;
 let smartRefreshT = 0;
 
 const DEVICE_ICON = { phone: "smartphone", tablet: "tablet", desktop: "laptop" };
-const DEVICE_NAME = { phone: "telefonie", tablet: "tablecie", desktop: "komputerze" };
+const DEVICE_NAME = { phone: tr("telefonie"), tablet: tr("tablecie"), desktop: tr("komputerze") };
 const WARM = "#ffd29a";
 
 const tileOf = (id) => (id && grid ? grid.querySelector(`.tile[data-id="${CSS.escape(id)}"]`) : null);
@@ -59,13 +60,13 @@ function paintTile(tile) {
     tile.classList.toggle("is-mic-off", m === 1);
     tile.classList.toggle("is-on", m === 1);
     tile.classList.toggle("is-dim", m === -1);
-    setSub(tile, m === 1 ? "Wyciszony" : m === 0 ? "Włączony" : "", m === 1 ? "alert" : m === 0 ? "ok" : "");
+    setSub(tile, m === 1 ? tr("Wyciszony") : m === 0 ? tr("Włączony") : "", m === 1 ? "alert" : m === 0 ? "ok" : "");
   } else if (kind === "lamp") {
     const s = smart.get(tile.dataset.device);
     const lit = Boolean(s?.on);
     tile.classList.toggle("is-lamp-on", lit);
     tile.classList.toggle("is-lamp-off", Boolean(s) && !lit);
-    setSub(tile, s ? (lit ? `Włączona · ${Math.round(s.level ?? 100)}%` : "Wyłączona") : "", lit ? "lamp" : "");
+    setSub(tile, s ? (lit ? tr`Włączona · ${Math.round(s.level ?? 100)}%` : tr("Wyłączona")) : "", lit ? "lamp" : "");
     if (lit) {
       const color = s.mode === "colour" && s.color ? s.color : WARM;
       if (tile.style.getPropertyValue("--lamp") !== color) tile.style.setProperty("--lamp", color);
@@ -75,21 +76,21 @@ function paintTile(tile) {
     const v = mediaView();
     const playing = Boolean(v?.active && v.playing);
     tile.classList.toggle("is-on", playing);
-    setSub(tile, playing ? v.title || "Gra" : "", playing ? "accent" : "");
+    setSub(tile, playing ? v.title || tr("Gra") : "", playing ? "accent" : "");
   } else if (kind === "service") {
     const s = state.live.services?.[tile.dataset.service];
     const on = s === "running";
-    const verb = finePointer() ? "kliknij" : "dotknij";
+    const verb = finePointer() ? tr("kliknij") : tr("dotknij");
     tile.classList.toggle("is-on", on);
     tile.classList.toggle("is-live", on);
     tile.classList.toggle("is-pending", s === "pending");
     tile.classList.toggle("is-dim", s === "missing");
     const toggle = tile.dataset.op === "toggle";
     const text =
-      s === "running" ? (toggle ? `Działa · ${verb}, by zatrzymać` : "Działa")
-      : s === "stopped" ? (toggle ? `Zatrzymany · ${verb}, by włączyć` : "Zatrzymany")
-      : s === "pending" ? "Chwileczkę…"
-      : s === "missing" ? "Nie zainstalowano"
+      s === "running" ? (toggle ? tr`Działa · ${verb}, by zatrzymać` : tr("Działa"))
+      : s === "stopped" ? (toggle ? tr`Zatrzymany · ${verb}, by włączyć` : tr("Zatrzymany"))
+      : s === "pending" ? tr("Chwileczkę…")
+      : s === "missing" ? tr("Nie zainstalowano")
       : "";
     setSub(tile, text, on ? "ok" : s === "pending" ? "accent" : "");
   } else if (kind === "preset") {
@@ -97,9 +98,9 @@ function paintTile(tile) {
     if (tile.classList.contains("is-on") !== active) {
       tile.classList.toggle("is-on", active);
       if (active) tile.dataset.tipWas ??= tile.dataset.tip || "";
-      tile.dataset.tip = active ? "Działa. Kliknij, aby wrócić do stanu sprzed presetu" : tile.dataset.tipWas || tile.dataset.tip;
+      tile.dataset.tip = active ? tr("Działa. Kliknij, aby wrócić do stanu sprzed presetu") : tile.dataset.tipWas || tile.dataset.tip;
     }
-    setSub(tile, active ? `Działa · ${finePointer() ? "kliknij" : "dotknij"}, by wrócić` : "", active ? "accent" : "");
+    setSub(tile, active ? tr`Działa · ${finePointer() ? tr("kliknij") : tr("dotknij")}, by wrócić` : "", active ? "accent" : "");
   }
 }
 
@@ -152,7 +153,7 @@ function echo(tile, entry) {
     h("b", {}, icon(DEVICE_ICON[entry.device] || "smartphone"))
   );
   tile.append(badge);
-  tile.setAttribute("data-echo", `Kliknięto na ${DEVICE_NAME[entry.device] || "innym urządzeniu"}`);
+  tile.setAttribute("data-echo", tr`Kliknięto na ${DEVICE_NAME[entry.device] || tr("innym urządzeniu")}`);
   const ring = badge.firstChild;
   const chip = badge.lastChild;
   if (!reduceMotion()) {

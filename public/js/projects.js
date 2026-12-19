@@ -5,24 +5,25 @@ import { toast } from "./ui/toast.js";
 import { onTick, sizeModes, cascadeIn } from "./widget-kit.js";
 import { openMenu } from "./ui/popover.js";
 import { CLIENT_ID, DEVICE } from "./state.js";
+import { tr } from "./i18n.js";
 
 const POLL_S = 15;
 
 const OPEN_WITH = [
-  { how: "code", label: "Otwórz w VS Code", icon: "code" },
-  { how: "terminal", label: "Terminal w tym folderze", icon: "terminal" },
-  { how: "claude", label: "Claude Code w tym folderze", icon: "bot" },
-  { how: "explorer", label: "Pokaż w Eksploratorze", icon: "folder-open" },
+  { how: "code", label: tr("Otwórz w VS Code"), icon: "code" },
+  { how: "terminal", label: tr("Terminal w tym folderze"), icon: "terminal" },
+  { how: "claude", label: tr("Claude Code w tym folderze"), icon: "bot" },
+  { how: "explorer", label: tr("Pokaż w Eksploratorze"), icon: "folder-open" },
 ];
 
 export async function openProject(p, how = "code", { quiet = false } = {}) {
   haptic(10);
   try {
     await api("/projects/open", { method: "POST", body: { id: p.id, how, client: CLIENT_ID, device: DEVICE } });
-    if (!quiet) toast(OPEN_WITH.find((o) => o.how === how)?.label || "Otwarto", { type: "ok", icon: OPEN_WITH.find((o) => o.how === how)?.icon || "code", detail: p.name });
+    if (!quiet) toast(OPEN_WITH.find((o) => o.how === how)?.label || tr("Otwarto"), { type: "ok", icon: OPEN_WITH.find((o) => o.how === how)?.icon || "code", detail: p.name });
     return true;
   } catch (err) {
-    if (!err.pin) toast("Nie udało się otworzyć projektu", { type: "err", detail: err.message });
+    if (!err.pin) toast(tr("Nie udało się otworzyć projektu"), { type: "err", detail: err.message });
     return false;
   }
 }
@@ -30,21 +31,21 @@ export async function openProject(p, how = "code", { quiet = false } = {}) {
 function gitText(g) {
   if (!g) return "";
   if (g.changes === null) return g.branch || "";
-  const ch = g.changes ? `${g.changes} ${plural(g.changes, "zmiana", "zmiany", "zmian")}` : "bez zmian";
+  const ch = g.changes ? `${g.changes} ${plural(g.changes, "zmiana", "zmiany", "zmian")}` : tr("bez zmian");
   return g.branch ? `${g.branch} · ${ch}` : ch;
 }
 
 export function projectsWidget() {
   const count = h("span", { class: "pj-count" });
-  const head = h("div", { class: "pj-head" }, h("span", { class: "w-title" }, icon("folder-open"), "Projekty"), count);
+  const head = h("div", { class: "pj-head" }, h("span", { class: "w-title" }, icon("folder-open"), tr("Projekty")), count);
   const list = h("div", { class: "pj-list" });
-  const emptyText = h("span", { text: "Otwórz folder w VS Code, a pojawi się tutaj" });
-  const empty = h("div", { class: "pj-empty" }, icon("folder-open"), h("b", { text: "Brak projektów" }), emptyText);
-  const mini = h("button", { class: "pj-mini fx", type: "button", "aria-label": "Ostatnie projekty" }, icon("folder-open"), h("span", { class: "pj-mini-l", text: "Projekty" }));
+  const emptyText = h("span", { text: tr("Otwórz folder w VS Code, a pojawi się tutaj") });
+  const empty = h("div", { class: "pj-empty" }, icon("folder-open"), h("b", { text: tr("Brak projektów") }), emptyText);
+  const mini = h("button", { class: "pj-mini fx", type: "button", "aria-label": tr("Ostatnie projekty") }, icon("folder-open"), h("span", { class: "pj-mini-l", text: tr("Projekty") }));
   mini.addEventListener("click", () => {
     haptic(6);
-    if (!items.length) return toast("Brak ostatnich projektów", { type: "info", icon: "folder-open" });
-    openMenu(mini, items.map((p) => ({ label: p.name, iconNode: icon("code"), onClick: () => openProject(p) })), { title: "Otwórz w VS Code" });
+    if (!items.length) return toast(tr("Brak ostatnich projektów"), { type: "info", icon: "folder-open" });
+    openMenu(mini, items.map((p) => ({ label: p.name, iconNode: icon("code"), onClick: () => openProject(p) })), { title: tr("Otwórz w VS Code") });
   });
   const el = h("div", { class: "widget w-pj", "data-loading": "" }, head, list, empty, mini);
 
@@ -73,7 +74,7 @@ export function projectsWidget() {
       const dot = h("span", { class: "pj-dot", "aria-hidden": "true" });
       const main = h(
         "button",
-        { class: "pj-main", type: "button", "aria-label": `Otwórz ${p.name} w VS Code`, "data-tip": "Otwórz w VS Code", onClick: () => openProject(p) },
+        { class: "pj-main", type: "button", "aria-label": tr`Otwórz ${p.name} w VS Code`, "data-tip": tr("Otwórz w VS Code"), onClick: () => openProject(p) },
         h("span", { class: "pj-ico" }, icon("code"), dot),
         h("span", { class: "pj-text" }, name, h("span", { class: "pj-sub" }, icon("git-branch"), branch, when)),
         h("span", { class: "w-go", "aria-hidden": "true" }, icon("arrow-up-right"))
@@ -83,14 +84,14 @@ export function projectsWidget() {
         e.stopPropagation();
         menuFor(main, r.p);
       });
-      const more = h("button", { class: "pj-btn fx", type: "button", "aria-label": `Więcej dla ${p.name}`, "data-tip": "Terminal, Claude Code, folder", onClick: (e) => { e.stopPropagation(); menuFor(more, r.p); } }, icon("ellipsis"));
+      const more = h("button", { class: "pj-btn fx", type: "button", "aria-label": tr`Więcej dla ${p.name}`, "data-tip": tr("Terminal, Claude Code, folder"), onClick: (e) => { e.stopPropagation(); menuFor(more, r.p); } }, icon("ellipsis"));
       r = { el: h("div", { class: "pj-row w-row fx-card" }, main, more), branch, when, dot, p };
       rows.set(p.id, r);
     }
     r.p = p;
     const g = p.git;
     r.el.classList.toggle("no-git", !g);
-    setText(r.branch, g ? gitText(g) : "bez Git");
+    setText(r.branch, g ? gitText(g) : tr("bez Git"));
     setText(r.when, ` · ${timeAgo(p.at)}`);
     r.dot.dataset.state = !g || g.changes === null ? "" : g.changes ? "dirty" : "clean";
     return r.el;
@@ -106,7 +107,7 @@ export function projectsWidget() {
     el.classList.toggle("is-empty", !items.length);
     const dirty = items.filter((p) => p.git?.changes > 0).length;
     rollText(count, dirty ? String(dirty) : "");
-    count.dataset.tip = dirty ? `${plural(dirty, "projekt ma", "projekty mają", "projektów ma")} niezapisane w Git zmiany` : "";
+    count.dataset.tip = dirty ? tr`${plural(dirty, "projekt ma", "projekty mają", "projektów ma")} niezapisane w Git zmiany` : "";
   }
 
   async function load() {
@@ -122,7 +123,7 @@ export function projectsWidget() {
       if (!loaded) {
         loaded = true;
         items = [];
-        emptyText.textContent = err.message || "Nie udało się odczytać projektów";
+        emptyText.textContent = err.message || tr("Nie udało się odczytać projektów");
         paint();
       }
       el.classList.add("is-err");

@@ -4,15 +4,16 @@ import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { openMenu } from "./ui/popover.js";
 import { appIconEl } from "./app-icons.js";
+import { tr } from "./i18n.js";
 
 const LABELS = {
-  playpause: "Odtwórz / pauza",
-  next: "Następny utwór",
-  prev: "Poprzedni utwór",
-  stop: "Zatrzymaj",
-  shuffle: "Losowo",
-  repeat: "Powtarzanie",
-  seek: "Przewijanie",
+  playpause: tr("Odtwórz / pauza"),
+  next: tr("Następny utwór"),
+  prev: tr("Poprzedni utwór"),
+  stop: tr("Zatrzymaj"),
+  shuffle: tr("Losowo"),
+  repeat: tr("Powtarzanie"),
+  seek: tr("Przewijanie"),
 };
 const ICONS = { playpause: "play", next: "skip-forward", prev: "skip-back", stop: "square", shuffle: "shuffle", repeat: "repeat", seek: "fast-forward" };
 const REPEAT_NEXT = { none: "list", list: "track", track: "none" };
@@ -54,7 +55,7 @@ export function mediaView() {
     playing: status === "playing",
     shuffle: optimistic?.shuffle ?? m.shuffle,
     repeat: optimistic?.repeat ?? m.repeat,
-    name: m.appName || m.app || "Odtwarzacz",
+    name: m.appName || m.app || tr("Odtwarzacz"),
   };
 }
 
@@ -111,16 +112,16 @@ export async function mediaCmd(key, extra = {}) {
   } catch (err) {
     optimistic = null;
     emit("live:media");
-    if (!err.pin) toast(`${LABELS[key]}: nie udało się`, { type: "err", detail: err.message });
+    if (!err.pin) toast(tr`${LABELS[key]}: nie udało się`, { type: "err", detail: err.message });
     return false;
   }
 }
 
 export async function setVolume(level, { quiet = false } = {}) {
   try {
-    await api("/action", { method: "POST", body: { action: { type: "volume", key: "set", level }, label: "Głośność", icon: "volume-2", quiet } });
+    await api("/action", { method: "POST", body: { action: { type: "volume", key: "set", level }, label: tr("Głośność"), icon: "volume-2", quiet } });
   } catch (err) {
-    if (!err.pin && !quiet) toast("Głośność: nie udało się", { type: "err", detail: err.message });
+    if (!err.pin && !quiet) toast(tr("Głośność: nie udało się"), { type: "err", detail: err.message });
   }
 }
 
@@ -131,9 +132,9 @@ export async function toggleMute() {
     emit("live:volume");
   }
   try {
-    await api("/action", { method: "POST", body: { action: { type: "volume", key: "mute" }, label: "Wyciszenie", icon: "volume-x" } });
+    await api("/action", { method: "POST", body: { action: { type: "volume", key: "mute" }, label: tr("Wyciszenie"), icon: "volume-x" } });
   } catch (err) {
-    if (!err.pin) toast("Wyciszenie: nie udało się", { type: "err", detail: err.message });
+    if (!err.pin) toast(tr("Wyciszenie: nie udało się"), { type: "err", detail: err.message });
   }
 }
 
@@ -147,13 +148,13 @@ export function chooseSource(anchor) {
     try {
       await api("/media/source", { method: "POST", body: { id } });
     } catch (err) {
-      if (!err.pin) toast("Nie udało się zmienić źródła", { type: "err", detail: err.message });
+      if (!err.pin) toast(tr("Nie udało się zmienić źródła"), { type: "err", detail: err.message });
     }
   };
   openMenu(
     anchor,
     [
-      { head: h("span", { class: "menu-title" }, icon("speaker"), h("span", { text: "Steruj aplikacją" })) },
+      { head: h("span", { class: "menu-title" }, icon("speaker"), h("span", { text: tr("Steruj aplikacją") })) },
       ...list.map((s) => ({
         label: s.name,
         checked: s.id === m.app,
@@ -161,9 +162,9 @@ export function chooseSource(anchor) {
         onClick: () => pick(s.id),
       })),
       "sep",
-      { label: "Automatycznie (jak Windows)", iconNode: icon("circle-dot"), onClick: () => pick("") },
+      { label: tr("Automatycznie (jak Windows)"), iconNode: icon("circle-dot"), onClick: () => pick("") },
     ],
-    { title: "Źródło dźwięku" }
+    { title: tr("Źródło dźwięku") }
   );
 }
 
@@ -171,5 +172,5 @@ export function repeatIcon(mode) {
   return mode === "track" ? "repeat-1" : "repeat";
 }
 export function repeatLabel(mode) {
-  return mode === "track" ? "Powtarzaj utwór" : mode === "list" ? "Powtarzaj wszystko" : "Powtarzanie wyłączone";
+  return mode === "track" ? tr("Powtarzaj utwór") : mode === "list" ? tr("Powtarzaj wszystko") : tr("Powtarzanie wyłączone");
 }

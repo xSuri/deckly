@@ -7,15 +7,16 @@ import { sortable, settle } from "./ui/reorder.js";
 import { pageIconName, buttonIconName } from "./glyphs.js";
 import { describeAction, actionIcon } from "./action-types.js";
 import { listDevices, patchDevice, removeDevice, defaultsFor } from "./device.js";
+import { tr } from "./i18n.js";
 
 const KIND_ICON = { phone: "smartphone", tablet: "tablet", desktop: "monitor" };
-const KIND_NAME = { phone: "Telefon", tablet: "Tablet", desktop: "Komputer" };
-const MODE_NAME = { app: "aplikacja z ekranu głównego", browser: "przeglądarka", window: "okno Deckly" };
+const KIND_NAME = { phone: tr("Telefon"), tablet: tr("Tablet"), desktop: tr("Komputer") };
+const MODE_NAME = { app: tr("aplikacja z ekranu głównego"), browser: tr("przeglądarka"), window: tr("okno Deckly") };
 
 let deps = null;
 
 function summary(d) {
-  const parts = [d.guest ? "Gość" : "", d.online ? "Połączone teraz" : d.seen ? `Ostatnio ${timeAgo(d.seen)}` : "Jeszcze się nie łączyło"];
+  const parts = [d.guest ? tr("Gość") : "", d.online ? tr("Połączone teraz") : d.seen ? tr`Ostatnio ${timeAgo(d.seen)}` : tr("Jeszcze się nie łączyło")];
   const hp = d.pages.hidden.length;
   const hb = d.hidden.length;
   if (hp) parts.push(`${hp} ${plural(hp, "strona ukryta", "strony ukryte", "stron ukrytych")}`);
@@ -25,7 +26,7 @@ function summary(d) {
 
 export function devicesBlock(section, look) {
   deps = { section, look };
-  const list = h("div", { class: "list dev-list" }, h("div", { class: "dev-empty", text: "Wczytuję urządzenia…" }));
+  const list = h("div", { class: "list dev-list" }, h("div", { class: "dev-empty", text: tr("Wczytuję urządzenia…") }));
   const row = (d) =>
     h(
       "button",
@@ -34,7 +35,7 @@ export function devicesBlock(section, look) {
       h(
         "span",
         { class: "li-text" },
-        h("span", { class: "li-title" }, h("span", { class: "dev-name", text: d.name }), d.id === DEVICE_ID ? h("span", { class: "dev-here", text: "To urządzenie" }) : null),
+        h("span", { class: "li-title" }, h("span", { class: "dev-name", text: d.name }), d.id === DEVICE_ID ? h("span", { class: "dev-here", text: tr("To urządzenie") }) : null),
         h("span", { class: "li-sub", text: summary(d) })
       ),
       icon("chevron-right")
@@ -44,16 +45,16 @@ export function devicesBlock(section, look) {
     try {
       const items = await listDevices();
       list.dataset.ready = "1";
-      list.replaceChildren(...(items.length ? items.map(row) : [h("div", { class: "dev-empty", text: "Żadne urządzenie jeszcze się nie łączyło." })]));
+      list.replaceChildren(...(items.length ? items.map(row) : [h("div", { class: "dev-empty", text: tr("Żadne urządzenie jeszcze się nie łączyło.") })]));
     } catch (err) {
-      list.replaceChildren(h("div", { class: "dev-empty", text: `Nie udało się wczytać urządzeń. ${err.message}` }));
+      list.replaceChildren(h("div", { class: "dev-empty", text: tr`Nie udało się wczytać urządzeń. ${err.message}` }));
     }
   }, 250);
   const off = on("ws:devices", () => load());
   load();
   return section(
-    "Twoje urządzenia",
-    "Każde urządzenie ma własny wygląd, strony i przyciski. Kliknij, aby ustawić je stąd, na przykład telefon z komputera.",
+    tr("Twoje urządzenia"),
+    tr("Każde urządzenie ma własny wygląd, strony i przyciski. Kliknij, aby ustawić je stąd, na przykład telefon z komputera."),
     list
   );
 }
@@ -66,17 +67,17 @@ function orderedPages(d) {
   return all.map((p, i) => [p, pos.has(p.id) ? pos.get(p.id) : order.length + i]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
 }
 
-const tileName = (b) => b.label || describeAction(b.action) || "Przycisk";
+const tileName = (b) => b.label || describeAction(b.action) || tr("Przycisk");
 
 export async function openDeviceEditor(id) {
   let d;
   try {
     d = (await listDevices()).find((x) => x.id === id);
   } catch (err) {
-    toast("Nie udało się wczytać urządzenia", { type: "err", detail: err.message });
+    toast(tr("Nie udało się wczytać urządzenia"), { type: "err", detail: err.message });
     return;
   }
-  if (!d) return toast("Tego urządzenia już nie ma na liście", { type: "err" });
+  if (!d) return toast(tr("Tego urządzenia już nie ma na liście"), { type: "err" });
   const here = id === DEVICE_ID;
   const defaults = defaultsFor(d.kind);
   let pending = {};
@@ -88,7 +89,7 @@ export async function openDeviceEditor(id) {
     try {
       d = await patchDevice(id, body);
     } catch (err) {
-      toast("Nie udało się zapisać ustawień urządzenia", { type: "err", detail: err.message });
+      toast(tr("Nie udało się zapisać ustawień urządzenia"), { type: "err", detail: err.message });
     }
   }, 350);
   const send = (patch) => {
@@ -105,7 +106,7 @@ export async function openDeviceEditor(id) {
     send({ prefs: { [k]: v } });
   };
 
-  const name = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", value: d.name, "aria-label": "Nazwa urządzenia" });
+  const name = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", value: d.name, "aria-label": tr("Nazwa urządzenia") });
   name.addEventListener("input", () => {
     const v = name.value.trim();
     if (v) {
@@ -121,12 +122,12 @@ export async function openDeviceEditor(id) {
   const host = h("div", { class: "dev-panes" }, pagesPane);
   const seg = createSegmented({
     full: true,
-    label: "Co ustawić",
+    label: tr("Co ustawić"),
     value: "pages",
     options: [
-      { value: "pages", label: "Strony", icon: "layers" },
-      { value: "tiles", label: "Przyciski", icon: "layout-grid" },
-      { value: "look", label: "Wygląd", icon: "palette" },
+      { value: "pages", label: tr("Strony"), icon: "layers" },
+      { value: "tiles", label: tr("Przyciski"), icon: "layout-grid" },
+      { value: "look", label: tr("Wygląd"), icon: "palette" },
     ],
     onChange: (v) => {
       host.replaceChildren(panes[v]);
@@ -137,8 +138,8 @@ export async function openDeviceEditor(id) {
   function buildPagesPane() {
     const list = h("div", { class: "list pages-list dev-pages" });
     const order = toggleRow({
-      title: "Własna kolejność stron",
-      desc: "Wyłączona: strony idą w tej samej kolejności co na komputerze",
+      title: tr("Własna kolejność stron"),
+      desc: tr("Wyłączona: strony idą w tej samej kolejności co na komputerze"),
       iconName: "arrow-down-up",
       checked: Boolean(d.pages.order?.length),
       onChange: (v) => {
@@ -159,17 +160,17 @@ export async function openDeviceEditor(id) {
           return h(
             "div",
             { class: `list-item dev-page${shown ? "" : " is-off"}`, dataset: { page: p.id } },
-            own ? h("span", { class: "drag-handle li-grip", "aria-hidden": "true", "data-tip": "Przeciągnij, aby zmienić kolejność" }, icon("grip-vertical")) : null,
+            own ? h("span", { class: "drag-handle li-grip", "aria-hidden": "true", "data-tip": tr("Przeciągnij, aby zmienić kolejność") }, icon("grip-vertical")) : null,
             h("span", { class: "li-icon" }, icon(pageIconName(p))),
-            h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: start ? "Otwiera się na start" : shown ? `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` : "Ukryta na tym urządzeniu" })),
+            h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: start ? tr("Otwiera się na start") : shown ? `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` : tr("Ukryta na tym urządzeniu") })),
             h(
               "button",
               {
                 class: `icon-btn plain sm dev-start${start ? " is-on" : ""}`,
                 type: "button",
                 "aria-pressed": String(start),
-                "aria-label": `Strona na start: ${p.name}`,
-                "data-tip": start ? "Otwiera się na start. Kliknij, aby wracać do ostatnio otwartej" : "Otwieraj tę stronę na start",
+                "aria-label": tr`Strona na start: ${p.name}`,
+                "data-tip": start ? tr("Otwiera się na start. Kliknij, aby wracać do ostatnio otwartej") : tr("Otwieraj tę stronę na start"),
                 disabled: !shown,
                 onClick: () => {
                   d.pages.start = start ? "" : p.id;
@@ -187,9 +188,9 @@ export async function openDeviceEditor(id) {
                 type: "button",
                 role: "switch",
                 "aria-checked": String(shown),
-                "aria-label": `Pokazuj stronę ${p.name}`,
+                "aria-label": tr`Pokazuj stronę ${p.name}`,
                 onClick: () => {
-                  if (shown && visible <= 1) return toast("Na urządzeniu musi zostać choć jedna strona", { type: "err" });
+                  if (shown && visible <= 1) return toast(tr("Na urządzeniu musi zostać choć jedna strona"), { type: "err" });
                   d.pages.hidden = shown ? [...d.pages.hidden, p.id] : d.pages.hidden.filter((x) => x !== p.id);
                   if (shown && d.pages.start === p.id) d.pages.start = "";
                   send({ pages: { hidden: d.pages.hidden, start: d.pages.start } });
@@ -221,8 +222,8 @@ export async function openDeviceEditor(id) {
       },
     });
     const auto = toggleRow({
-      title: "Strona podąża za programem",
-      desc: "Gdy na komputerze przejdziesz do programu przypisanego stronie, panel sam ją pokaże, a potem wróci",
+      title: tr("Strona podąża za programem"),
+      desc: tr("Gdy na komputerze przejdziesz do programu przypisanego stronie, panel sam ją pokaże, a potem wróci"),
       iconName: "focus",
       checked: get("autoPage") !== false,
       onChange: (v) => set("autoPage", v),
@@ -230,9 +231,9 @@ export async function openDeviceEditor(id) {
     return h(
       "div",
       { class: "dev-pane" },
-      deps.section("Strony na tym urządzeniu", "Przełącznik chowa stronę tylko tutaj. Domek wybiera stronę, która otwiera się na start.", list),
-      deps.section("Kolejność", "", order.el),
-      here ? null : deps.section("Program na komputerze", "", auto.el)
+      deps.section(tr("Strony na tym urządzeniu"), tr("Przełącznik chowa stronę tylko tutaj. Domek wybiera stronę, która otwiera się na start."), list),
+      deps.section(tr("Kolejność"), "", order.el),
+      here ? null : deps.section(tr("Program na komputerze"), "", auto.el)
     );
   }
 
@@ -242,13 +243,13 @@ export async function openDeviceEditor(id) {
       const count = h("span", { class: "dev-count" });
       const paintCount = () => {
         const n = p.buttons.filter((b) => hidden.has(b.id)).length;
-        count.textContent = n ? `${n} z ${p.buttons.length} ukryte` : `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}`;
+        count.textContent = n ? tr`${n} z ${p.buttons.length} ukryte` : `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}`;
       };
       paintCount();
       const chips = p.buttons.map((b) => {
         const chip = h(
           "button",
-          { class: "chip dev-chip", type: "button", "aria-pressed": String(!hidden.has(b.id)), "data-tip": hidden.has(b.id) ? "Ukryty. Kliknij, aby pokazać" : "Widoczny. Kliknij, aby ukryć" },
+          { class: "chip dev-chip", type: "button", "aria-pressed": String(!hidden.has(b.id)), "data-tip": hidden.has(b.id) ? tr("Ukryty. Kliknij, aby pokazać") : tr("Widoczny. Kliknij, aby ukryć") },
           icon(b.action?.type === "widget" ? actionIcon(b.action) : buttonIconName(b)),
           h("span", { text: tileName(b) })
         );
@@ -257,7 +258,7 @@ export async function openDeviceEditor(id) {
           if (hide) hidden.add(b.id);
           else hidden.delete(b.id);
           chip.setAttribute("aria-pressed", String(!hide));
-          chip.dataset.tip = hide ? "Ukryty. Kliknij, aby pokazać" : "Widoczny. Kliknij, aby ukryć";
+          chip.dataset.tip = hide ? tr("Ukryty. Kliknij, aby pokazać") : tr("Widoczny. Kliknij, aby ukryć");
           d.hidden = [...hidden];
           send({ hidden: d.hidden });
           haptic(6);
@@ -269,29 +270,29 @@ export async function openDeviceEditor(id) {
       return h(
         "details",
         { class: "dev-group", open: i === 0 && p.buttons.length > 0 },
-        h("summary", { class: "dev-sum" }, h("span", { class: "li-icon" }, icon(pageIconName(p))), h("span", { class: "dev-sum-name", text: p.name }), pageOff ? h("span", { class: "dev-tag", text: "strona ukryta" }) : null, count, icon("chevron-down")),
-        chips.length ? h("div", { class: "dev-chips" }, chips) : h("p", { class: "field-hint", text: "Na tej stronie nie ma przycisków." })
+        h("summary", { class: "dev-sum" }, h("span", { class: "li-icon" }, icon(pageIconName(p))), h("span", { class: "dev-sum-name", text: p.name }), pageOff ? h("span", { class: "dev-tag", text: tr("strona ukryta") }) : null, count, icon("chevron-down")),
+        chips.length ? h("div", { class: "dev-chips" }, chips) : h("p", { class: "field-hint", text: tr("Na tej stronie nie ma przycisków.") })
       );
     });
     return h(
       "div",
       { class: "dev-pane" },
-      deps.section("Przyciski i widżety", "Podświetlone widać na tym urządzeniu. Kliknij, aby schować albo pokazać. Na komputerze nic się nie zmienia.", ...groups)
+      deps.section(tr("Przyciski i widżety"), tr("Podświetlone widać na tym urządzeniu. Kliknij, aby schować albo pokazać. Na komputerze nic się nie zmienia."), ...groups)
     );
   }
 
   const head = h(
     "div",
     { class: "dev-head" },
-    h("label", { class: "field dev-name-field" }, h("span", { class: "field-label", text: "Nazwa" }), name),
-    h("p", { class: "field-hint dev-meta", text: `${KIND_NAME[d.kind] || "Urządzenie"}, ${MODE_NAME[d.mode] || "przeglądarka"}. ${d.online ? "Połączone teraz, zmiany widać od razu." : "Zmiany zobaczy przy następnym połączeniu."}` })
+    h("label", { class: "field dev-name-field" }, h("span", { class: "field-label", text: tr("Nazwa") }), name),
+    h("p", { class: "field-hint dev-meta", text: `${KIND_NAME[d.kind] || tr("Urządzenie")}, ${MODE_NAME[d.mode] || tr("przeglądarka")}. ${d.online ? tr("Połączone teraz, zmiany widać od razu.") : tr("Zmiany zobaczy przy następnym połączeniu.")}` })
   );
 
   const reset = async (c) => {
     const ok = await confirmDialog({
-      title: `Przywrócić ustawienia domyślne: ${d.name}?`,
-      message: "Wszystkie strony i przyciski wrócą na to urządzenie, a wygląd do ustawień domyślnych.",
-      confirmText: "Przywróć",
+      title: tr`Przywrócić ustawienia domyślne: ${d.name}?`,
+      message: tr("Wszystkie strony i przyciski wrócą na to urządzenie, a wygląd do ustawień domyślnych."),
+      confirmText: tr("Przywróć"),
       danger: true,
       iconName: "rotate-ccw",
     });
@@ -300,16 +301,16 @@ export async function openDeviceEditor(id) {
     try {
       await patchDevice(id, { reset: true, prefs: defaults });
       c.close();
-      toast("Przywrócono ustawienia domyślne", { type: "ok", icon: "rotate-ccw" });
+      toast(tr("Przywrócono ustawienia domyślne"), { type: "ok", icon: "rotate-ccw" });
     } catch (err) {
-      toast("Nie udało się przywrócić ustawień", { type: "err", detail: err.message });
+      toast(tr("Nie udało się przywrócić ustawień"), { type: "err", detail: err.message });
     }
   };
   const forget = async (c) => {
     const ok = await confirmDialog({
-      title: `Zapomnieć urządzenie ${d.name}?`,
-      message: "Zniknie z listy razem ze swoimi ustawieniami. Gdy połączy się znowu, wróci z ustawieniami domyślnymi.",
-      confirmText: "Zapomnij",
+      title: tr`Zapomnieć urządzenie ${d.name}?`,
+      message: tr("Zniknie z listy razem ze swoimi ustawieniami. Gdy połączy się znowu, wróci z ustawieniami domyślnymi."),
+      confirmText: tr("Zapomnij"),
       danger: true,
       iconName: "trash-2",
     });
@@ -317,24 +318,24 @@ export async function openDeviceEditor(id) {
     try {
       await removeDevice(id);
       c.close();
-      toast("Zapomniano urządzenie", { type: "info", icon: "trash-2" });
+      toast(tr("Zapomniano urządzenie"), { type: "info", icon: "trash-2" });
     } catch (err) {
-      toast("Nie udało się usunąć urządzenia", { type: "err", detail: err.message });
+      toast(tr("Nie udało się usunąć urządzenia"), { type: "err", detail: err.message });
     }
   };
 
   openDialog({
-    title: here ? "To urządzenie" : d.name,
-    subtitle: "Strony, przyciski i wygląd tylko na tym urządzeniu",
+    title: here ? tr("To urządzenie") : d.name,
+    subtitle: tr("Strony, przyciski i wygląd tylko na tym urządzeniu"),
     icon: KIND_ICON[d.kind] || "monitor",
     size: "lg",
     className: "dev-dlg",
     body: [head, seg.el, host],
     footer: (c) => [
-      h("button", { class: "btn btn-ghost", type: "button", onClick: () => reset(c) }, icon("rotate-ccw"), "Przywróć domyślne"),
-      d.online ? null : h("button", { class: "btn btn-ghost danger", type: "button", onClick: () => forget(c) }, icon("trash-2"), "Zapomnij"),
+      h("button", { class: "btn btn-ghost", type: "button", onClick: () => reset(c) }, icon("rotate-ccw"), tr("Przywróć domyślne")),
+      d.online ? null : h("button", { class: "btn btn-ghost danger", type: "button", onClick: () => forget(c) }, icon("trash-2"), tr("Zapomnij")),
       h("span", { class: "spacer" }),
-      h("button", { class: "btn btn-primary", type: "button", onClick: () => c.close() }, "Gotowe"),
+      h("button", { class: "btn btn-primary", type: "button", onClick: () => c.close() }, tr("Gotowe")),
     ].filter(Boolean),
     onClose: () => flush.flush?.(),
   });

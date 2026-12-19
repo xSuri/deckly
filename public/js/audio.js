@@ -1,6 +1,7 @@
 import { state, emit, on } from "./state.js";
 import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
+import { tr } from "./i18n.js";
 
 const POLL_MS = 2000;
 let data = null;
@@ -99,7 +100,7 @@ async function post(body, { silent = false } = {}) {
   try {
     return await api("/audio", { method: "POST", body });
   } catch (err) {
-    if (!silent && !err.pin) toast("Dźwięk: nie udało się", { type: "err", detail: err.message });
+    if (!silent && !err.pin) toast(tr("Dźwięk: nie udało się"), { type: "err", detail: err.message });
     throw err;
   }
 }
@@ -162,7 +163,7 @@ export async function setOutput(device, name = "") {
 export async function setMic(mode = "toggle") {
   const cur = state.live.mic ?? data?.mic ?? -1;
   if (cur === -1) {
-    toast("Nie znaleziono mikrofonu", { type: "err", icon: "mic-off" });
+    toast(tr("Nie znaleziono mikrofonu"), { type: "err", icon: "mic-off" });
     return false;
   }
   const next = mode === "toggle" ? (cur === 1 ? 0 : 1) : mode === "mute" ? 1 : 0;
@@ -189,4 +190,4 @@ on("live:mic", () => {
   }
 });
 
-export const appName = (a) => (a.key === "_system" ? "Dźwięki systemu" : a.name || a.proc || a.key);
+export const appName = (a) => (a.key === "_system" ? tr("Dźwięki systemu") : a.name || a.proc || a.key);

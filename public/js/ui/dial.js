@@ -1,5 +1,6 @@
 import { h, clamp, haptic, pad2 } from "../utils.js";
 import { rollText } from "./roll.js";
+import { tr } from "../i18n.js";
 
 const NS = "http://www.w3.org/2000/svg";
 const R = 84;
@@ -32,7 +33,7 @@ export function timeDial({ value = 10, min = 1, max = 180, onChange } = {}) {
   const ends = h("span", { class: "dial-end" });
   const el = h(
     "div",
-    { class: "dial", role: "slider", tabindex: "0", "aria-label": "Czas minutnika", "aria-valuemin": String(min), "aria-valuemax": String(max) },
+    { class: "dial", role: "slider", tabindex: "0", "aria-label": tr("Czas minutnika"), "aria-valuemin": String(min), "aria-valuemax": String(max) },
     svg,
     h("div", { class: "dial-center" }, big, unit, ends)
   );
@@ -46,16 +47,16 @@ export function timeDial({ value = 10, min = 1, max = 180, onChange } = {}) {
     knob.style.transform = `rotate(${(v / 60) * 360}deg)`;
     if (v < 60) {
       rollText(big, String(v));
-      unit.textContent = "min";
+      unit.textContent = tr("min");
     } else {
       rollText(big, `${Math.floor(v / 60)}:${pad2(v % 60)}`);
-      unit.textContent = "godz.";
+      unit.textContent = tr("godz.");
     }
     el.classList.toggle("is-long", v >= 60);
     const end = new Date(Date.now() + v * 60000);
-    ends.textContent = `koniec ${pad2(end.getHours())}:${pad2(end.getMinutes())}`;
+    ends.textContent = tr`koniec ${pad2(end.getHours())}:${pad2(end.getMinutes())}`;
     el.setAttribute("aria-valuenow", String(v));
-    el.setAttribute("aria-valuetext", v < 60 ? `${v} min` : `${Math.floor(v / 60)} godz. ${v % 60} min`);
+    el.setAttribute("aria-valuetext", v < 60 ? tr`${v} min` : tr`${Math.floor(v / 60)} godz. ${v % 60} min`);
   }
 
   function set(n, { silent = false } = {}) {
