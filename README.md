@@ -5,7 +5,7 @@
 # Deckly
 
 **A control deck for your computer that runs in the browser of any phone or tablet on your home network.**
-Launch apps and terminals, control music and volume, watch your system, keep an eye on Claude Code sessions.
+Launch apps and terminals, control music and volume, watch your system, keep an eye on Claude Code and Codex sessions.
 No cloud, no account, no build step.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22d3ee)](LICENSE)
@@ -53,7 +53,7 @@ you open on any device in the same Wi-Fi.
 
 **Widgets that resize themselves**
 Now playing (with cover colors and a full screen player with audio bars), volume, mixer, clock, system stats, timer,
-dev servers on local ports, recent VS Code projects with Git status, and Claude Code.
+dev servers on local ports, recent VS Code projects with Git status, Claude Code and Codex.
 
 **Made for developers**
 - *Servers*: every dev server listening on a port, named after its project. Open it, or stop it.
@@ -61,11 +61,14 @@ dev servers on local ports, recent VS Code projects with Git status, and Claude 
 - *Claude Code*: sessions on this PC and their state (waiting for you, working, background tasks, done), your 5 hour
   and weekly limits, token usage per day, week and month, per model and per place (VS Code, desktop app, terminal).
   Notifications when a session waits for you or finishes, also as push notifications on your phone.
+- *Codex (ChatGPT)*: the same for OpenAI Codex, off until you turn it on in the Claude and Codex window.
 
 **A real desktop app on Windows**
 `Deckly.exe` keeps the server alive with a tray icon, opens the panel in its own WebView2 window, restarts after a
 crash and allows only one copy. Next to the clock it can show live **CPU and GPU gauges** with temperatures; hovering
-them opens a detailed flyout.
+them opens a detailed flyout. To the left of them is a gauge with your limit and sessions from Claude Code or Codex. With both
+on, **double click** it or rest the mouse on it for five seconds to switch between them; the flyout always shows the one you
+see on the taskbar.
 
 <div align="center">
 <img src="docs/media/taskbar-flyouts.webp" alt="Taskbar flyouts: computer details and Claude Code limits" width="78%">
@@ -112,7 +115,7 @@ was written without a Mac at hand.
 | Hotkeys, typing, touchpad | yes | yes (`xdotool`, or `ydotool` on Wayland) | yes, after you allow it in Accessibility |
 | Page that follows the app in front | yes | X11, Sway, Hyprland | yes |
 | System monitor | yes | yes | yes |
-| Dev servers, VS Code projects, Claude Code | yes | yes | yes |
+| Dev servers, VS Code projects, Claude Code, Codex | yes | yes | yes |
 | Tray icon, taskbar gauges, fans, audio bars | yes | no | no |
 
 The panel shows only what works on your computer. **Settings > Computer** lists what is missing and gives you one command
@@ -332,7 +335,18 @@ Deckly reads what Claude Code already keeps on your PC:
   the server module. On a Mac Claude Code keeps its login in the Keychain, which Deckly does not touch, so this option works
   on Windows and Linux.
 
-Deckly is an independent project, not affiliated with or endorsed by Anthropic. It is also not related to Elgato
+## Codex (ChatGPT) integration
+
+Off by default. Turn it on in the panel (command palette > Codex) or in Settings > Computer. It works with the Codex CLI,
+the desktop app and the editor extension, because they all keep their sessions in `~/.codex`.
+
+- **Sessions, limits and tokens** come from the session files on your PC. Deckly takes the session name and folder, its state,
+  model names, token counts, limits and times. Conversation content is never stored or sent anywhere.
+- **No login and no requests.** Deckly never opens your ChatGPT login and asks no server. The limits are the last ones Codex
+  wrote down, so work on another computer shows up after the next Codex message on this one.
+- **Turning it off** stops the reading and deletes what Deckly counted.
+
+Deckly is an independent project, not affiliated with or endorsed by Anthropic or OpenAI. It is also not related to Elgato
 Stream Deck.
 
 ## Project layout
@@ -341,7 +355,7 @@ Stream Deck.
 server.js          Express + WebSocket server, routes, guards
 actions.js         action runner (open, media, volume, hotkey, terminal, system, preset, ...)
 bin/               the deckly command for Linux and macOS
-lib/               validation, live stats, Claude, dev servers, projects, push, certificates
+lib/               validation, live stats, Claude, Codex, dev servers, projects, push, certificates
 lib/platform/      everything that differs between Windows, Linux and macOS, one object per system
 public/            the panel: ES modules and CSS, no framework, no build
 launcher/          Deckly.exe for Windows (C# 5, built with the csc.exe that ships with .NET Framework 4.8)
@@ -363,8 +377,8 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Third-party licenses: [THI
 Not everyone needs everything. The plan is to keep Deckly itself small and let you add the rest one piece at a time: install an
 add-on, switch it on or off (also for a single phone or tablet), remove it. None of this exists yet.
 
-1. **Switches first.** What is built in today but not for everyone gets its own switch in Settings > Add-ons: Claude Code, smart
-   home, dev servers, projects, the resting screen.
+1. **Switches first.** What is built in today but not for everyone gets its own switch in Settings > Add-ons: Claude Code, Codex,
+   smart home, dev servers, projects, the resting screen.
 2. **A smaller download.** Fan control and audio bars on Windows become separate downloads.
 3. **Add-ons made by anyone.** An add-on can bring a widget, a type of button, a command or a whole page. One that runs something
    on the computer has to list what it wants to do, and a person at that computer has to agree.
@@ -374,7 +388,7 @@ Ideas so far:
 
 | | |
 | --- | --- |
-| **Coding** | GitHub (pull requests waiting for you, Actions runs), Docker (containers, logs, start and stop), other coding agents next to Claude Code, local models in Ollama and the memory they take |
+| **Coding** | GitHub (pull requests waiting for you, Actions runs), Docker (containers, logs, start and stop), more coding agents next to Claude Code and Codex, local models in Ollama and the memory they take |
 | **Work day** | Calendar (next meeting and a button to join), focus timer with a weekly summary, mute and camera for Discord, Teams and Zoom |
 | **Home** | Home Assistant, Philips Hue without a cloud, weather, waking up other computers in the network |
 | **Media** | Spotify (playlists, liked songs, queue), OBS (scenes, recording, microphone) |

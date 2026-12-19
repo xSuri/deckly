@@ -60,6 +60,7 @@
   --rose: #fb7185;
   --orange: #fb923c;
   --claude: #e0875f;
+  --codex: #8b9cff;
   --gold: #fbbf24;
   --lime: #a3e635;
   --green: #34d399;
@@ -162,6 +163,7 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --neon-plate: #ffffff;
+  --codex: #5668e6;
   --bg: #eef2fb;
   --bg-2: #e4e9f6;
   --panel: rgba(255, 255, 255, 0.9);

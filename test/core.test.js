@@ -1356,6 +1356,12 @@ test("hostMenu: tryb administratora (stany) i podmenu Szybkie akcje tylko z popr
   assert.equal(hostMenu({}).some((i) => i && i.id === "quick"), false, "bez przycisków bez podmenu");
 });
 
+test("okienko nad paskiem: obraz okna nie jest klonowany (klon odcina rysowanie od okna)", () => {
+  const cs = launcherSource();
+  assert.ok(cs.includes("flyOld = flySurf.Copy()"));
+  assert.doesNotMatch(cs, /Bmp\s*\.\s*Clone\s*\(/);
+});
+
 test("pasek zadań: przyciski w podglądzie okna i lista skoków (ikony znane programowi startowemu)", () => {
   const { thumbItems, jumpList } = require("../lib/desktop");
   const off = thumbItems(null);
@@ -1769,18 +1775,18 @@ test("Claude: sesje z `claude agents`, limity z linii stanu, pasek zadań", () =
   assert.deepEqual(u.week, { pct: 0, resets: 0, renewed: true }, "okno odnowione od zapisu migawki");
   assert.equal(u.context, 12);
   assert.equal(parseUsage("{}", now).five, null);
-  const items = taskbar.claudeGaugeItems({ installed: true, counts: { busy: 1, waiting: 2, idle: 1 }, usage: u });
+  const items = taskbar.agentGaugeItems({ installed: true, counts: { busy: 1, waiting: 2, idle: 1 }, usage: u });
   assert.deepEqual(items.map((r) => r.label), ["5H", "SESJE"], "5 godzin (42%) bliżej końca niż odnowiony tydzień");
   assert.equal(items[0].text, "42%");
   assert.ok(!items[0].extra, "bez dopisku, wiersz wąski jak procesor obok");
   assert.deepEqual(items[1].counts.map((x) => [x.icon, x.n]), [["dot", 2], ["spin", 1], ["check", 1]]);
   assert.equal(items[1].counts[0].strong, true, "czekające na czerwono, także liczba");
-  const week = taskbar.claudeGaugeItems({ installed: true, counts: { busy: 0, waiting: 0, idle: 0 }, usage: { week: { pct: 86 }, five: { pct: 40 } } });
+  const week = taskbar.agentGaugeItems({ installed: true, counts: { busy: 0, waiting: 0, idle: 0 }, usage: { week: { pct: 86 }, five: { pct: 40 } } });
   assert.deepEqual(week.map((r) => [r.label, r.text]), [["TYDZ", "86%"], ["SESJE", "0"]], "bez sesji dalej dwa wiersze, same zera");
-  const solo = taskbar.claudeGaugeItems({ installed: true, counts: { busy: 1, waiting: 0, idle: 2 }, usage: null });
+  const solo = taskbar.agentGaugeItems({ installed: true, counts: { busy: 1, waiting: 0, idle: 2 }, usage: null });
   assert.deepEqual(solo.map((r) => r.label), ["SESJE"]);
-  assert.equal(taskbar.claudeGaugeItems({ installed: true, counts: { busy: 0, waiting: 0, idle: 0 }, usage: null }), null);
-  assert.equal(taskbar.claudeGaugeItems({ installed: false }), null);
+  assert.equal(taskbar.agentGaugeItems({ installed: true, counts: { busy: 0, waiting: 0, idle: 0 }, usage: null }), null);
+  assert.equal(taskbar.agentGaugeItems({ installed: false }), null);
 });
 
 test("Claude: zadania w tle z transkryptu (sesja z zadaniami w tle nie jest gotowa)", async () => {
@@ -2171,7 +2177,7 @@ test("okienka nad paskiem: szczegóły w kafelkach, stopka pod myszą i obraz t�
   assert.deepEqual(flyout.parseFlyId("fly:v:5173"), { kind: "v", key: 5173 });
   assert.deepEqual(flyout.parseFlyId("fly:s:4242"), { kind: "s", key: 4242 });
   assert.deepEqual(flyout.parseFlyId("fly:d:f"), { kind: "d", key: "f" });
-  for (const bad of ["fly:d:ff", "fly:v:70000", "fly:v:0", "fly:x:1", "fly:p:Chrome", "fly:p:a b", "fly:p:../x", "quick:1", null, 5]) assert.equal(flyout.parseFlyId(bad), null, String(bad));
+  for (const bad of ["fly:d:ff", "fly:v:70000", "fly:v:0", "fly:y:1", "fly:p:Chrome", "fly:p:a b", "fly:p:../x", "quick:1", null, 5]) assert.equal(flyout.parseFlyId(bad), null, String(bad));
   assert.deepEqual(flyout.gaugeMore({ stats: { cpuTemp: 91, gpu: { temp: 61, fan: 40 } } }).temp.more, [{ k: "Procesor", v: "91°C", c: "#fb7185" }, { k: "Karta", v: "61°C" }, { k: "Wentylator", v: "40%" }]);
   assert.deepEqual(pc.notes, ["Mało miejsca na dysku D: 93,1 GB z 1,8 TB"]);
   assert.equal(pc.hint, "Klik pokaże szczegóły, kółko zmieni zakres wykresu");
@@ -2192,7 +2198,7 @@ test("okienka nad paskiem: szczegóły w kafelkach, stopka pod myszą i obraz t�
     usage: { week: { pct: 87, resets: Date.parse("2026-12-15T05:00:00") } },
     tokens: { hours: [...Array(21).fill(1e6), 48e6, 2e6, 3e6], today: { total: 9e7, out: 1e6 }, week: { total: 3.6e9 }, month: { total: 6.7e9, start: Date.parse("2026-12-01T00:00:00") }, five: { total: 1.2e8 }, models: [{ name: "Opus 5.5", pct: 95 }, { name: "Opus 4.8", pct: 5 }] },
   };
-  const k = flyout.claudeDetail(snap, now);
+  const k = flyout.agentDetail(snap, { now });
   const by = (label) => k.tiles.find((t) => t.label === label);
   assert.deepEqual(rows(by("TYDZIEŃ")), ["Dzień: 7 z 7", "Odnowa: jutro 5:00", "Na koniec: ok. 97%"]);
   assert.equal(by("TYDZIEŃ").hint, "W tym tempie limit wystarczy, na koniec ok. 97%");
@@ -2206,13 +2212,13 @@ test("okienka nad paskiem: szczegóły w kafelkach, stopka pod myszą i obraz t�
   check(k.tiles);
   assert.deepEqual(k.notes, []);
   assert.equal(k.art, "claude");
-  const fast = flyout.claudeMore({ usage: { week: { pct: 60, resets: Date.parse("2026-12-19T05:00:00") } } }, now).week;
+  const fast = flyout.agentMore({ usage: { week: { pct: 60, resets: Date.parse("2026-12-19T05:00:00") } } }, { now }).week;
   assert.match(fast.hint, /^W tym tempie limit skończy się \S+ 1[5-8] gru \d+:\d\d$/);
   assert.equal(fast.more.at(-1).k, "Koniec limitu");
   assert.equal(fast.more.at(-1).c, "#fb923c");
-  assert.deepEqual(flyout.claudeMore({ usage: { week: { pct: 100, resets: Date.parse("2026-12-15T05:00:00") } } }, now).warn, ["Limit tygodnia wyczerpany, odnowa jutro 5:00"]);
-  assert.deepEqual(flyout.claudeMore({ usage: { week: { pct: 5, resets: now + 7 * 864e5 - 3600e3 } } }, now).week.hint, "");
-  assert.equal(flyout.claudeMore({ tokens: { hours: [9e6, ...Array(23).fill(0)] } }, now).today.hint, "24 godziny, najwięcej wczoraj o 13:00: 9,0 mln");
+  assert.deepEqual(flyout.agentMore({ usage: { week: { pct: 100, resets: Date.parse("2026-12-15T05:00:00") } } }, { now }).warn, ["Limit tygodnia wyczerpany, odnowa jutro 5:00"]);
+  assert.deepEqual(flyout.agentMore({ usage: { week: { pct: 5, resets: now + 7 * 864e5 - 3600e3 } } }, { now }).week.hint, "");
+  assert.equal(flyout.agentMore({ tokens: { hours: [9e6, ...Array(23).fill(0)] } }, { now }).today.hint, "24 godziny, najwięcej wczoraj o 13:00: 9,0 mln");
 });
 
 test("okienko Claude na pasku i przełączniki w menu ikony", () => {
@@ -2233,7 +2239,7 @@ test("okienko Claude na pasku i przełączniki w menu ikony", () => {
   assert.equal(snap.where.cc, 83);
   assert.equal(whereWent([], [{ key: "cli", name: "Terminal", pct: 100 }]).basis, "tokens");
   assert.equal(whereWent(null, null), null);
-  const d = flyout.claudeDetail(snap, now);
+  const d = flyout.agentDetail(snap, { now });
   assert.equal(d.title, "Claude Code");
   assert.match(d.sub, /^Plan Max · odczyt 12:00$/);
   assert.deepEqual(d.tiles.map((t) => t.label), ["TYDZIEŃ", "FABLE · TYDZIEŃ", "TOKENY DZIŚ", "TOKENY 7 DNI", "GRUDZIEŃ", "NAJCZĘŚCIEJ", "GDZIE POSZEDŁ LIMIT", "SESJE"]);
@@ -2259,8 +2265,8 @@ test("okienko Claude na pasku i przełączniki w menu ikony", () => {
   for (const t of d.tiles) assert.ok(t.sub.length <= 30 && t.label.length <= 24, `krótko: ${t.label} / ${t.sub}`);
   assert.equal(fmt.tokText(793_626), "794 tys.");
   assert.equal(fmt.tokText(1_234_567), "1,2 mln");
-  assert.equal(flyout.claudeDetail({ installed: false }), null);
-  const five = flyout.claudeDetail({ ...snap, usage: { ...snap.usage, five: { pct: 42, resets: now + 2 * 3600e3 } } }, now);
+  assert.equal(flyout.agentDetail({ installed: false }), null);
+  const five = flyout.agentDetail({ ...snap, usage: { ...snap.usage, five: { pct: 42, resets: now + 2 * 3600e3 } } }, { now });
   assert.equal(five.tiles.length, 8);
   assert.equal(five.tiles[1].label, "5 GODZIN");
   assert.equal(five.tiles.at(-1).label, "SESJE");
@@ -2722,7 +2728,7 @@ test("gość widzi tylko swoje przyciski, bez wyników i danych administratora",
   assert.deepEqual(sec.guestMessage({ type: "executed", entry: { buttonId: "g1", ok: false, error: "C:\\tajne", result: "wyjście" } }, mine), { type: "executed", entry: { buttonId: "g1", ok: false } });
   assert.deepEqual(sec.guestMessage({ type: "running", ids: ["a1", "g1"] }, mine), { type: "running", ids: ["g1"] });
   assert.equal(sec.guestMessage({ type: "progress", buttonId: "a1", step: 1 }, mine), null);
-  for (const type of ["config", "clients", "focus", "presets", "services", "notify", "claude", "history-cleared"]) assert.equal(sec.guestMessage({ type }, mine), null, type);
+  for (const type of ["config", "clients", "focus", "presets", "services", "notify", "claude", "bar-agent", "history-cleared"]) assert.equal(sec.guestMessage({ type }, mine), null, type);
   const before = asked;
   assert.deepEqual(sec.guestMessage({ type: "volume", level: 30 }, mine), { type: "volume", level: 30 });
   assert.equal(asked, before, "lista przycisków liczona tylko, gdy potrzebna");

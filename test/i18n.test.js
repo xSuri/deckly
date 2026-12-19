@@ -105,13 +105,28 @@ function claudeSamples() {
   ];
 }
 
+function codexSamples() {
+  const [base] = claudeSamples();
+  const { week, five } = base.usage;
+  const D = 864e5;
+  const usage = { plan: "Enterprise", model: "GPT-6.3 Astra", at: now, scoped: [{ name: "GPT-6 Mini", pct: 12, resets: week.resets, span: 14 * D }], five: { ...five, span: D / 4.8 }, week: { ...week, span: 7 * D } };
+  const tokens = { ...base.tokens, models: [{ name: "GPT-6.3 Astra", pct: 95 }, { name: "GPT-6 Mini", pct: 5 }] };
+  const common = { ...base, on: true, sessions: base.sessions.map(({ pid, ...s }, i) => ({ ...s, key: i + 1, bg: 0 })), tokens, where: { basis: "tokens", cc: null, rows: [{ key: "cc-vscode", name: "VS Code", pct: 60 }, { key: "cc-desktop", name: i18n.tr("Aplikacja Codex"), pct: 40 }] } };
+  return [
+    { ...common, usage },
+    { ...common, usage: { ...usage, week: { ...week, span: 30 * D }, five: null } },
+    { ...common, usage: { ...usage, week: { ...week, pct: 100, span: 14 * D }, five: { ...five, pct: 100, span: D } }, tokens: { ...tokens, month: { ...tokens.month, days: 1 } } },
+    { ...common, usage: null, tokens: null, sessions: [], counts: { busy: 0, waiting: 0, idle: 0 }, where: null },
+  ];
+}
+
 test("languages: every text is translated, placeholders match", () => {
   assert.deepEqual(check(), []);
 });
 
 for (const code of i18n.LANGS) {
   test(`flyouts fit without cutting: ${code}`, () => {
-    const details = inLang(code, () => [...pcSamples().map((s) => cuts(() => flyout.gaugeDetail(s))), ...claudeSamples().map((s) => cuts(() => flyout.claudeDetail(s, now)))]);
+    const details = inLang(code, () => [...pcSamples().map((s) => cuts(() => flyout.gaugeDetail(s))), ...claudeSamples().map((s) => cuts(() => flyout.agentDetail(s, { now, other: "codex" }))), ...codexSamples().map((s) => cuts(() => flyout.agentDetail(s, { agent: "codex", other: "claude", now })))]);
     const bad = new Set();
     for (const { value, found } of details) {
       for (const f of found) bad.add(`cut at ${f}`);
@@ -131,7 +146,7 @@ for (const code of i18n.LANGS) {
     const bad = [];
     inLang(code, () => {
       for (const admin of ["off", "starting", "on"]) {
-        const menu = desktop.hostMenu({ taskbar: true, tbClaude: true, admin, adminMode: "uac", quick: [{ id: "quick:1", text: "X" }], sponsor: "https://github.com/sponsors/x" });
+        const menu = desktop.hostMenu({ taskbar: true, tbClaude: true, tbCodex: true, admin, adminMode: "uac", quick: [{ id: "quick:1", text: "X" }], sponsor: "https://github.com/sponsors/x" });
         for (const i of menu) {
           if (typeof i !== "object") continue;
           if ((i.text || i.section).length > 24) bad.push(i.text || i.section);
@@ -139,8 +154,9 @@ for (const code of i18n.LANGS) {
         }
       }
       for (const t of desktop.jumpList({ admin: "on" }).tasks) if (t.title.length > 24) bad.push(t.title);
-      for (const i of taskbar.claudeGaugeItems(claudeSamples()[0])) if (i.label.length > 6) bad.push(i.label);
-      for (const i of taskbar.claudeGaugeItems(claudeSamples()[1])) if (i.label.length > 6) bad.push(i.label);
+      for (const i of taskbar.agentGaugeItems(claudeSamples()[0])) if (i.label.length > 6) bad.push(i.label);
+      for (const i of taskbar.agentGaugeItems(claudeSamples()[1])) if (i.label.length > 6) bad.push(i.label);
+      for (const s of codexSamples()) for (const i of taskbar.agentGaugeItems(s, "codex", { keep: true })) if (i.label.length > 6) bad.push(i.label);
       const net = taskbar.gaugeItems({ cpu: 1, ram: 1 }, { rows: ["net"] }, { rx: 123.4 * 1024 ** 2, tx: 5 });
       for (const i of net) {
         if (i.label.length > 6) bad.push(i.label);

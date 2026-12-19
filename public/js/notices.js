@@ -3,7 +3,7 @@ import { rollText } from "./ui/roll.js";
 import { state, setPref, isGuest } from "./state.js";
 import { toast } from "./ui/toast.js";
 import { openPopover } from "./ui/popover.js";
-import { openClaude } from "./claude.js";
+import { openAgent } from "./agents.js";
 import { tr } from "./i18n.js";
 
 const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock"]);
@@ -34,13 +34,16 @@ export function setNotices(list) {
   paintBadge();
 }
 
+const agentOf = (n) => /^(claude|codex)-/.exec(n.kind || "")?.[1] || "";
+
 export function addNotice(n) {
   if (isGuest()) return;
   const item = { id: n.id || `l${Date.now()}`, at: n.at || Date.now(), kind: n.kind || "info", icon: n.icon || "bell", title: String(n.title), text: String(n.text || "") };
   if (state.live.notices.some((x) => x.id === item.id)) return;
   state.live.notices = [item, ...state.live.notices].slice(0, 30);
   paintBadge();
-  const wait = item.kind === "claude-wait";
+  const agent = agentOf(item);
+  const wait = agent && item.kind.endsWith("-wait");
   haptic(wait ? [40, 60, 40, 60, 80] : [20, 40, 20]);
   btn?.animate?.([{ rotate: "0deg" }, { rotate: "14deg" }, { rotate: "-12deg" }, { rotate: "8deg" }, { rotate: "0deg" }], { duration: 620, easing: "ease-out" });
   toast(item.title, {
@@ -48,7 +51,7 @@ export function addNotice(n) {
     icon: ICONS.has(item.icon) ? item.icon : "bell",
     detail: item.text,
     duration: wait ? 8000 : 5000,
-    ...(item.kind.startsWith("claude") && { action: { label: tr("Pokaż"), onClick: () => openClaude() } }),
+    ...(agent && { action: { label: tr("Pokaż"), onClick: () => openAgent(agent) } }),
   });
   if (pop) renderList();
 }
@@ -69,14 +72,14 @@ function renderList() {
               type: "button",
               onClick: () => {
                 pop?.close();
-                if (n.kind?.startsWith("claude")) openClaude();
+                if (agentOf(n)) openAgent(agentOf(n));
               },
             },
             h("span", { class: `nt-ico nt-${n.kind || "info"}` }, icon(ICONS.has(n.icon) ? n.icon : "bell")),
             h("span", { class: "nt-text" }, h("b", { text: n.title }), n.text ? h("span", { text: n.text }) : null, h("time", { text: timeAgo(n.at) }))
           )
         )
-      : [h("div", { class: "nt-empty" }, icon("bell"), h("b", { text: tr("Cisza") }), h("span", { text: tr("Tu pojawi się, gdy Claude czeka na Ciebie albo zadziała automatyzacja.") }))])
+      : [h("div", { class: "nt-empty" }, icon("bell"), h("b", { text: tr("Cisza") }), h("span", { text: state.live.codex?.on ? tr("Tu pojawi się, gdy Claude albo Codex czeka na Ciebie lub zadziała automatyzacja.") : tr("Tu pojawi się, gdy Claude czeka na Ciebie albo zadziała automatyzacja.") }))])
   );
 }
 
