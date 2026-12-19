@@ -319,7 +319,7 @@ function codexParts() {
     enable.disabled = true;
     if (await send({ on: true })) {
       haptic(10);
-      toast(tr("Codex włączony"), { type: "ok", icon: "bot", detail: snapOf("claude").installed && !onMac ? tr("Dwuklik na wskaźniku Claude na pasku zadań przełącza na Codex i z powrotem.") : "" });
+      toast(tr("Codex włączony"), { type: "ok", icon: "bot", detail: snapOf("claude").installed && !onMac ? tr("Dwuklik na wskaźniku Claude na pasku zadań albo 5 sekund z myszą na nim przełącza na Codex i z powrotem.") : "" });
     }
     enable.disabled = false;
   });

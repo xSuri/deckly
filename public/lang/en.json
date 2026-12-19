@@ -2321,7 +2321,7 @@
  "Codex jest wyłączony w Deckly": "Codex is turned off in Deckly",
  "wyłączony": "off",
  "Codex włączony": "Codex is on",
- "Dwuklik na wskaźniku Claude na pasku zadań przełącza na Codex i z powrotem.": "Double-click the Claude gauge on the taskbar to switch to Codex and back.",
+ "Dwuklik na wskaźniku Claude na pasku zadań albo 5 sekund z myszą na nim przełącza na Codex i z powrotem.": "Double-click the Claude gauge on the taskbar, or rest the mouse on it for 5 seconds, to switch to Codex and back.",
  "Deckly pokaże limity ChatGPT, tokeny i sesje Codexa, tak jak dla Claude. Wszystko bierze z plików, które Codex zapisuje na tym komputerze. Nie potrzebuje hasła ani klucza i nie łączy się z OpenAI.": "Deckly will show ChatGPT limits, tokens and Codex sessions, just like for Claude. It takes everything from the files Codex saves on this computer. It needs no password or key and does not connect to OpenAI.",
  "Codex zapisuje limity po każdej odpowiedzi, więc pojawią się po następnej wiadomości. Przy kluczu API limitów nie ma.": "Codex saves the limits after each reply, so they will appear after the next message. There are no limits with an API key.",
  "Codex w Deckly": "Codex in Deckly",
@@ -2342,6 +2342,6 @@
  "Codex po lewej": "Codex on the left",
  "Limit ChatGPT w procentach i sesje Codexa. Deckly czyta je z plików Codexa na tym komputerze, bez logowania.": "ChatGPT limit in percent and Codex sessions. Deckly reads them from Codex files on this computer, without signing in.",
  "Teraz na pasku": "On the taskbar now",
- "Na samym pasku przełącza dwuklik. Okienko po najechaniu pokazuje to, co widać na pasku.": "On the taskbar itself a double-click switches them. The flyout shows the one you see on the taskbar.",
+ "Na samym pasku przełącza dwuklik albo 5 sekund z myszą na wskaźniku. Okienko pokazuje to, co widać na pasku.": "On the taskbar itself, double-click the gauge or rest the mouse on it for 5 seconds to switch. The flyout shows the one you see on the taskbar.",
  "Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera": "On the phone above the page title: limits, sessions and computer load"
 }

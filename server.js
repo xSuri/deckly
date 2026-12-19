@@ -114,6 +114,10 @@ function overLimit(req, res, error = N("Za dużo zmian naraz")) {
 }
 const widgetLimiter = new sec.RateLimiter({ capacity: 6, refillPerSec: 0.1 });
 
+const AGENT_SAVE_MS = 30000;
+let agentPick = "";
+let agentSave = null;
+
 function saveConfig(next) {
   config = next;
   store.write(config);
@@ -126,6 +130,10 @@ function saveConfig(next) {
 }
 
 function saveSettings(patch) {
+  if (patch.taskbar) {
+    agentPick = "";
+    clearTimeout(agentSave);
+  }
   const next = { ...(config.settings || {}), ...patch };
   if (JSON.stringify(next) === JSON.stringify(config.settings || {})) return;
   saveConfig({ ...config, settings: next });
@@ -1227,7 +1235,7 @@ let traySent = "";
 let trayStarted = false;
 function taskbarPrefs() {
   const t = config.settings?.taskbar || {};
-  return validateTaskbar({}, { ...t, on: t.on ?? desktop.taskbarStats() });
+  return validateTaskbar({}, { ...t, agent: agentPick || t.agent, on: t.on ?? desktop.taskbarStats() });
 }
 let trayTaskbar = taskbarPrefs().on;
 
@@ -1325,11 +1333,22 @@ function sendAgentGauges(prefs = taskbarPrefs()) {
   host.gauges(items, `?open=${active || "claude"}`, taskbar.gaugeLook(prefs), "side", detail, taskbar.agentSwap({ list, active }));
 }
 
+function keepAgent() {
+  if (!agentPick) return;
+  try {
+    saveSettings({ taskbar: taskbarPrefs() });
+  } catch (err) {
+    console.log(`   ${err.message}`);
+  }
+}
+
 function switchAgent(id) {
-  const prefs = taskbarPrefs();
-  const { list, active } = agentsOnBar(prefs);
+  const { list, active } = agentsOnBar();
   if (!list.includes(id) || id === active) return;
-  saveSettings({ taskbar: validateTaskbar({ agent: id }, prefs) });
+  agentPick = id;
+  clearTimeout(agentSave);
+  agentSave = setTimeout(keepAgent, AGENT_SAVE_MS);
+  broadcast({ type: "bar-agent", id });
   bumpAgent(id);
   sendAgentGauges();
 }
@@ -1825,6 +1844,7 @@ server.on("error", async (err) => {
 });
 
 function stopAll() {
+  keepAgent();
   updater?.stop();
   automations.stop();
   fans.close();

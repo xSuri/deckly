@@ -251,7 +251,7 @@ uruchamia Deckly jak zwykłą aplikację:
   szczegółami (kliknięcie kafelka odwraca go na szczegóły, kółko myszy pokazuje ostatnią godzinę). Do 4 parametrów,
   wykres, animacja i kolory w Ustawienia > Komputer,
 - osobne wskaźniki **Claude** albo **Codexa** (limit i liczniki sesji) z własnym okienkiem; gdy masz włączone oba, **podwójne
-  kliknięcie** przełącza między nimi,
+  kliknięcie** albo 5 sekund z myszą na wskaźniku przełącza między nimi,
 - druga kopia nie startuje, tylko pokazuje okno pierwszej; po awarii Deckly wstaje sam.
 
 <div align="center">
