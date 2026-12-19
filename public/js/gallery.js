@@ -1,12 +1,16 @@
 import { h, icon, hasIcon, haptic, animate, EASE } from "./utils.js";
 import { glyphFor, pageIconName } from "./glyphs.js";
 import { toast } from "./ui/toast.js";
-import { accentVar, validateAction, parseSize, COLORS, LIMITS } from "./action-types.js";
+import { accentVar, validateAction, parseSize, canDo, COLORS, LIMITS, SHOT, RECORD, COPY, PASTE, FILES } from "./action-types.js";
+import { byOs, onMac, onWindows } from "./platform.js";
 import { tr } from "./i18n.js";
 
 const B = (label, iconName, color, action, extra = {}) => ({ label, icon: iconName, color, action, ...extra });
 
-export const PAGE_GALLERY = [
+const keys = (...combo) => ({ type: "hotkey", combo });
+const MUTE_CALL = onMac ? keys("SHIFT", "WIN", "M") : keys("CTRL", "SHIFT", "M");
+
+const ALL_PAGES = [
   {
     id: "streaming",
     name: tr("Streaming"),
@@ -16,10 +20,10 @@ export const PAGE_GALLERY = [
     buttons: [
       B(tr("Mikser"), "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
       B(tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
-      B(tr("Wycisz Discord"), "headphones", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
-      B(tr("Nagraj ekran"), "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "R"] }),
-      B(tr("Zrzut ekranu"), "camera", "gold", { type: "hotkey", combo: ["WIN", "PRINTSCREEN"] }),
-      B(tr("Wycinek"), "scissors", "pink", { type: "hotkey", combo: ["SHIFT", "WIN", "S"] }),
+      B(tr("Wycisz Discord"), "headphones", "violet", MUTE_CALL),
+      RECORD && B(tr("Nagraj ekran"), "video", "rose", RECORD),
+      B(tr("Zrzut ekranu"), "camera", "gold", byOs({ windows: keys("WIN", "PRINTSCREEN"), macos: keys("SHIFT", "WIN", "3"), other: SHOT })),
+      (onWindows || onMac) && B(tr("Wycinek"), "scissors", "pink", SHOT),
       B("Discord", "message-circle", "violet", { type: "open", target: "discord:" }),
       B(tr("Przerwa 10 min"), "coffee", "orange", { type: "timer", minutes: 10, then: "none", label: tr("Przerwa") }),
       B(tr("Teraz odtwarzane"), "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x1" }),
@@ -34,14 +38,14 @@ export const PAGE_GALLERY = [
     buttons: [
       B(tr("Zegar"), "clock", "cyan", { type: "widget", widget: "clock" }, { size: "2x1" }),
       B(tr("Skupienie"), "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
-      B(tr("Kopiuj"), "copy", "gold", { type: "hotkey", combo: ["CTRL", "C"] }),
-      B(tr("Wklej"), "clipboard-paste", "gold", { type: "hotkey", combo: ["CTRL", "V"] }),
-      B(tr("Historia schowka"), "clipboard", "pink", { type: "hotkey", combo: ["WIN", "V"] }),
+      B(tr("Kopiuj"), "copy", "gold", COPY),
+      B(tr("Wklej"), "clipboard-paste", "gold", PASTE),
+      onWindows && B(tr("Historia schowka"), "clipboard", "pink", keys("WIN", "V")),
       B(tr("Schowek z telefonu"), "smartphone", "lime", { type: "tool", tool: "clipboard" }),
-      B(tr("Wycisz (Teams)"), "mic-off", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
-      B(tr("Pokaż pulpit"), "monitor", "cyan", { type: "hotkey", combo: ["WIN", "D"] }),
-      B(tr("Eksplorator"), "folder-open", "gold", { type: "open", target: "explorer.exe" }),
-      B(tr("Kalkulator"), "calculator", "orange", { type: "open", target: "calc.exe" }),
+      B(tr("Wycisz (Teams)"), "mic-off", "violet", MUTE_CALL),
+      onWindows ? B(tr("Pokaż pulpit"), "monitor", "cyan", keys("WIN", "D")) : B(tr("Przegląd okien"), "layout-grid", "cyan", onMac ? keys("CTRL", "UP") : keys("WIN")),
+      B(FILES.label, "folder-open", "gold", FILES.action),
+      (onWindows || onMac) && B(tr("Kalkulator"), "calculator", "orange", { type: "open", target: onMac ? "app:Calculator" : "calc.exe" }),
       B(tr("Zablokuj"), "lock", "slate", { type: "system", key: "lock" }),
     ],
   },
@@ -54,7 +58,7 @@ export const PAGE_GALLERY = [
     buttons: [
       B(tr("Teraz odtwarzane"), "disc-3", "violet", { type: "widget", widget: "nowplaying" }, { size: "2x2" }),
       B(tr("Głośność"), "volume-2", "blue", { type: "widget", widget: "volume" }, { size: "2x1" }),
-      B(tr("Pełny ekran"), "maximize", "cyan", { type: "hotkey", combo: ["F11"] }),
+      B(tr("Pełny ekran"), "maximize", "cyan", onMac ? keys("CTRL", "WIN", "F") : keys("F11")),
       B(tr("Spacja"), "circle-play", "violet", { type: "hotkey", combo: ["SPACE"] }),
       B(tr("Do tyłu"), "rewind", "slate", { type: "hotkey", combo: ["LEFT"] }),
       B(tr("Do przodu"), "fast-forward", "slate", { type: "hotkey", combo: ["RIGHT"] }),
@@ -69,13 +73,13 @@ export const PAGE_GALLERY = [
     name: tr("Granie"),
     icon: "gamepad-2",
     color: "green",
-    desc: tr("Wydajność, Game Bar, nagrania i czat głosowy"),
+    desc: onWindows ? tr("Wydajność, Game Bar, nagrania i czat głosowy") : tr("Wydajność, zrzuty i czat głosowy"),
     buttons: [
       B(tr("Wydajność"), "activity", "green", { type: "widget", widget: "stats" }, { size: "2x2" }),
       B(tr("Mikser"), "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
-      B("Game Bar", "gamepad-2", "green", { type: "hotkey", combo: ["WIN", "G"] }),
-      B(tr("Ostatnie 30 s"), "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "G"] }),
-      B(tr("Zrzut gry"), "camera", "gold", { type: "hotkey", combo: ["ALT", "WIN", "PRINTSCREEN"] }),
+      onWindows && B("Game Bar", "gamepad-2", "green", keys("WIN", "G")),
+      onWindows && B(tr("Ostatnie 30 s"), "video", "rose", keys("ALT", "WIN", "G")),
+      onWindows ? B(tr("Zrzut gry"), "camera", "gold", keys("ALT", "WIN", "PRINTSCREEN")) : B(tr("Zrzut ekranu"), "camera", "gold", SHOT),
       B("Steam", "gamepad-2", "blue", { type: "open", target: "steam:" }),
       B("Discord", "message-circle", "violet", { type: "open", target: "discord:" }),
       B(tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
@@ -83,6 +87,8 @@ export const PAGE_GALLERY = [
     ],
   },
 ];
+
+export const PAGE_GALLERY = ALL_PAGES.map((p) => ({ ...p, buttons: p.buttons.filter((b) => b && canDo(b.action)) }));
 
 function miniGrid(buttons) {
   const cells = buttons.slice(0, 12).map((b) => {

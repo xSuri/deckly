@@ -9,6 +9,7 @@ import { appIconEl } from "./app-icons.js";
 import { createSpark, createBar, loadColor, fmtBytes, fmtRate, fmtGB, fmtNum } from "./charts.js";
 import { fansTab } from "./fans.js";
 import { tr, locale } from "./i18n.js";
+import { byOs, can, onWindows } from "./platform.js";
 
 const subs = new Set();
 let timer = 0;
@@ -122,12 +123,14 @@ function tipOnce(el, text) {
   else delete el.dataset.tip;
 }
 
+const fileName = (p) => (onWindows ? `${p.name}.exe` : p.name);
+
 function miniProcRow(p) {
   const name = h("span", { class: "sm-tname", text: p.desc || p.name });
   const val = h("span", { class: "sm-tval" });
   const el = h(
     "div",
-    { class: "sm-trow", "data-tip": p.desc && p.desc !== p.name ? `${p.desc} (${p.name}.exe)` : `${p.name}.exe` },
+    { class: "sm-trow", "data-tip": p.desc && p.desc !== p.name ? `${p.desc} (${fileName(p)})` : fileName(p) },
     p.icon ? appIconEl({ proc: p.name }, { size: 32, fallback: "app-window", className: "sm-tico" }) : h("span", { class: "app-ico sm-tico is-missing", "aria-hidden": "true" }, icon("app-window")),
     name,
     val
@@ -238,7 +241,7 @@ function liveTab() {
   const gFan = metric(tr("Wentylator"));
   const gClock = metric(tr("Zegar rdzenia"));
   const gpuBody = h("div", { class: "sm-gpu" }, h("div", { class: "sm-row" }, gpuBig.el, gpuSpark.el), gpuPeak, h("div", { class: "sm-line" }, h("small", { text: "VRAM" }), vramText), vramBar.el, h("div", { class: "sm-metrics" }, gTemp.el, gPower.el, gFan.el, gClock.el));
-  const gpuNone = h("p", { class: "sm-empty", text: tr("Brak danych z karty graficznej (szczegóły są dostępne dla kart NVIDIA).") });
+  const gpuNone = h("p", { class: "sm-empty", text: byOs({ windows: tr("Brak danych z karty graficznej (szczegóły są dostępne dla kart NVIDIA)."), linux: tr("Brak danych z karty graficznej (szczegóły są dostępne dla kart NVIDIA i AMD)."), other: tr("Brak danych z karty graficznej.") }) });
   const gpuCard = card("gpu", tr("Karta graficzna"), gpuSub, gpuBody, gpuNone);
   gpuCard.style.setProperty("--sc", "var(--pink)");
 
@@ -482,7 +485,7 @@ function procsTab() {
       "div",
       { class: "sm-proc", role: "row" },
       p.icon ? appIconEl({ proc: p.name }, { size: 32, fallback: "app-window", className: "sm-pico" }) : h("span", { class: "app-ico sm-pico is-missing", "aria-hidden": "true" }, icon("app-window")),
-      h("div", { class: "sm-pname", role: "cell" }, h("b", { text: p.desc || p.name }), h("small", {}, `${p.name}.exe`, count)),
+      h("div", { class: "sm-pname", role: "cell" }, h("b", { text: p.desc || p.name }), h("small", {}, onWindows || (p.desc && p.desc !== p.name) ? fileName(p) : "", count)),
       h("div", { class: "sm-pcpu", role: "cell" }, cpu, cpuBar.el),
       h("div", { class: "sm-pmem", role: "cell" }, mem)
     );
@@ -490,7 +493,7 @@ function procsTab() {
       setText(cpu, `${fmtNum(x.cpu, 1)}%`);
       cpuBar.set(Math.min(100, x.cpu * 2));
       setText(mem, fmtBytes(x.mem));
-      setText(count, x.count > 1 ? ` · ${x.count} ${plProc(x.count)}` : "");
+      setText(count, x.count > 1 ? `${count.previousSibling?.data ? " · " : ""}${x.count} ${plProc(x.count)}` : "");
     } };
   }
 
@@ -541,7 +544,7 @@ function dateOnly(s) {
 }
 
 function hwSections(hw) {
-  const ramTotal = (hw.ram || []).reduce((a, m) => a + (m.size || 0), 0);
+  const ramTotal = (hw.ram || []).reduce((a, m) => a + (m.size || 0), 0) || hw.ramTotal || 0;
   const sections = [
     {
       icon: "monitor-cog",
@@ -661,6 +664,7 @@ const TABS = { live: liveTab, procs: procsTab, hw: hardwareTab, fans: fansTab };
 let openSeg = null;
 
 export function openSysMonitor(tab = "live", { instant = false } = {}) {
+  if (tab === "fans" && !can("fans")) tab = "live";
   if (openSeg && document.querySelector("dialog[open] .sm-host")) {
     openSeg.set(TABS[tab] ? tab : "live");
     return null;
@@ -685,8 +689,8 @@ export function openSysMonitor(tab = "live", { instant = false } = {}) {
       { value: "live", label: tr("Na żywo"), icon: "activity" },
       { value: "procs", label: tr("Procesy"), icon: "list-ordered" },
       { value: "hw", label: tr("Sprzęt"), icon: "circuit-board" },
-      { value: "fans", label: tr("Wentylatory"), icon: "fan" },
-    ],
+      can("fans") ? { value: "fans", label: tr("Wentylatory"), icon: "fan" } : null,
+    ].filter(Boolean),
     onChange: show,
   });
   openSeg = seg;

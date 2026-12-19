@@ -20,6 +20,8 @@ import { supportTab, projectLinks } from "./support.js";
 import { devicesBlock } from "./device-editor.js";
 import { langChoice } from "./lang-choice.js";
 import { tr } from "./i18n.js";
+import { can, offers, onWindows } from "./platform.js";
+import { firewallText } from "./settings-system.js";
 
 let settingsDlg = null;
 
@@ -428,7 +430,7 @@ function installGuide() {
     pc: [
       [tr("W Chrome lub Edge kliknij ikonę Zainstaluj na końcu paska adresu (albo przycisk poniżej)."), "download"],
       [tr("Panel otworzy się w osobnym oknie, bez kart i paska adresu, jak zwykła aplikacja."), "app-window"],
-      [tr("Na komputerze z panelem możesz też dodać skrót na pulpicie i autostart (niżej)."), "monitor"],
+      [onWindows ? tr("Na komputerze z panelem możesz też dodać skrót na pulpicie i autostart (niżej).") : tr("Na komputerze z panelem możesz też włączyć autostart (niżej)."), "monitor"],
     ],
   };
   const tips = {
@@ -486,13 +488,13 @@ function startupSection() {
       return;
     }
     if (!st.local) {
-      body.replaceChildren(h("div", { class: "note" }, icon("monitor"), h("span", { text: tr`Autostart, skróty i zamykanie ustawisz na komputerze z panelem: kliknij ikonę Deckly w zasobniku albo otwórz tam http://localhost:${state.info?.port || 7788}.` })));
+      body.replaceChildren(h("div", { class: "note" }, icon("monitor"), h("span", { text: can("tray") ? tr`Autostart, skróty i zamykanie ustawisz na komputerze z panelem: kliknij ikonę Deckly w zasobniku albo otwórz tam http://localhost:${state.info?.port || 7788}.` : tr`Autostart i zamykanie ustawisz na komputerze z panelem: otwórz tam http://localhost:${state.info?.port || 7788}.` })));
       return;
     }
     const MSG = {
-      autostart: (on) => (on ? tr("Deckly uruchomi się razem z Windows") : tr("Autostart wyłączony")),
+      autostart: (on) => (on ? onWindows ? tr("Deckly uruchomi się razem z Windows") : tr("Deckly uruchomi się razem z komputerem") : tr("Autostart wyłączony")),
       desktop: (on) => (on ? tr("Dodano skrót na pulpicie") : tr("Usunięto skrót z pulpitu")),
-      startmenu: (on) => (on ? tr("Deckly jest w menu Start") : tr("Usunięto z menu Start")),
+      startmenu: (on) => (onWindows ? (on ? tr("Deckly jest w menu Start") : tr("Usunięto z menu Start")) : on ? tr("Deckly jest w menu programów") : tr("Usunięto z menu programów")),
     };
     const set = async (patch, row) => {
       const [key] = Object.keys(patch);
@@ -504,20 +506,25 @@ function startupSection() {
         row?.set?.(!patch[key]);
       }
     };
-    const auto = toggleRow({ title: tr("Uruchamiaj z Windows"), desc: tr("Po zalogowaniu startuje w tle, z ikoną w zasobniku obok zegara"), iconName: "power", checked: st.autostart, onChange: (v) => set({ autostart: v }, auto) });
+    const auto = toggleRow({ title: onWindows ? tr("Uruchamiaj z Windows") : tr("Uruchamiaj razem z komputerem"), desc: can("tray") ? tr("Po zalogowaniu startuje w tle, z ikoną w zasobniku obok zegara") : tr("Po zalogowaniu startuje w tle"), iconName: "power", checked: st.autostart, onChange: (v) => set({ autostart: v }, auto) });
     const desk = toggleRow({ title: tr("Skrót na pulpicie"), desc: tr("Dwuklik uruchamia Deckly i otwiera okno panelu"), iconName: "monitor", checked: st.desktop, onChange: (v) => set({ desktop: v }, desk) });
-    const menu = toggleRow({ title: tr("Skrót w menu Start"), desc: tr("Deckly w menu Start i wyszukiwarce Windows, jak zwykła aplikacja"), iconName: "app-window", checked: Boolean(st.startmenu), onChange: (v) => set({ startmenu: v }, menu) });
-    body.replaceChildren(auto.el, desk.el, menu.el, appControls(st.tray));
+    const menu = toggleRow({ title: onWindows ? tr("Skrót w menu Start") : tr("W menu programów"), desc: onWindows ? tr("Deckly w menu Start i wyszukiwarce Windows, jak zwykła aplikacja") : tr("Deckly na liście programów, jak zwykła aplikacja"), iconName: "app-window", checked: Boolean(st.startmenu), onChange: (v) => set({ startmenu: v }, menu) });
+    body.replaceChildren(...[auto.el, offers("shortcuts", "desktop") && desk.el, offers("shortcuts", "startmenu") && menu.el, appControls(st)].filter(Boolean));
   })();
   return body;
 }
 
-function appControls(tray) {
+const runText = ({ tray, managed }) => {
+  if (can("tray")) return tray ? tr("Działa w tle z ikoną w zasobniku: kliknięcie ikony otwiera panel, prawy przycisk to menu.") : tr("Teraz działa w oknie konsoli. Ze skrótu albo z autostartu uruchomi się w tle, z ikoną w zasobniku.");
+  return managed ? tr("Działa w tle. Panel otworzysz z menu programów albo poleceniem deckly w terminalu.") : tr("Teraz działa w oknie terminala. Z autostartu uruchomi się w tle.");
+};
+
+function appControls(st) {
   const quit = async (restart) => {
     if (!restart) {
       const ok = await confirmDialog({
         title: tr("Zamknąć Deckly?"),
-        message: tr("Panel przestanie działać na wszystkich urządzeniach, dopóki nie uruchomisz go ponownie (skrótem albo razem z Windows)."),
+        message: onWindows ? tr("Panel przestanie działać na wszystkich urządzeniach, dopóki nie uruchomisz go ponownie (skrótem albo razem z Windows).") : tr("Panel przestanie działać na wszystkich urządzeniach, dopóki nie uruchomisz go ponownie."),
         confirmText: tr("Zamknij"),
         danger: true,
         iconName: "power",
@@ -537,7 +544,7 @@ function appControls(tray) {
     h(
       "p",
       { class: "field-hint" },
-      tray ? tr("Działa w tle z ikoną w zasobniku: kliknięcie ikony otwiera panel, prawy przycisk to menu.") : tr("Teraz działa w oknie konsoli. Ze skrótu albo z autostartu uruchomi się w tle, z ikoną w zasobniku.")
+      runText(st)
     ),
     h(
       "div",
@@ -558,7 +565,7 @@ function tabDevices() {
     section(tr("Otwórz na telefonie lub tablecie"), tr("Zeskanuj kod aparatem. Urządzenie musi być w tej samej sieci Wi-Fi co komputer."), h("div", { class: "qr-card" }, block.qr, block.addrs), h("div", {}, bigBtn)),
     section(standalone() ? tr("Panel działa jako aplikacja") : tr("Zainstaluj jak aplikację"), standalone() ? tr("To urządzenie ma już panel na ekranie głównym.") : tr("Ikona na ekranie głównym, pełny ekran, bez paska przeglądarki."), ...(standalone() ? [] : installGuide())),
     section(tr("Uruchamianie na komputerze"), "", startupSection()),
-    h("div", { class: "note" }, icon("info"), h("span", { text: tr("Telefon nie łączy się? Sprawdź, czy Zapora Windows pozwala programowi Node.js na dostęp w sieci prywatnej. Panel działa tylko w Twojej sieci domowej, nie udostępniaj go w internecie.") })),
+    h("div", { class: "note" }, icon("info"), h("span", { text: firewallText() })),
   ];
 }
 
@@ -666,7 +673,7 @@ const TABS = [
   { value: "security", label: tr("Bezpieczeństwo"), icon: "shield", color: "green", desc: tr("PIN do panelu"), render: tabSecurity },
   { value: "devices", label: tr("Urządzenia"), icon: "smartphone", color: "blue", desc: tr("Wygląd i strony na każdym urządzeniu, kod QR"), render: tabDevices },
   { value: "push", label: tr("Powiadomienia"), icon: "bell-ring", color: "rose", desc: tr("Claude i limity na telefonie: powiadomienia i widżet"), render: tabPush },
-  { value: "pc", label: tr("Komputer"), icon: "monitor-cog", color: "cyan", desc: tr("Pasek zadań, tryb administratora"), render: () => computerTab({ section, afterSettings }) },
+  { value: "pc", label: tr("Komputer"), icon: "monitor-cog", color: "cyan", desc: onWindows ? tr("Pasek zadań, tryb administratora") : tr("Co tu działa i czego brakuje"), render: () => computerTab({ section, afterSettings }) },
   { value: "smarthome", label: tr("Smarthome"), icon: "lightbulb", color: "orange", desc: tr("Smart Life: lampki LED, gniazdka"), render: tabSmarthome },
   { value: "backup", label: tr("Kopia"), icon: "archive", color: "gold", desc: tr("Eksport i import konfiguracji"), render: tabBackup },
   { value: "info", label: tr("Informacje"), icon: "info", color: "slate", desc: tr("Samouczek, komputer, skróty klawiszowe"), render: tabInfo },

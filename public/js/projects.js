@@ -5,6 +5,7 @@ import { toast } from "./ui/toast.js";
 import { onTick, sizeModes, cascadeIn } from "./widget-kit.js";
 import { openMenu } from "./ui/popover.js";
 import { CLIENT_ID, DEVICE } from "./state.js";
+import { byOs } from "./platform.js";
 import { tr } from "./i18n.js";
 
 const POLL_S = 15;
@@ -13,7 +14,7 @@ const OPEN_WITH = [
   { how: "code", label: tr("Otwórz w VS Code"), icon: "code" },
   { how: "terminal", label: tr("Terminal w tym folderze"), icon: "terminal" },
   { how: "claude", label: tr("Claude Code w tym folderze"), icon: "bot" },
-  { how: "explorer", label: tr("Pokaż w Eksploratorze"), icon: "folder-open" },
+  { how: "explorer", label: byOs({ windows: tr("Pokaż w Eksploratorze"), macos: tr("Pokaż w Finderze"), other: tr("Pokaż folder") }), icon: "folder-open" },
 ];
 
 export async function openProject(p, how = "code", { quiet = false } = {}) {

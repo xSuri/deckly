@@ -56,7 +56,7 @@ async function capture() {
   for (const { button: b } of allButtons()) {
     if (b.action?.type !== "open" || !state.live.liveApps.has(b.id) || seen.has(b.action.target)) continue;
     seen.add(b.action.target);
-    add(`open:${b.id}`, b.label || targetName(b.action.target), "uruchomiony", "rocket", { type: "open", target: b.action.target, ...(b.action.args ? { args: b.action.args } : {}) }, 1200);
+    add(`open:${b.id}`, b.label || targetName(b.action.target), tr("uruchomiony"), "rocket", { type: "open", target: b.action.target, ...(b.action.args ? { args: b.action.args } : {}) }, 1200);
   }
   return items.filter((it) => validateAction(it.step.action, { inMacro: true }) === true);
 }

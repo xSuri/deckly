@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { openMenu } from "./ui/popover.js";
 import { appIconEl } from "./app-icons.js";
+import { onWindows } from "./platform.js";
 import { tr } from "./i18n.js";
 
 const LABELS = {
@@ -162,7 +163,7 @@ export function chooseSource(anchor) {
         onClick: () => pick(s.id),
       })),
       "sep",
-      { label: tr("Automatycznie (jak Windows)"), iconNode: icon("circle-dot"), onClick: () => pick("") },
+      { label: onWindows ? tr("Automatycznie (jak Windows)") : tr("Automatycznie"), iconNode: icon("circle-dot"), onClick: () => pick("") },
     ],
     { title: tr("Źródło dźwięku") }
   );
