@@ -181,6 +181,30 @@ test("macOS: odczyty z ps, lsof, netstat, mount i osascript", () => {
   assert.equal(mac.sizeOf("16 GB"), 16 * 1024 ** 3);
 });
 
+test("macOS: argumenty poleceń bez pułapek BSD i osascript", async () => {
+  const { createMac } = require("../lib/platform/macos");
+  const calls = [];
+  const answers = { "/usr/bin/osascript": "true" };
+  const runner = async (file, args) => {
+    calls.push([path.posix.basename(file), ...args]);
+    return answers[file] || "";
+  };
+  const mac = createMac({ runner, finder: () => "", env: { HOME: "/Users/a" }, apps: { get: () => null, list: () => [] } });
+  await mac.sys.stats();
+  await mac.ports.details([5, "6"]);
+  await mac.keys.type("--help -x");
+  await mac.notify("-tytuł", "");
+  mac.stop();
+  const ps = calls.filter((c) => c[0] === "ps");
+  assert.equal(ps.length, 2);
+  for (const c of ps) assert.ok(c.every((arg) => !/=,/.test(arg)), "kolumny osobno: w ps z macOS nagłówek po = sięga końca argumentu");
+  assert.deepEqual(ps[1].slice(-2), ["-p", "5,6"]);
+  for (const c of calls.filter((x) => x[0] === "osascript")) {
+    const after = c.slice(c.indexOf("-e") + 2);
+    assert.ok(after.every((arg) => !arg.startsWith("-")), "tekst użytkownika nie może wyglądać jak opcja");
+  }
+});
+
 test("strony na start dopasowane do systemu", () => {
   const { adaptPages, STARTER_TEXTS } = require("../lib/starter");
   const { validateAction } = require("../lib/validate");
