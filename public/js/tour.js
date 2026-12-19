@@ -81,7 +81,7 @@ function buildSteps() {
       target: () => firstVisible(".top-actions .act-settings"),
       icon: "settings",
       title: tr("Ustawienia"),
-      text: tr("Wygląd i motyw, połączenie telefonu kodem QR, PIN, kopia zapasowa i autostart z Windows. Tu też wrócisz do samouczka."),
+      text: tr("Wygląd i motyw, połączenie telefonu kodem QR, PIN, kopia zapasowa i autostart. Tu też wrócisz do samouczka."),
     },
     {
       icon: "party-popper",

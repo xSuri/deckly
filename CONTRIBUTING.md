@@ -1,6 +1,6 @@
 # Contributing to Deckly
 
-Thanks for wanting to help. Deckly runs real commands on people's PCs, so changes are reviewed with security first.
+Thanks for wanting to help. Deckly runs real commands on people's computers, so changes are reviewed with security first.
 
 ## Getting started
 
@@ -16,7 +16,7 @@ npm test
   `DECK_CONFIG=<file> PORT=7790 node server.js`.
 - `DECK_WATCH=0` turns off the automatic restart and panel reload while you edit files.
 - After changes in `launcher/` run `npm run build:app`, after `admin/` run `npm run build:admin`,
-  after `audio/` run `npm run build:audio`.
+  after `audio/` run `npm run build:audio`. These three need Windows, everything else works on Linux and macOS too.
 
 ## Before you open a pull request
 
@@ -41,6 +41,15 @@ npm test
 
 **Style**
 - The code has no comments. Use clear names and small functions; explain the why in the pull request description.
+
+**Windows, Linux and macOS**
+- Everything that differs between systems sits behind one object from `lib/platform/` (`windows.js`, `linux.js`, `macos.js`)
+  with the same parts on every system. Routes and actions ask it and never check `process.platform` themselves.
+- `can` says what works. The panel gets it as `window.DECKLY_PLATFORM` and reads it through `public/js/platform.js`, so a
+  button that can't work is not offered. A new capability goes into all three files; a test compares them.
+- Programs are started with an argument list, never through a shell string. Parsers are plain functions with tests in
+  `test/unix.test.js`, so you can work on them without the system at hand.
+- Not sure how something behaves on a Mac or on your distribution? Say what you tested and where in the pull request.
 
 **Adding an action type**
 `actions.js` and `lib/validate.js` on the server, `public/js/action-types.js` (description, icon, validation) and a form

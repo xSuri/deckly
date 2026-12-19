@@ -5,21 +5,22 @@ import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { createSizePicker } from "./ui/size-picker.js";
-import { tileIcon, appIdFromTarget } from "./app-icons.js";
+import { tileIcon } from "./app-icons.js";
 import { openIconPicker } from "./ui/icon-picker.js";
 import { sparks } from "./ui/effects.js";
 import { radioCards, renderActionForm } from "./action-forms.js";
 import { createWidget } from "./widgets.js";
 import { testAction, SERVER_TYPES } from "./run.js";
 import {
-  ACTION_TYPES, TYPE_ORDER, TEMPLATES, TEMPLATE_CATEGORIES, COLORS, WIDGETS,
-  defaultAction, describeAction, actionIcon, accentVar, validateAction, isDangerous, parseSize, sizeLabel, smartDeviceIcon, typeArt,
+  appIdFromTarget, ACTION_TYPES, TYPE_ORDER, TEMPLATES, TEMPLATE_CATEGORIES, COLORS, WIDGETS,
+  defaultAction, describeAction, plainName, actionIcon, accentVar, validateAction, isDangerous, parseSize, sizeLabel, smartDeviceIcon, typeArt,
 } from "./action-types.js";
 import { addButton, updateButton, addPage, updatePage, deletePage, movePage } from "./mutations.js";
 import { galleryPicker, exportPage, importPageFile } from "./gallery.js";
 import { glyphFor, pageIconName } from "./glyphs.js";
 import { pageAppsField } from "./autopage.js";
 import { tr } from "./i18n.js";
+import { can } from "./platform.js";
 
 function previewSize(size) {
   const [sw, sh] = parseSize(size);
@@ -211,7 +212,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
     });
     const suggest = !draft.label && draft.action && draft.action.type !== "widget"
       ? h("button", { class: "chip sm", type: "button", onClick: (e) => {
-          draft.label = describeAction(draft.action).replace(/^(Uruchom|Tekst|Strona|PowerShell): /, "").slice(0, 40);
+          draft.label = plainName(draft.action).slice(0, 40);
           labelInput.value = draft.label;
           count.textContent = `${draft.label.length}/40`;
           e.currentTarget.remove();
@@ -294,7 +295,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
       },
     });
     const isWidget = draft.action?.type === "widget";
-    const trayOk = Boolean(draft.action && SERVER_TYPES.includes(draft.action.type));
+    const trayOk = can("tray") && Boolean(draft.action && SERVER_TYPES.includes(draft.action.type));
     const trayRow = trayOk
       ? toggleRow({
           title: tr("W menu ikony na komputerze"),

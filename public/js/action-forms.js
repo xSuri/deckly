@@ -3,9 +3,10 @@ import { createSelect } from "./ui/select.js";
 import { numberStepper } from "./ui/stepper.js";
 import { createSlider, createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { createHotkeyEditor } from "./ui/hotkey.js";
-import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName } from "./action-types.js";
-import { openAppPicker, appTarget } from "./apps.js";
-import { appIconEl, appIdFromTarget } from "./app-icons.js";
+import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget } from "./action-types.js";
+import { openAppPicker } from "./apps.js";
+import { appIconEl } from "./app-icons.js";
+import { byOs, can, onWindows } from "./platform.js";
 import { loadSmartDevices, openSmartSettings } from "./smarthome.js";
 import { loadAudio, appName } from "./audio.js";
 import { on, allButtons } from "./state.js";
@@ -65,16 +66,39 @@ function field(label, control, hint, { id } = {}) {
 const OPEN_SUGGESTIONS = [
   ["spotify:", "Spotify"],
   ["https://", tr("Strona WWW")],
-  ["explorer.exe", tr("Eksplorator")],
-  ["shell:Downloads", tr("Pobrane")],
-  ["ms-settings:", tr("Ustawienia")],
-  ["notepad.exe", tr("Notatnik")],
-  ["calc.exe", tr("Kalkulator")],
+  ...byOs({
+    windows: [
+      ["explorer.exe", tr("Eksplorator")],
+      ["shell:Downloads", tr("Pobrane")],
+      ["ms-settings:", tr("Ustawienia")],
+      ["notepad.exe", tr("Notatnik")],
+      ["calc.exe", tr("Kalkulator")],
+    ],
+    macos: [
+      ["app:Finder", "Finder"],
+      ["~/Downloads", tr("Pobrane")],
+      ["app:System Settings", tr("Ustawienia")],
+      ["app:TextEdit", tr("Notatnik")],
+      ["app:Calculator", tr("Kalkulator")],
+    ],
+    other: [
+      ["~", tr("Folder domowy")],
+      ["~/Downloads", tr("Pobrane")],
+    ],
+  }),
 ];
+const OPEN_EXAMPLE = byOs({
+  windows: tr("Np. C:\\Program Files\\App\\app.exe, https://…, spotify:"),
+  macos: tr("Np. /Applications/App.app, ~/Documents, https://…, spotify:"),
+  other: tr("Np. /usr/bin/app, ~/Dokumenty, https://…, spotify:"),
+});
+const CLOSE_HINT = onWindows
+  ? tr("Wybierz aplikację z listy albo wpisz plik .exe lub link aplikacji (np. discord:). Zamyka się jak po kliknięciu X.")
+  : tr("Wybierz aplikację z listy albo wpisz nazwę programu lub link aplikacji (np. discord:). Zamyka się jak po kliknięciu X.");
 
 function openForm(a, emit) {
   const id = uid("f");
-  const target = h("input", { class: "input input-mono", id, type: "text", maxlength: "1024", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: tr("Np. C:\\Program Files\\App\\app.exe, https://…, spotify:"), value: a.target || "" });
+  const target = h("input", { class: "input input-mono", id, type: "text", maxlength: "1024", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: OPEN_EXAMPLE, value: a.target || "" });
   const chosen = h("div", { class: "app-chosen" });
   const paintChosen = () => {
     const appId = appIdFromTarget(a.target);
@@ -140,7 +164,7 @@ function openForm(a, emit) {
 
   const forceRow = toggleRow({
     title: tr("Wymuś zamknięcie"),
-    desc: tr("Kończy też programy działające w zasobniku (Discord, Spotify, Steam). Niezapisane zmiany przepadną."),
+    desc: onWindows ? tr("Kończy też programy działające w zasobniku (Discord, Spotify, Steam). Niezapisane zmiany przepadną.") : tr("Kończy też programy działające w tle (Discord, Spotify, Steam). Niezapisane zmiany przepadną."),
     iconName: "triangle-alert",
     checked: a.force === true,
     onChange: (v) => {
@@ -154,7 +178,7 @@ function openForm(a, emit) {
     const close = a.close === true;
     targetField.querySelector(".field-label").textContent = close ? tr("Który program zamknąć") : tr("Co uruchomić");
     const hint = targetField.querySelector(".field-hint");
-    if (hint) hint.textContent = close ? tr("Wybierz aplikację z listy albo wpisz plik .exe lub link aplikacji (np. discord:). Zamyka się jak po kliknięciu X.") : tr("Ścieżka do programu lub pliku, folder, adres strony albo link aplikacji (np. spotify:).");
+    if (hint) hint.textContent = close ? CLOSE_HINT : tr("Ścieżka do programu lub pliku, folder, adres strony albo link aplikacji (np. spotify:).");
     focusRow.el.hidden = close;
     more.hidden = close || !argsField.hidden;
     argsField.hidden = close || !a.args;
@@ -223,7 +247,7 @@ function volumeForm(a, emit) {
         options: [1, 3, 5, 10].map((n) => ({ value: n, label: `${n * 2}%` })),
         onChange: (v) => { a.steps = v; emit(); },
       });
-      extra.append(field(tr("O ile zmienić"), seg.el, tr("Jeden krok Windows to 2% głośności.")));
+      extra.append(field(tr("O ile zmienić"), seg.el, onWindows ? tr("Jeden krok Windows to 2% głośności.") : ""));
     } else {
       delete a.steps;
       delete a.level;
@@ -261,10 +285,11 @@ function systemForm(a, emit) {
     [tr("Dla programisty"), SYSTEM_KEYS.filter((s) => s.group === "dev"), null],
     [tr("W trybie administratora"), SYSTEM_KEYS.filter((s) => s.admin), tr("Działa, gdy na komputerze jest włączony tryb administratora (menu ikony Deckly albo Ustawienia).")],
   ];
+  const shown = groups.filter(([, opts]) => opts.length);
   const lists = [];
   const sync = () => lists.forEach(({ el, opts }) => el.querySelectorAll(".tcard").forEach((c, i) => c.setAttribute("aria-checked", String(opts[i].value === a.key))));
   const wrap = h("div", { class: "form-stack" });
-  for (const [label, opts, hint] of groups) {
+  for (const [label, opts, hint] of shown) {
     const el = radioCards({
       options: opts.map((s) => ({ ...s, color: s.danger ? "rose" : s.admin ? "violet" : s.group ? "cyan" : "slate" })),
       value: a.key,
@@ -819,7 +844,7 @@ function pageForm(a, emit, { pages = [] }) {
 
 function psForm(a, emit) {
   const id = uid("f");
-  const ta = h("textarea", { class: "textarea input-mono", id, rows: "6", maxlength: "8000", spellcheck: "false", autocapitalize: "none", placeholder: "Get-Date -Format 'HH:mm'" });
+  const ta = h("textarea", { class: "textarea input-mono", id, rows: "6", maxlength: "8000", spellcheck: "false", autocapitalize: "none", placeholder: onWindows ? "Get-Date -Format 'HH:mm'" : "date +%H:%M" });
   ta.value = a.command || "";
   ta.addEventListener("input", () => {
     a.command = ta.value;
@@ -837,7 +862,7 @@ function psForm(a, emit) {
     "div",
     { class: "form-stack" },
     h("div", { class: "note danger" }, icon("shield-alert"), h("div", {}, h("b", { text: tr("Wykonuje dowolny kod na komputerze.") }), " ", tr("Wklejaj tylko polecenia, które rozumiesz. Ustaw PIN w ustawieniach, jeśli panel jest dostępny dla innych w sieci."))),
-    field(tr("Polecenie PowerShell"), ta, tr("Wynik (pierwsze linie) pokaże się w powiadomieniu. Limit czasu: 20 s."), { id })
+    field(onWindows ? tr("Polecenie PowerShell") : tr("Polecenie"), ta, tr("Wynik (pierwsze linie) pokaże się w powiadomieniu. Limit czasu: 20 s."), { id })
   );
 }
 
@@ -863,7 +888,7 @@ function terminalForm(a, emit) {
   const dirId = uid("f");
   const ta = h("textarea", { class: "textarea input-mono", id: cmdId, rows: "3", maxlength: "4000", spellcheck: "false", autocapitalize: "none", placeholder: tr("Np. git status, npm run dev, docker compose up") });
   ta.value = a.command || "";
-  const dir = h("input", { class: "input input-mono", id: dirId, type: "text", maxlength: "260", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: tr("Np. D:\\Projekty\\app albo ~\\dev (puste = folder domowy)"), value: a.dir || "" });
+  const dir = h("input", { class: "input input-mono", id: dirId, type: "text", maxlength: "260", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: onWindows ? tr("Np. D:\\Projekty\\app albo ~\\dev (puste = folder domowy)") : tr("Np. ~/projekty/app (puste = folder domowy)"), value: a.dir || "" });
   const recent = h("div", { class: "chips sm term-dirs" });
 
   const mode = createSegmented({
@@ -878,7 +903,7 @@ function terminalForm(a, emit) {
   });
   const modeField = field(tr("Polecenie"), mode.el, "");
   const shell = createSelect({ label: tr("Powłoka"), value: a.shell || "auto", options: TERM_SHELLS.map((o) => ({ ...o })), onChange: (v) => { a.shell = v; paint(); emit(); } });
-  const win = radioCards({ options: TERM_WINDOWS.map((o) => ({ ...o, color: "green" })), value: a.window || "tab", label: tr("Okno"), compact: false, onChange: (v) => { a.window = v; emit(); } });
+  const win = radioCards({ options: TERM_WINDOWS.map((o) => ({ ...o, color: "green" })), value: TERM_WINDOWS.some((w) => w.value === a.window) ? a.window : TERM_WINDOWS[0].value, label: tr("Okno"), compact: false, onChange: (v) => { a.window = v; emit(); } });
   const admin = toggleRow({ title: tr("Jako administrator"), desc: tr("Komputer poprosi o zgodę, kliknij Tak na jego ekranie"), iconName: "shield", checked: Boolean(a.admin), onChange: (v) => { if (v) a.admin = true; else delete a.admin; emit(); } });
 
   function paint() {
@@ -912,10 +937,10 @@ function terminalForm(a, emit) {
     { class: "form-stack" },
     field(tr("Polecenie (opcjonalnie)"), ta, tr("Puste = sam terminal w wybranym folderze."), { id: cmdId }),
     modeField,
-    field(tr("Folder"), h("div", { class: "form-stack" }, dir, recent), tr("Działa ~ (folder domowy) i zmienne, np. %USERPROFILE%\\Desktop."), { id: dirId }),
+    field(tr("Folder"), h("div", { class: "form-stack" }, dir, recent), onWindows ? tr("Działa ~ (folder domowy) i zmienne, np. %USERPROFILE%\\Desktop.") : tr("Działa ~ (folder domowy) i zmienne, np. $HOME/projekty."), { id: dirId }),
     field(tr("Powłoka"), shell.el),
-    field(tr("Okno"), win),
-    admin.el
+    TERM_WINDOWS.length > 1 ? field(tr("Okno"), win) : null,
+    can("admin") ? admin.el : null
   );
 }
 

@@ -11,7 +11,8 @@ const { WebSocketServer } = require("ws");
 const QRCode = require("qrcode");
 
 const pkg = require("./package.json");
-const { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, worker, aux, input, smarthome } = require("./actions");
+const { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, smarthome } = require("./actions");
+const { computer: pc } = require("./lib/platform");
 const store = require("./lib/config");
 const { validateConfig, validatePin, validateAction, validateTaskbar, ValidationError, CLIENT_ONLY, cleanText } = require("./lib/validate");
 const { PresetMemory } = require("./lib/presets");
@@ -21,7 +22,6 @@ const { ClaudeAgents } = require("./lib/claude");
 const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
-const { psq } = require("./lib/powershell");
 const { Timers } = require("./lib/timers");
 const { runningButtonIds } = require("./lib/procs");
 const { createScheduler } = require("./lib/scheduler");
@@ -29,8 +29,9 @@ const { Live } = require("./lib/live");
 const { GpuMonitor } = require("./lib/gpu");
 const { CpuTemp } = require("./lib/cputemp");
 const { FanControl, systemTask } = require("./lib/fans");
-const { Automations, SENSE_SCRIPT, parseSense } = require("./lib/automations");
+const { Automations, parseSense } = require("./lib/automations");
 const { seed, relabelConfig } = require("./lib/seed");
+const { adaptPages } = require("./lib/starter");
 const { AppsService } = require("./lib/apps");
 const { SysMonitor, NetRate, hardwareInfo, lanAddresses } = require("./lib/sysinfo");
 const autostart = require("./lib/autostart");
@@ -46,10 +47,13 @@ const { WidgetKeys, widgetData, widgetScript } = require("./lib/widget");
 const { DeviceStore, parseHello } = require("./lib/devices");
 const { createTouchpad } = require("./lib/touchpad");
 const { SecureServer } = require("./lib/secure-server");
+const { imageType } = require("./lib/platform/exec");
+const { RESTART_CODE } = require("./lib/login");
 const i18n = require("./lib/i18n");
 
 const { tr, N, lang } = i18n;
-let config = store.load();
+const starterFor = { id: pc.id, can: pc.can, has: (id) => Boolean(pc.apps.has?.(id)) };
+let config = store.load({ starter: (pages) => adaptPages(pages, starterFor) });
 i18n.setLang(i18n.resolveLang(config.settings?.lang));
 function useLangInConfig() {
   if ((config.settings?.textsLang || "pl") === lang()) return false;
@@ -65,7 +69,7 @@ if (useLangInConfig()) {
   }
 }
 (function applySeed() {
-  const next = seed(config);
+  const next = seed(config, starterFor);
   if (!next) return;
   try {
     const { seededNow, ...body } = next;
@@ -92,6 +96,7 @@ const PORT = Number(process.env.PORT || config.settings?.port || 7788);
 const host = Host.fromEnv();
 host?.connect();
 const TRAY = Boolean(host);
+const MANAGED = TRAY || desktop.asService();
 const HTTPS_PORT = Number(process.env.HTTPS_PORT || PORT + 1);
 const push = new PushService({ dir: desktop.dataDir(), log: (m) => console.log(`   ${m}`) });
 const widget = new WidgetKeys({ dir: desktop.dataDir() });
@@ -233,7 +238,7 @@ async function timerDone(t) {
   await runAndRecord({ action, label, icon: "timer", source: "minutnik" });
 }
 
-const handleInput = createTouchpad({ input, execute });
+const handleInput = createTouchpad({ mouse: pc.mouse, execute });
 
 const app = express();
 app.disable("x-powered-by");
@@ -298,7 +303,7 @@ api.get("/info", (req, res) => {
     port: PORT,
     version: pkg.version,
     local: isLocal(req),
-    features: { worker: worker.ready, media: worker.media, gpu: gpu.available },
+    features: { worker: pc.ready, media: pc.hasMedia, gpu: gpu.available },
     links: desktop.projectLinks(),
   });
 });
@@ -321,7 +326,11 @@ api.post("/app/show", (req, res) => {
   const page = desktop.safePage(req.body?.page);
   if (page === null) return res.status(400).json({ ok: false, error: tr("Nieznane okno") });
   if (host) host.show(page ? `?open=${page}` : "");
-  else desktop.launchWindow(PORT, page);
+  else
+    desktop
+      .launchWindow(PORT, page, pc)
+      .then((how) => how === "focused" && page && sendLocal({ type: "open", what: page }))
+      .catch((err) => log(err.message));
   res.json({ ok: true, tray: TRAY });
 });
 
@@ -563,6 +572,7 @@ api.get("/fans", (req, res) => res.json({ ok: true, ...fans.public() }));
 
 api.post("/fans", async (req, res) => {
   if (overLimit(req, res)) return;
+  if (!pc.can.admin) return res.status(409).json({ ok: false, error: tr("Ta akcja nie działa na tym komputerze") });
   try {
     const op = req.body?.op;
     if (op === "start") return res.json({ ok: true, ...(await fans.start()) });
@@ -688,7 +698,7 @@ const CLIP_MAX = 20000;
 
 api.get("/clipboard", async (req, res) => {
   try {
-    const text = await worker.run("$t = Get-Clipboard -Raw -Format Text; if ($null -eq $t) { '' } else { $t }", 4000);
+    const text = await pc.clipboard.read();
     res.json({ ok: true, text: text.slice(0, CLIP_MAX), truncated: text.length > CLIP_MAX });
   } catch (err) {
     res.status(503).json({ ok: false, error: tr`Nie udało się odczytać schowka (${err.message})` });
@@ -700,7 +710,7 @@ api.post("/clipboard", async (req, res) => {
   if (!text.trim()) return res.status(400).json({ ok: false, error: tr("Pusty tekst") });
   if (text.length > CLIP_MAX) return res.status(400).json({ ok: false, error: tr`Za długi tekst (maks. ${CLIP_MAX} znaków)` });
   try {
-    await worker.run(`Set-Clipboard -Value '${psq(text)}'`, 4000);
+    await pc.clipboard.write(text);
     res.json({ ok: true });
   } catch (err) {
     res.status(503).json({ ok: false, error: tr`Nie udało się zapisać schowka (${err.message})` });
@@ -758,8 +768,10 @@ api.get("/appicon", async (req, res) => {
   }
   const buf = source ? await apps.icon(source, size).catch(() => null) : null;
   if (!buf) return res.status(404).json({ ok: false, error: tr("Brak ikony") });
+  const type = imageType(buf);
   res.set("Cache-Control", "private, max-age=86400");
-  res.type("image/png").send(buf);
+  if (type === "image/svg+xml") res.set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox");
+  res.type(type).send(buf);
 });
 
 api.get("/sys", async (req, res, next) => {
@@ -864,7 +876,12 @@ api.get("/smarthome/devices", async (req, res) => {
 
 api.get("/system/startup", async (req, res) => {
   const st = await autostart.status().catch(() => ({ autostart: false, desktop: false, startmenu: false }));
-  res.json({ ok: true, local: isLocal(req), tray: TRAY, ...st });
+  res.json({ ok: true, local: isLocal(req), tray: TRAY, managed: MANAGED, ...st });
+});
+
+api.get("/system/needs", async (req, res) => {
+  const needs = await pc.needs().catch(() => ({ session: "", items: [], command: "" }));
+  res.json({ ok: true, ...needs });
 });
 
 api.post("/system/startup", async (req, res) => {
@@ -877,7 +894,7 @@ api.post("/system/startup", async (req, res) => {
     if (typeof startmenu === "boolean") st = await autostart.setStartMenu(startmenu);
     trayAutostart = st.autostart;
     updateTray();
-    res.json({ ok: true, local: true, tray: TRAY, ...st });
+    res.json({ ok: true, local: true, tray: TRAY, managed: MANAGED, ...st });
   } catch (err) {
     res.status(500).json({ ok: false, error: tr`Nie udało się zapisać skrótu. ${err.message}` });
   }
@@ -929,7 +946,7 @@ api.delete("/devices/:id", (req, res) => {
 api.post("/app/quit", (req, res) => {
   if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("Deckly można zamknąć tylko na komputerze z panelem") });
   const restart = req.body?.restart === true;
-  if (restart && !host && !desktop.hostExe()) {
+  if (restart && !MANAGED && !desktop.hostExe()) {
     return res.status(409).json({ ok: false, error: tr("W oknie konsoli uruchom Deckly ponownie sam") });
   }
   res.json({ ok: true, restart });
@@ -984,7 +1001,7 @@ app.get(["/deckly.mobileconfig", "/deckly-ca.crt"], (req, res) => {
 
 app.get("/lang.js", (req, res) => {
   res.set("Cache-Control", "no-cache");
-  res.type("text/javascript; charset=utf-8").send(i18n.panelScript());
+  res.type("text/javascript; charset=utf-8").send(`${i18n.panelScript()}\nwindow.DECKLY_PLATFORM = ${JSON.stringify({ id: pc.id, can: pc.can })};\n`);
 });
 
 app.get("/manifest.webmanifest", (req, res) => {
@@ -1306,7 +1323,7 @@ function startTray() {
       if (fans.status === "off") fans.start().then(() => fans.mode === "uac" && host.show("?open=fans"), (err) => host.notify(tr("Tryb administratora"), err.message));
       else fans.stop();
     }
-    if (id === "donate" && desktop.projectLinks().sponsor) worker.run(`Start-Process '${psq(desktop.projectLinks().sponsor)}'`, 4000).catch(() => {});
+    if (id === "donate" && desktop.projectLinks().sponsor) pc.openUrl(desktop.projectLinks().sponsor).catch(() => {});
     const quick = /^quick:(\d{1,2})$/.exec(String(id || ""));
     if (quick) runQuick(quickIds[Number(quick[1])]);
     const media = /^media:(prev|playpause|next)$/.exec(String(id || ""));
@@ -1379,21 +1396,22 @@ setInterval(() => {
 }, 30000);
 
 const log = (m) => console.log(`   ${m}`);
-const gpu = new GpuMonitor({ log });
-const apps = new AppsService({ aux, log });
+const gpu = pc.gpu?.() || new GpuMonitor({ log });
+const apps = new AppsService({ source: pc.apps, log });
 const adminPrefs = {
   get: () => config.settings?.admin || {},
   set: (patch) => saveSettings({ admin: { ...(config.settings?.admin || {}), ...patch } }),
 };
 const fans = new FanControl({
-  run: (script, timeout) => worker.run(script, timeout),
-  task: process.platform === "win32" ? systemTask() : null,
+  run: (script, timeout) => pc.runElevated(script, timeout),
+  ...(pc.can.admin ? {} : { exe: "" }),
+  task: pc.can.admin ? systemTask() : null,
   prefs: adminPrefs,
   log,
   gpuTemp: () => live.stats?.gpu?.temp,
 });
 fans.on("status", () => updateTray());
-const netRate = new NetRate({ aux });
+const netRate = new NetRate({ readNet: pc.sys.net });
 let peekAt = 0;
 const peeking = () => Date.now() - peekAt < 120_000;
 let peekSys = null;
@@ -1424,7 +1442,7 @@ const peekSysFresh = () => (peekSys && peeking() && Date.now() - peekSys.at < 15
 const volumesFresh = () => (lastVolumes && Date.now() - lastVolumes.at < 600_000 ? lastVolumes.list : null);
 const devFresh = () => (lastDev && Date.now() - lastDev.at < 120_000 ? lastDev.list : null);
 function pollWindowed() {
-  if (windowedBusy || !worker.ready || (windowed && Date.now() - windowed.at < 3000)) return;
+  if (windowedBusy || !pc.ready || (windowed && Date.now() - windowed.at < 3000)) return;
   windowedBusy = true;
   readWindows()
     .then((set) => (windowed = { at: Date.now(), set }))
@@ -1437,29 +1455,29 @@ const flyError = (status, message) => Object.assign(new Error(message), { status
 async function flyAction(id) {
   const f = flyout.parseFlyId(id);
   if (!f) throw flyError(400, tr("Nieznane polecenie"));
-  if (!worker.ready) throw flyError(503, tr("Deckly jeszcze się uruchamia"));
+  if (!pc.ready) throw flyError(503, tr("Deckly jeszcze się uruchamia"));
   if (f.kind === "p") {
     const p = ((await sysmon.get()).procs || []).find((x) => String(x?.name || "").toLowerCase() === f.key);
     if (!p) throw flyError(404, tr("Ten program już nie działa"));
-    if ((await worker.run(`[Deck.Win]::Focus('${psq(p.name)}')`, 4000)) !== "True") throw flyError(409, tr("Ten program nie ma okna"));
+    if (!(await pc.windows.focus(p.name))) throw flyError(409, tr("Ten program nie ma okna"));
     return tr("Przełączono na okno");
   }
   if (f.kind === "d") {
     const vols = volumesFresh() || (await sysmon.get()).disk?.volumes || [];
     const vol = vols.find((v) => v?.type === 3 && /^[A-Z]:$/.test(v.id) && v.id.toLowerCase() === `${f.key}:`);
     if (!vol) throw flyError(404, tr("Nie ma takiego dysku"));
-    await worker.run(`Start-Process -FilePath 'explorer.exe' -ArgumentList '${psq(vol.id)}\\'`, 4000);
+    await pc.openVolume(vol.id);
     return tr`Otwarto dysk ${vol.id}`;
   }
   if (f.kind === "v") {
     const srv = (await devservers.list()).find((x) => x.port === f.key && x.kind !== "service");
     if (!srv) throw flyError(404, tr("Ten serwer już nie działa"));
-    await worker.run(`Start-Process 'http://localhost:${Number(srv.port)}/'`, 4000);
+    await pc.openUrl(`http://localhost:${Number(srv.port)}/`);
     return tr`Otwarto localhost:${srv.port}`;
   }
   const ses = (claude.sessions || []).find((x) => x.pid === f.key);
   if (!ses) throw flyError(404, tr("Ta sesja już się skończyła"));
-  if ((await worker.run(`[Deck.Win]::FocusTree(${Number(ses.pid)}, '${psq(ses.project || "")}')`, 4000)) !== "True") throw flyError(409, tr("Nie znalazłem okna tej sesji"));
+  if (!(await pc.windows.focusTree(ses.pid, ses.project))) throw flyError(409, tr("Nie znalazłem okna tej sesji"));
   return tr("Przełączono na sesję");
 }
 const netHist = { rx: [], tx: [], at: 0 };
@@ -1474,7 +1492,7 @@ function trackNet() {
     netHist.tx.shift();
   }
 }
-const hwinfo = new CpuTemp({ run: (script, timeout) => worker.run(script, timeout), ready: () => worker.ready });
+const hwinfo = new CpuTemp({ run: pc.sys.cpuTemp, ready: () => pc.ready });
 const live = new Live({
   broadcast,
   hasClients: () => wss.clients.size > 0,
@@ -1483,8 +1501,9 @@ const live = new Live({
   onStats: sendGauges,
   readLive,
   readArt,
-  workerReady: () => worker.ready && worker.media !== undefined,
+  workerReady: () => pc.ready,
   gpu,
+  memFree: () => pc.memFree?.() ?? null,
   cpuTemp: { poll: () => hwinfo.poll(), read: (maxAge) => hwinfo.read(maxAge) ?? fans.cpuTemp() },
   appName: (id) => apps.nameFor(id),
   allowApp: (id) => apps.allow(id),
@@ -1498,8 +1517,8 @@ const live = new Live({
   onFocus: (app, file, name) => sysmon.remember(app, file, name),
 });
 const runCache = new Map();
-const sysmon = new SysMonitor({ aux, live, gpu });
-const devservers = new DevServers({ aux, ownPort: PORT });
+const sysmon = new SysMonitor({ source: pc.sys, live, gpu });
+const devservers = new DevServers({ ports: pc.ports, ownPort: PORT });
 const projects = new Projects();
 const serviceButtons = () => {
   const names = new Set();
@@ -1510,7 +1529,7 @@ const serviceButtons = () => {
   allButtons().forEach((b) => visit(b.action));
   return [...names];
 };
-const services = new ServiceStates({ aux, broadcast, hasClients: () => wss.clients.size > 0, wanted: serviceButtons });
+const services = new ServiceStates({ read: pc.services, broadcast, hasClients: () => wss.clients.size > 0, wanted: serviceButtons });
 services.start();
 
 const claude = new ClaudeAgents({
@@ -1525,7 +1544,7 @@ const claude = new ClaudeAgents({
 });
 claude.start();
 
-const viz = new AudioViz({ log: (m) => console.log(`   ${m}`) });
+const viz = new AudioViz({ log: (m) => console.log(`   ${m}`), ...(pc.can.viz ? {} : { exe: "" }) });
 
 const scheduler = createScheduler({
   getConfig: () => config,
@@ -1536,7 +1555,7 @@ const scheduler = createScheduler({
 
 const automations = new Automations({
   getConfig: () => config,
-  sense: () => (worker.ready ? worker.run(SENSE_SCRIPT, 3000) : Promise.reject(new Error("worker"))),
+  sense: () => pc.sense(),
   temps: () => ({ cpu: live.stats?.cpuTemp, gpu: live.stats?.gpu?.temp }),
   fire: (s, detail) => {
     const cur = (config.schedules || []).find((x) => x.id === s.id);
@@ -1595,7 +1614,7 @@ async function pcAway() {
   if (Date.now() - awayCache.at < 10e3) return awayCache.v;
   let v = true;
   try {
-    const { idle } = parseSense(await worker.run(SENSE_SCRIPT, 3000));
+    const { idle } = parseSense(await pc.sense());
     v = idle === null || idle >= AWAY_MS;
   } catch {
     v = true;
@@ -1637,6 +1656,7 @@ setInterval(() => {
 
 function notifyAll(title, text, source = "automatyzacja") {
   if (host) host.notify(title, text);
+  else if (pc.notify) pc.notify(title, text).catch(() => {});
   else console.log(`   ${title}: ${text}`);
   pushNotice({ title, text, kind: "automation", icon: "bell" });
   record({ label: title, icon: "bell", source, type: "notify", ok: true, result: text, ms: 0 });
@@ -1658,7 +1678,7 @@ function runQuick(id) {
 }
 
 async function adminAutostart() {
-  if (!fans.wanted || process.platform !== "win32") return;
+  if (!fans.wanted || !pc.can.admin) return;
   try {
     const state = await fans.refreshTask();
     const asked = Number(config.settings?.admin?.askedAt) || 0;
@@ -1672,7 +1692,7 @@ async function adminAutostart() {
 
 let restartWait = null;
 function restartWhenIdle(files) {
-  if (!TRAY) {
+  if (!MANAGED) {
     console.log(`   ${tr`Zmienił się kod serwera (${files.join(", ")}). Uruchom ponownie, aby wczytać nową wersję.`}`);
     return;
   }
@@ -1689,7 +1709,7 @@ function restartWhenIdle(files) {
 }
 
 const updater =
-  process.env.DECK_WATCH === "0" || host?.mode === "installed"
+  process.env.DECK_WATCH === "0" || host?.mode === "installed" || process.env.APP_HOST_MODE === "installed"
     ? null
     : new Updater({
         root: __dirname,
@@ -1702,7 +1722,7 @@ server.on("error", async (err) => {
     if (await desktop.isDeckAt(PORT)) {
       await desktop.showAt(PORT);
       if (host) host.fatal(tr`Na porcie ${PORT} działa już inny Deckly, na przykład w oknie konsoli.`);
-      else console.log(`\n   ${tr("Deckly już działa (ikona w zasobniku obok zegara). Pokazuję jego okno.")}\n`);
+      else console.log(`\n   ${pc.can.tray ? tr("Deckly już działa (ikona w zasobniku obok zegara). Pokazuję jego okno.") : tr("Deckly już działa. Pokazuję jego okno.")}\n`);
       stopAll();
       setTimeout(() => process.exit(host ? 1 : 0), 200);
       return;
@@ -1723,9 +1743,7 @@ function stopAll() {
   automations.stop();
   fans.close();
   clearTimeout(restartWait);
-  worker.close();
-  aux.close();
-  input.close();
+  pc.stop();
   timers.stopAll();
   gpu.stop();
   viz.stop();
@@ -1742,13 +1760,13 @@ function shutdown({ restart = false, fromHost = false, reason = "" } = {}) {
   if (host && !fromHost) {
     if (restart) host.restart();
     else host.quit();
-  } else if (!host && restart) {
+  } else if (!host && restart && !MANAGED) {
     desktop.relaunch();
   }
   for (const ws of wss.clients) ws.close(1001, again ? "restart" : "quit");
   server.close();
   stopAll();
-  setTimeout(() => process.exit(0), 400);
+  setTimeout(() => process.exit(!host && again && MANAGED ? RESTART_CODE : 0), 400);
 }
 
 function boot() {
@@ -1756,12 +1774,13 @@ function boot() {
 }
 
 function onListening() {
-  worker.start();
+  pc.start();
   live.start();
   scheduler.start();
   automations.start();
   updater?.start();
   if (host) startTray();
+  else if (!pc.can.tray) autostart.refresh().catch(() => {});
   adminAutostart();
   if (push.https) secure.start();
 
@@ -1775,7 +1794,7 @@ function onListening() {
   for (const a of addrs) console.log(`   ${tr("Z tabletu albo telefonu:")} http://${a}:${PORT}`);
   console.log(`   ${tr`Albo po nazwie:     http://${os.hostname().toLowerCase()}.local:${PORT}  (jeśli sieć to wspiera)`}`);
   console.log("");
-  if (addrs[0] && !host) {
+  if (addrs[0] && !MANAGED) {
     QRCode.toString(`http://${addrs[0]}:${PORT}`, { type: "terminal", small: true })
       .then((qr) => console.log(qr.replace(/^/gm, "   ")))
       .catch(() => {});
@@ -1785,8 +1804,10 @@ function onListening() {
     console.log(`   ${tr("Ustaw PIN w panelu: Ustawienia, Bezpieczeństwo.")}`);
     console.log("");
   }
-  console.log(`   ${tr("Wskazówka: przy pierwszym uruchomieniu Windows zapyta o dostęp w zaporze.")}`);
-  console.log(`   ${tr("Kliknij Zezwól (sieć prywatna), inaczej telefon się nie połączy.")}`);
+  if (pc.id === "windows") {
+    console.log(`   ${tr("Wskazówka: przy pierwszym uruchomieniu Windows zapyta o dostęp w zaporze.")}`);
+    console.log(`   ${tr("Kliknij Zezwól (sieć prywatna), inaczej telefon się nie połączy.")}`);
+  } else console.log(`   ${tr`Jeśli telefon się nie łączy, zezwól w zaporze tego komputera na port ${PORT}.`}`);
   console.log("");
 }
 

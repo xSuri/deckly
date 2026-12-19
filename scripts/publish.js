@@ -45,12 +45,12 @@ function checkModules() {
   if (different.length) throw new Error(`node_modules różni się od package-lock.json (${different.slice(0, 5).join(", ")}). Uruchom npm ci.`);
 }
 
-async function startPackage(zip) {
+async function startPackage(archive, node) {
   const dir = path.join(channel, "smoke");
   fs.mkdirSync(dir, { recursive: true });
   try {
-    run(tar, ["-xf", zip, "-C", dir]);
-    await smoke({ dir, node: path.join(dir, "runtime", "node.exe") });
+    run(tar, ["-xf", archive, "-C", dir]);
+    await smoke({ dir, node: node ? path.join(dir, ...node) : process.execPath });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
@@ -68,15 +68,18 @@ function releaseFiles(manifest, version) {
     path.join(channel, "release.json.sig"),
     path.join(channel, `${manifest.id.toLowerCase()}-${version}.zip`),
     path.join(dist, `${manifest.id}-${version}-setup.exe`),
+    path.join(channel, `${manifest.id.toLowerCase()}-${version}-unix.tar.gz`),
+    path.join(channel, "install.sh"),
   ];
   const missing = files.filter((file) => !fs.existsSync(file));
   if (missing.length) throw new Error(`Brakuje plików wydania: ${missing.map((file) => path.basename(file)).join(", ")}`);
-  const [json, signature, zip] = files;
+  const [json, signature, zip, , unix] = files;
   const bytes = fs.readFileSync(json);
   if (!verifyRelease(bytes, fs.readFileSync(signature, "utf8").trim(), manifest.update.publicKey)) throw new Error("Podpis wydania się nie zgadza.");
   const info = JSON.parse(bytes.toString("utf8"));
-  if (info.version !== version || info.sha256 !== sha256File(zip)) throw new Error("release.json nie pasuje do paczki.");
+  if (info.version !== version || info.sha256 !== sha256File(zip) || info.unix?.sha256 !== sha256File(unix)) throw new Error("release.json nie pasuje do paczki.");
   checkPackage(zip);
+  checkPackage(unix);
   return files;
 }
 
@@ -102,7 +105,8 @@ async function main() {
   fs.rmSync(channel, { recursive: true, force: true });
   release({ root, channel, key: null, withNode: true, setup: true });
   const files = releaseFiles(manifest, version);
-  await startPackage(files[2]);
+  await startPackage(files[2], ["runtime", "node.exe"]);
+  await startPackage(files[4]);
   if (argv.includes("--dry-run")) {
     console.log(`Próba udana: ${files.map((file) => path.basename(file)).join(", ")}. Nic nie zostało opublikowane.`);
     return;

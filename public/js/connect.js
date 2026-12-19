@@ -3,6 +3,7 @@ import { state, on } from "./state.js";
 import { api } from "./api.js";
 import { openDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
+import { firewallText } from "./settings-system.js";
 import { tr, locale } from "./i18n.js";
 
 export function panelAddresses() {
@@ -157,7 +158,7 @@ export function openConnect() {
   const note = pin
     ? null
     : h("div", { class: "note warn cn-note" }, icon("shield-alert"), h("span", { text: tr("Panel nie ma PIN-u, więc każdy w Twojej sieci Wi-Fi może sterować komputerem.") }), setPin);
-  const hint = h("p", { class: "field-hint cn-hint", text: tr("Telefon się nie łączy? Zezwól Node.js w Zaporze Windows dla sieci prywatnych. Panel działa tylko w Twojej sieci domowej.") });
+  const hint = h("p", { class: "field-hint cn-hint", text: firewallText() });
 
   const dlg = openDialog({
     title: tr("Połącz telefon"),

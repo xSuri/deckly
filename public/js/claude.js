@@ -8,6 +8,7 @@ import { toggleRow } from "./ui/controls.js";
 import { setSetting } from "./mutations.js";
 import { onTick, sizeModes, expandBtn, cascadeIn } from "./widget-kit.js";
 import { tr, locale, trx } from "./i18n.js";
+import { onMac } from "./platform.js";
 
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const STATUS = {
@@ -244,7 +245,7 @@ export function openClaude() {
     }).el
   );
 
-  const sourceCard = h(
+  const sourceCard = !onMac && h(
     "section",
     { class: "cl-card fx-card" },
     h("header", { class: "cl-card-head" }, h("h3", {}, icon("gauge"), tr("Źródło limitów"))),

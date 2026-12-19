@@ -508,7 +508,9 @@ test("validateAction: audio, minutnik, narzędzie, pauza, focus", () => {
     device: "{0.0.0.00000000}.{b436a1c8-0156-473f-9c24-6e529a5e25b8}",
     name: "Słuchawki",
   });
-  assert.throws(() => validateAction({ type: "audio", op: "output", device: "'; Remove-Item C:\\ -Recurse" }), /urządzenie/);
+  for (const device of ["-x", "a\nb", ...(process.platform === "win32" ? ["'; Remove-Item C:\\ -Recurse"] : [])]) {
+    assert.throws(() => validateAction({ type: "audio", op: "output", device }), /urządzenie/);
+  }
   assert.deepEqual(validateAction({ type: "audio", op: "mic" }), { type: "audio", op: "mic", mode: "toggle" });
   assert.deepEqual(validateAction({ type: "audio", op: "appvol", app: "Spotify", level: 140 }), { type: "audio", op: "appvol", app: "spotify", level: 100 });
   assert.throws(() => validateAction({ type: "audio", op: "appmute", app: "a'b" }), /aplikacja/);
@@ -632,7 +634,7 @@ test("akcja terminal: domyślne, cmd zawsze uruchamia, zły folder i powłoka od
   });
   assert.equal(validateAction({ type: "terminal", shell: "cmd", command: "dir" }).run, true);
   assert.throws(() => validateAction({ type: "terminal", dir: 'C:\\x" & calc' }), /niedozwolone/);
-  assert.throws(() => validateAction({ type: "terminal", shell: "bash" }), /powłoka/);
+  assert.throws(() => validateAction({ type: "terminal", shell: "tcsh" }), /powłoka/);
   assert.throws(() => validateAction({ type: "terminal", window: "x" }), /okno/);
 
   const decode = (s) => Buffer.from(s.match(/'-EncodedCommand', '([A-Za-z0-9+/=]+)'/)[1], "base64").toString("utf16le");
@@ -674,10 +676,10 @@ test("aplikacja na komputerze: przeglądarka okna, ikona w zasobniku, urządzeni
   const env = { ProgramFiles: "C:/PF", "ProgramFiles(x86)": "C:/PF86", LOCALAPPDATA: "C:/U/AppData/Local" };
   const edge = path.join("C:/PF86", "Microsoft", "Edge", "Application", "msedge.exe");
   const chrome = path.join("C:/U/AppData/Local", "Google", "Chrome", "Application", "chrome.exe");
-  assert.equal(desktop.findBrowser(env, (p) => p === edge || p === chrome), edge);
-  assert.equal(desktop.findBrowser(env, (p) => p === chrome), chrome);
-  assert.equal(desktop.findBrowser(env, () => false), "");
-  assert.ok(desktop.windowArgs(env).includes(`--user-data-dir=${path.join("C:/U/AppData/Local", "Deckly", "okno")}`));
+  assert.equal(desktop.findBrowser(env, (p) => p === edge || p === chrome, "win32"), edge);
+  assert.equal(desktop.findBrowser(env, (p) => p === chrome, "win32"), chrome);
+  assert.equal(desktop.findBrowser(env, () => false, "win32"), "");
+  assert.ok(desktop.windowArgs(env, "win32").includes(`--user-data-dir=${path.join("C:/U/AppData/Local", "Deckly", "okno")}`));
   assert.equal(desktop.safePage("connect"), "connect");
   assert.equal(desktop.safePage(undefined), "");
   assert.equal(desktop.safePage("../x"), null);
@@ -715,10 +717,13 @@ test("aplikacja na komputerze: przeglądarka okna, ikona w zasobniku, urządzeni
   desktop.setTaskbarStats(true, tbEnv);
   assert.equal(desktop.taskbarStats(tbEnv), true);
   fs.rmSync(tbEnv.APP_HOST_DATA, { recursive: true, force: true });
-  assert.equal(desktop.dataDir({ APP_HOST_DATA: "D:\\dane", LOCALAPPDATA: "C:/U" }), "D:\\dane");
-  assert.equal(desktop.dataDir({ APP_HOST_DATA: "wzgledna", LOCALAPPDATA: "C:/U" }), path.join("C:/U", "Deckly"));
-  assert.equal(desktop.hostExe({ APP_HOST_EXE: "C:\\A\\Deckly.exe" }, (p) => p === "C:\\A\\Deckly.exe"), "C:\\A\\Deckly.exe");
-  assert.equal(desktop.hostExe({ APP_HOST_EXE: "C:\\A\\x.bat" }, () => false), "");
+  assert.equal(desktop.dataDir({ APP_HOST_DATA: path.resolve("dane"), LOCALAPPDATA: "C:/U" }), path.resolve("dane"));
+  assert.equal(desktop.dataDir({ APP_HOST_DATA: "wzgledna", LOCALAPPDATA: "C:/U" }, "win32"), path.join("C:/U", "Deckly"));
+  assert.equal(desktop.dataDir({ HOME: "/home/a" }, "linux"), "/home/a/.local/share/deckly");
+  assert.equal(desktop.dataDir({ HOME: "/home/a", XDG_DATA_HOME: "/d" }, "linux"), "/d/deckly");
+  assert.equal(desktop.dataDir({ HOME: "/Users/a" }, "darwin"), "/Users/a/Library/Application Support/Deckly");
+  assert.equal(desktop.hostExe({ APP_HOST_EXE: "C:\\A\\Deckly.exe" }, (p) => p === "C:\\A\\Deckly.exe", "win32"), "C:\\A\\Deckly.exe");
+  assert.equal(desktop.hostExe({ APP_HOST_EXE: "C:\\A\\x.bat" }, () => false, "win32"), "");
   assert.equal(desktop.deviceKind("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)").name, "iPhone");
   assert.equal(desktop.deviceKind("Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile Safari").kind, "phone");
   assert.equal(desktop.deviceKind("Mozilla/5.0 (Linux; Android 13; SM-X200) Safari").kind, "tablet");
@@ -952,7 +957,7 @@ test("DevServers.stop zatrzymuje tylko serwer z listy i nie rusza Dockera", asyn
       return `${net()}@@PROC@@\n4321\tnode\n777\tcom.docker.backend\n`;
     },
   };
-  const ds = new devsrv.DevServers({ aux, ownPort: 7788, ownPid: 1 });
+  const ds = new devsrv.DevServers({ ports: require("../lib/platform/windows").portsOn(aux), ownPort: 7788, ownPid: 1 });
   await assert.rejects(() => ds.stop(999, 3000), /już nie działa/);
   await assert.rejects(() => ds.stop(777, 8080), /Docker i WSL/);
   assert.equal(calls.some((c) => c.startsWith("taskkill")), false);
@@ -1700,7 +1705,7 @@ test("usługi: odczyt stanów, przełącznik start/stop ze świeżego stanu, zam
 
 test("projekty: folder z adresu VS Code, status git, id bez ścieżki, otwieranie z zamkniętej listy", async () => {
   const { folderFromUri, parseGitStatus, projectId, Projects, OPEN_WITH } = require("../lib/projects");
-  assert.equal(folderFromUri("file:///d%3A/CL/Moj%20projekt"), "D:\\CL\\Moj projekt");
+  assert.equal(folderFromUri("file:///d%3A/CL/Moj%20projekt", true), "D:\\CL\\Moj projekt");
   assert.equal(folderFromUri("vscode-remote://wsl+Ubuntu/home/x"), null, "zdalne foldery pomijamy");
   assert.equal(folderFromUri("file:///%E0%A4%A"), null, "zepsute kodowanie");
   const g = parseGitStatus("# branch.oid abc\n# branch.head feat/x\n# branch.upstream origin/feat/x\n# branch.ab +2 -1\n1 .M N... 100644 100644 100644 a b src/a.js\n2 R. N... 100644 100644 100644 a b R100 n.js\to.js\nu UU N... 1 2 3 4 a b c x.js\n? nowy.txt\n");
@@ -2684,11 +2689,12 @@ test("ikony z ruchem pojedynczych części nie są scalane w jedną ścieżkę",
 
 test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez execute", async () => {
   const { createTouchpad } = require("../lib/touchpad");
+  const { mouseOn } = require("../lib/platform/windows");
   const scripts = [];
   let release;
   const input = { run: (script) => (scripts.push(script), new Promise((r) => (release = r))) };
   const acts = [];
-  const handle = createTouchpad({ input, execute: (a) => (acts.push(a), Promise.resolve()) });
+  const handle = createTouchpad({ mouse: mouseOn(input), execute: (a) => (acts.push(a), Promise.resolve()) });
   const ws = { inputLimiter: { take: () => true } };
   handle(ws, { k: "move", dx: 10, dy: -5 });
   handle(ws, { k: "move", dx: 3, dy: 4 });
@@ -2705,7 +2711,7 @@ test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez e
   handle(ws, { k: "text", text: "zażółć" });
   assert.deepEqual(acts, [{ type: "hotkey", combo: ["ctrl", "c", "a", "b", "d"] }, { type: "text", text: "zażółć" }]);
   const before = scripts.length;
-  createTouchpad({ input, execute: () => Promise.resolve() })({ inputLimiter: { take: () => false } }, { k: "move", dx: 1, dy: 1 });
+  createTouchpad({ mouse: mouseOn(input), execute: () => Promise.resolve() })({ inputLimiter: { take: () => false } }, { k: "move", dx: 1, dy: 1 });
   assert.equal(scripts.length, before);
 });
 

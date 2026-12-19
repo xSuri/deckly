@@ -1,5 +1,6 @@
 import { plural } from "./utils.js";
 import { tr, lowerFirst } from "./i18n.js";
+import { byOs, can, offers, onMac, onWindows } from "./platform.js";
 
 export const COLORS = [
   { value: "cyan", label: tr("Turkus") },
@@ -39,8 +40,8 @@ export const VOLUME_KEYS = [
   { value: "set", label: tr("Ustaw poziom"), icon: "sliders-horizontal" },
 ];
 
-export const SYSTEM_KEYS = [
-  { value: "lock", label: tr("Zablokuj komputer"), icon: "lock", desc: tr("Jak Win + L") },
+const ALL_SYSTEM_KEYS = [
+  { value: "lock", label: tr("Zablokuj komputer"), icon: "lock", desc: onWindows ? tr("Jak Win + L") : tr("Ekran poprosi o hasło") },
   { value: "displayoff", label: tr("Wyłącz ekran"), icon: "monitor-off", desc: tr("Monitor gaśnie, komputer działa") },
   { value: "sleep", label: tr("Uśpij"), icon: "moon", desc: tr("Tryb uśpienia") },
   { value: "emptybin", label: tr("Opróżnij kosz"), icon: "trash-2", desc: tr("Bez pytania o potwierdzenie") },
@@ -57,6 +58,7 @@ export const SYSTEM_KEYS = [
   { value: "dockerfix", label: tr("Restart Dockera"), icon: "box", desc: tr("Usługa Docker Desktop"), admin: true },
   { value: "wslfix", label: tr("Restart usługi WSL"), icon: "refresh-cw", desc: tr("Gdy WSL przestał odpowiadać"), admin: true },
 ];
+export const SYSTEM_KEYS = ALL_SYSTEM_KEYS.filter((s) => offers("system", s.value));
 
 export const FAN_PROFILES = [
   { value: "quiet", label: tr("Cicho"), icon: "moon", desc: tr("Wolniej, póki nie jest ciepło") },
@@ -76,7 +78,7 @@ export const WIDGETS = [
   { value: "devservers", label: tr("Serwery"), icon: "server", desc: tr("Programy i bazy danych na portach komputera (np. npm run dev, PostgreSQL): otwórz albo zatrzymaj"), size: "2x2", color: "green" },
   { value: "projects", label: tr("Projekty"), icon: "folder-open", desc: tr("Ostatnie foldery z VS Code z gałęzią Git i liczbą zmian; terminal i Claude Code w folderze"), size: "2x2", color: "blue" },
   { value: "claude", label: "Claude", icon: "bot", desc: tr("Limity Claude Code (5 godzin i tydzień) i sesje: co pracuje, co czeka na Ciebie"), size: "2x2", color: "orange" },
-];
+].filter((w) => canDo({ type: "widget", widget: w.value }));
 
 export const AUDIO_OPS = [
   { value: "output", label: tr("Wyjście dźwięku"), icon: "speaker", desc: tr("Przełącza na wybrane głośniki lub słuchawki") },
@@ -84,7 +86,7 @@ export const AUDIO_OPS = [
   { value: "mic", label: tr("Mikrofon"), icon: "mic", desc: tr("Wycisza lub włącza mikrofon; kafelek świeci na czerwono, gdy wyciszony") },
   { value: "appmute", label: tr("Wycisz aplikację"), icon: "volume-x", desc: tr("Np. tylko przeglądarkę albo grę") },
   { value: "appvol", label: tr("Głośność aplikacji"), icon: "sliders-horizontal", desc: tr("Ustawia poziom; przytrzymaj kafelek i przesuń, aby regulować") },
-];
+].filter((o) => canDo({ type: "audio", op: o.value }));
 
 export const MUTE_MODES = [
   { value: "toggle", label: tr("Przełącz") },
@@ -121,7 +123,7 @@ export const ACTION_TYPES = {
   open: { label: tr("Uruchom"), desc: tr("Program, plik, folder, strona WWW. Też zamykanie programu"), icon: "rocket", color: "cyan" },
   media: { label: tr("Multimedia"), desc: tr("Odtwórz, pauza, następny, poprzedni"), icon: "music", color: "violet" },
   volume: { label: tr("Głośność"), desc: tr("Głośniej, ciszej, wycisz, ustaw poziom"), icon: "volume-2", color: "blue" },
-  hotkey: { label: tr("Skrót klawiszowy"), desc: tr("Np. Ctrl + C, Win + D, Alt + Tab"), icon: "keyboard", color: "gold" },
+  hotkey: { label: tr("Skrót klawiszowy"), desc: byOs({ macos: tr("Np. Cmd + C, Cmd + Tab, Ctrl + ↑"), linux: tr("Np. Ctrl + C, Super, Alt + Tab"), other: tr("Np. Ctrl + C, Win + D, Alt + Tab") }), icon: "keyboard", color: "gold" },
   text: { label: tr("Wpisz tekst"), desc: tr("Wpisuje tekst tam, gdzie jest kursor"), icon: "type", color: "lime" },
   system: { label: "System", desc: tr("Blokada, uśpienie, wyłączenie"), icon: "power", color: "rose" },
   macro: { label: "Preset", desc: tr("Zestaw na okazję: programy, terminale, dźwięk, światło (makro)"), icon: "workflow", color: "pink" },
@@ -133,14 +135,35 @@ export const ACTION_TYPES = {
   widget: { label: tr("Widżet"), desc: tr("Muzyka, mikser, zegar, minutnik"), icon: "layout-dashboard", color: "green" },
   tool: { label: tr("Narzędzie"), desc: tr("Touchpad, schowek, preset ze stanu"), icon: "mouse-pointer-2", color: "cyan" },
   page: { label: tr("Przejdź do strony"), desc: tr("Przełącza stronę panelu"), icon: "layers", color: "slate" },
-  terminal: { label: "Terminal", desc: tr("PowerShell w folderze z gotowym poleceniem"), icon: "terminal", color: "green" },
-  ps: { label: tr("PowerShell w tle"), desc: tr("Skrypt bez okna, wynik w powiadomieniu"), icon: "square-terminal", color: "orange", advanced: true },
+  terminal: { label: "Terminal", desc: onWindows ? tr("PowerShell w folderze z gotowym poleceniem") : tr("Terminal w folderze z gotowym poleceniem"), icon: "terminal", color: "green" },
+  ps: { label: onWindows ? tr("PowerShell w tle") : tr("Skrypt w tle"), desc: tr("Skrypt bez okna, wynik w powiadomieniu"), icon: "square-terminal", color: "orange", advanced: true },
 };
 
-export const TYPE_ORDER = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "macro", "widget", "tool", "page", "ps"];
+export function canDo(a) {
+  switch (a?.type) {
+    case "open": return !a.admin || can("admin");
+    case "terminal": return can("terminal") && (!a.admin || can("admin"));
+    case "system": return offers("system", a.key);
+    case "service": return offers("services", a.name || "");
+    case "fans": return can("fans");
+    case "hotkey":
+    case "text": return can("keys");
+    case "media": return can("media");
+    case "audio": return can({ output: "outputs", cycle: "outputs", mic: "mic" }[a.op] || "mixer");
+    case "widget": return a.widget !== "mixer" || can("mixer");
+    case "tool": return a.tool === "touchpad" ? can("mouse") : a.tool === "mixer" ? can("mixer") : true;
+    case "macro": return (a.steps || []).every((s) => canDo(s.action));
+    default: return true;
+  }
+}
+
+const HAS_SERVICES = offers("services", "postgres");
+const offered = (t) => (t !== "fans" || can("fans")) && (t !== "service" || HAS_SERVICES);
+
+export const TYPE_ORDER = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "macro", "widget", "tool", "page", "ps"].filter(offered);
 const TYPE_ART = new Set(["open", "terminal", "media", "volume", "audio", "hotkey", "text", "system", "smart", "timer", "macro", "widget"]);
 export const typeArt = (t) => (TYPE_ART.has(t) ? `img/types/${t}.png` : null);
-export const MACRO_STEP_TYPES = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "ps"];
+export const MACRO_STEP_TYPES = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "ps"].filter(offered);
 
 export const SERVICES = [{ value: "postgres", label: "PostgreSQL", desc: tr("Baza danych"), icon: "database" }];
 export const SERVICE_OPS = [
@@ -151,16 +174,19 @@ export const SERVICE_OPS = [
 ];
 
 export const TERM_SHELLS = [
-  { value: "auto", label: tr("Automatycznie"), desc: tr("PowerShell 7, jeśli jest, inaczej Windows PowerShell"), icon: "circle-dot" },
+  { value: "auto", label: tr("Automatycznie"), desc: onWindows ? tr("PowerShell 7, jeśli jest, inaczej Windows PowerShell") : tr("Powłoka ustawiona w systemie"), icon: "circle-dot" },
+  { value: "bash", label: "Bash", desc: "bash", icon: "terminal" },
+  { value: "zsh", label: "Zsh", desc: "zsh", icon: "terminal" },
+  { value: "fish", label: "Fish", desc: "fish", icon: "terminal" },
   { value: "pwsh", label: "PowerShell 7", desc: "pwsh.exe", icon: "terminal" },
   { value: "powershell", label: "Windows PowerShell", desc: tr("powershell.exe (wbudowany)"), icon: "square-terminal" },
   { value: "cmd", label: tr("Wiersz polecenia"), desc: tr("cmd.exe, polecenie zawsze się uruchamia"), icon: "hash" },
-];
+].filter((s) => offers("shells", s.value));
 export const TERM_WINDOWS = [
-  { value: "tab", label: tr("Nowa karta"), desc: tr("W otwartym Windows Terminal"), icon: "panels-top-left" },
-  { value: "window", label: tr("Nowe okno"), desc: tr("Windows Terminal w osobnym oknie"), icon: "app-window" },
+  { value: "tab", label: tr("Nowa karta"), desc: onWindows ? tr("W otwartym Windows Terminal") : tr("W otwartym terminalu, jeśli to potrafi"), icon: "panels-top-left" },
+  { value: "window", label: tr("Nowe okno"), desc: onWindows ? tr("Windows Terminal w osobnym oknie") : tr("Terminal w osobnym oknie"), icon: "app-window" },
   { value: "console", label: tr("Klasyczna konsola"), desc: tr("Bez Windows Terminal"), icon: "app-window-mac" },
-];
+].filter((w) => offers("termWindows", w.value));
 export const folderName = (dir) => String(dir || "").replace(/[\\/]+$/, "").split(/[\\/]/).pop() || String(dir || "");
 
 export const SMART_OPS = [
@@ -231,6 +257,8 @@ export const MODIFIERS = ["CTRL", "ALT", "SHIFT", "WIN"];
 
 const range = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 
+const MAC_LACKS = /^(PRINTSCREEN|PAUSE|SCROLLLOCK|F2[1-4]|(MEDIA|VOLUME|BROWSER)[A-Z]+)$/;
+
 export const KEY_GROUPS = [
   { name: tr("Litery"), keys: range(26, (i) => String.fromCharCode(65 + i)) },
   { name: tr("Cyfry"), keys: range(10, String) },
@@ -240,10 +268,12 @@ export const KEY_GROUPS = [
   { name: tr("Klawiatura numeryczna"), keys: [...range(10, (i) => `NUM${i}`), "NUMADD", "NUMSUBTRACT", "NUMMULTIPLY", "NUMDIVIDE", "NUMDECIMAL"] },
   { name: tr("Multimedia i przeglądarka"), keys: ["MEDIAPLAY", "MEDIANEXT", "MEDIAPREV", "MEDIASTOP", "VOLUMEUP", "VOLUMEDOWN", "VOLUMEMUTE", "BROWSERBACK", "BROWSERFORWARD", "BROWSERREFRESH", "BROWSERHOME"] },
   { name: tr("Inne"), keys: ["PRINTSCREEN", "PAUSE", "CAPSLOCK", "NUMLOCK", "SCROLLLOCK", "APPS"] },
-];
+]
+  .map((g) => (onMac ? { ...g, keys: g.keys.filter((k) => !MAC_LACKS.test(k)) } : g))
+  .filter((g) => g.keys.length);
 
 const KEY_LABELS = {
-  CTRL: tr("Ctrl"), ALT: "Alt", SHIFT: tr("Shift"), WIN: "Win",
+  CTRL: tr("Ctrl"), ALT: onMac ? "Option" : "Alt", SHIFT: tr("Shift"), WIN: byOs({ macos: "Cmd", linux: "Super", other: "Win" }),
   ENTER: "Enter", ESC: tr("Esc"), TAB: "Tab", SPACE: tr("Spacja"), BACKSPACE: "Backspace", DELETE: tr("Delete"), INSERT: tr("Insert"),
   HOME: tr("Home"), END: tr("End"), PAGEUP: tr("PgUp"), PAGEDOWN: tr("PgDn"), LEFT: "←", UP: "↑", RIGHT: "→", DOWN: "↓",
   PRINTSCREEN: tr("PrtSc"), PAUSE: "Pause", CAPSLOCK: "Caps Lock", NUMLOCK: "Num Lock", SCROLLLOCK: "Scroll Lock", APPS: tr("Menu"),
@@ -327,10 +357,11 @@ const appNames = new Map();
 export function rememberAppNames(list) {
   for (const a of list || []) appNames.set(a.id, a.name);
 }
+export const appTarget = (id) => (onWindows ? `shell:AppsFolder\\${id}` : `app:${id}`);
+export const appIdFromTarget = (target) => /^(?:shell:AppsFolder\\|app:)(.+)$/i.exec(String(target || ""))?.[1] || "";
 export function targetName(target) {
-  const m = /^shell:AppsFolder\\(.+)$/i.exec(String(target || ""));
-  if (!m) return target;
-  const id = m[1];
+  const id = appIdFromTarget(target);
+  if (!id) return target;
   if (appNames.has(id)) return appNames.get(id);
   const bang = id.lastIndexOf("!");
   const tail = (bang > -1 ? id.slice(0, bang).split("_")[0].split(".").pop() : id.split("\\").pop()).replace(/\.exe$/i, "");
@@ -388,7 +419,7 @@ export function describeAction(a, { pageName } = {}) {
     case "tool": return find(TOOLS, a.tool)?.label || tr("Narzędzie");
     case "widget": return tr`Widżet: ${find(WIDGETS, a.widget)?.label || ""}`;
     case "page": return tr`Strona: ${pageName?.(a.page) || "?"}`;
-    case "ps": return `PowerShell: ${String(a.command || "").split("\n")[0].slice(0, 40)}`;
+    case "ps": return onWindows ? `PowerShell: ${firstLine(a.command).slice(0, 40)}` : tr`Skrypt: ${firstLine(a.command).slice(0, 40)}`;
     case "terminal": {
       const cmd = String(a.command || "").split("\n")[0].slice(0, 40);
       const dir = a.dir ? folderName(a.dir) : "";
@@ -398,6 +429,12 @@ export function describeAction(a, { pageName } = {}) {
     }
     default: return "";
   }
+}
+
+const HEADS = [tr`Uruchom: ${""}`, tr`Tekst: ${""}${""}`, tr`Strona: ${""}`, tr`Skrypt: ${""}`, "PowerShell: "];
+export function plainName(a) {
+  const text = describeAction(a);
+  return text.slice(HEADS.find((head) => text.startsWith(head))?.length || 0);
 }
 
 const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -490,7 +527,7 @@ export function validateAction(a, { inMacro = false, pages = [] } = {}) {
       if (!String(a.text || "").length) return tr("Wpisz tekst");
       return a.text.length > 4000 ? tr("Tekst jest za długi (maks. 4000 znaków)") : true;
     case "ps":
-      if (!String(a.command || "").trim()) return tr("Wpisz polecenie PowerShell");
+      if (!String(a.command || "").trim()) return onWindows ? tr("Wpisz polecenie PowerShell") : tr("Wpisz polecenie");
       return a.command.length > 8000 ? tr("Polecenie jest za długie") : true;
     case "terminal":
       if (/["<>|*?]/.test(String(a.dir || ""))) return tr("Folder zawiera niedozwolone znaki");
@@ -525,7 +562,7 @@ export function validateAction(a, { inMacro = false, pages = [] } = {}) {
       return true;
     case "audio":
       if (!AUDIO_OPS.some((o) => o.value === a.op)) return tr("Wybierz, co zrobić");
-      if (a.op === "output" && !/^\{[\d.]+\}\.\{[0-9a-f-]{36}\}$/i.test(String(a.device || ""))) return tr("Wybierz urządzenie dźwięku");
+      if (a.op === "output" && !(onWindows ? /^\{[\d.]+\}\.\{[0-9a-f-]{36}\}$/i : /^[^\s-]/).test(String(a.device || ""))) return tr("Wybierz urządzenie dźwięku");
       if ((a.op === "appmute" || a.op === "appvol") && !/^(_system|[a-z0-9][\w .+-]{0,63})$/.test(String(a.app || ""))) return tr("Wybierz aplikację");
       if (a.op === "appvol" && !(Number(a.level) >= 0 && Number(a.level) <= 100)) return tr("Głośność od 0 do 100%");
       return true;
@@ -559,7 +596,86 @@ export const FOCUS_PRESET = {
   ],
 };
 
-export const TEMPLATES = [
+const CMD = onMac ? "WIN" : "CTRL";
+const key = (...combo) => ({ type: "hotkey", combo });
+const script = (windows, linux, macos = linux) => ({ type: "ps", command: byOs({ windows, linux, macos }) });
+
+export const SHOT = byOs({ windows: key("SHIFT", "WIN", "S"), macos: key("SHIFT", "WIN", "4"), other: key("PRINTSCREEN") });
+export const RECORD = byOs({ windows: key("ALT", "WIN", "R"), macos: key("SHIFT", "WIN", "5") });
+export const COPY = key(CMD, "C");
+export const PASTE = key(CMD, "V");
+export const FILES = {
+  label: byOs({ windows: tr("Eksplorator"), macos: "Finder", other: tr("Pliki") }),
+  action: { type: "open", target: byOs({ windows: "explorer.exe", macos: "app:Finder", other: "~" }) },
+};
+
+const APP_TEMPLATES = byOs({
+  windows: [
+    ["Spotify", "music", "green", "spotify:"],
+    [tr("Przeglądarka"), "globe", "blue", "https://"],
+    [FILES.label, "folder-open", "gold", FILES.action.target],
+    [tr("Pobrane"), "download", "gold", "shell:Downloads"],
+    [tr("Notatnik"), "notebook-pen", "slate", "notepad.exe"],
+    [tr("Kalkulator"), "calculator", "orange", "calc.exe"],
+    [tr("Ustawienia"), "settings", "cyan", "ms-settings:"],
+    [tr("Menedżer zadań"), "activity", "rose", "taskmgr.exe"],
+  ],
+  macos: [
+    ["Spotify", "music", "green", "spotify:"],
+    [tr("Przeglądarka"), "globe", "blue", "https://"],
+    [FILES.label, "folder-open", "gold", FILES.action.target],
+    [tr("Pobrane"), "download", "gold", "~/Downloads"],
+    [tr("Notatnik"), "notebook-pen", "slate", "app:TextEdit"],
+    [tr("Kalkulator"), "calculator", "orange", "app:Calculator"],
+    [tr("Ustawienia"), "settings", "cyan", "app:System Settings"],
+    [tr("Monitor systemu"), "activity", "rose", "app:Activity Monitor"],
+  ],
+  other: [
+    ["Spotify", "music", "green", "spotify:"],
+    [tr("Przeglądarka"), "globe", "blue", "https://"],
+    [FILES.label, "folder-open", "gold", FILES.action.target],
+    [tr("Pobrane"), "download", "gold", "~/Downloads"],
+  ],
+});
+
+const SHORTCUT_TEMPLATES = byOs({
+  windows: [
+    [tr("Pokaż pulpit"), "monitor", "cyan", ["WIN", "D"]],
+    [tr("Przełącz okno"), "app-window", "cyan", ["ALT", "TAB"]],
+    [tr("Wycinek ekranu"), "scissors", "pink", SHOT.combo],
+    [tr("Historia schowka"), "clipboard", "pink", ["WIN", "V"]],
+    ["Emoji", "smile", "gold", ["WIN", "PERIOD"]],
+    [tr("Nagraj ekran"), "video", "rose", ["ALT", "WIN", "R"]],
+    ["Game Bar", "gamepad-2", "green", ["WIN", "G"]],
+    [tr("Zamknij okno"), "x", "rose", ["ALT", "F4"]],
+    [tr("Wycisz mikrofon (Teams)"), "mic-off", "violet", ["CTRL", "SHIFT", "M"]],
+  ],
+  macos: [
+    ["Spotlight", "search", "cyan", ["WIN", "SPACE"]],
+    [tr("Przegląd okien"), "layout-grid", "cyan", ["CTRL", "UP"]],
+    [tr("Przełącz okno"), "app-window", "cyan", ["WIN", "TAB"]],
+    [tr("Wycinek ekranu"), "scissors", "pink", SHOT.combo],
+    ["Emoji", "smile", "gold", ["CTRL", "WIN", "SPACE"]],
+    [tr("Nagraj ekran"), "video", "rose", ["SHIFT", "WIN", "5"]],
+    [tr("Zamknij okno"), "x", "rose", ["WIN", "W"]],
+    [tr("Wycisz mikrofon (Teams)"), "mic-off", "violet", ["SHIFT", "WIN", "M"]],
+  ],
+  other: [
+    [tr("Przegląd okien"), "layout-grid", "cyan", ["WIN"]],
+    [tr("Przełącz okno"), "app-window", "cyan", ["ALT", "TAB"]],
+    [tr("Zrzut ekranu"), "camera", "pink", SHOT.combo],
+    [tr("Zamknij okno"), "x", "rose", ["ALT", "F4"]],
+    [tr("Wycisz mikrofon (Teams)"), "mic-off", "violet", ["CTRL", "SHIFT", "M"]],
+  ],
+});
+
+const FREE_PORT = byOs({
+  windows: tr("$p = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique\nif (-not $p) { 'Port 3000 jest wolny' } else { $p | ForEach-Object { $n = (Get-Process -Id $_).ProcessName; Stop-Process -Id $_ -Force; \"Zamknięto $n ($_)\" } }"),
+  macos: `pids=$(lsof -tiTCP:3000 -sTCP:LISTEN); [ -n "$pids" ] && kill $pids && echo "${tr("Port 3000 zwolniony")}" || echo "${tr("Port 3000 jest wolny")}"`,
+  other: `pids=$(ss -Hltnp 'sport = :3000' | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); [ -n "$pids" ] && kill $pids && echo "${tr("Port 3000 zwolniony")}" || echo "${tr("Port 3000 jest wolny")}"`,
+});
+
+const ALL_TEMPLATES = [
   T(tr("Presety"), tr("Start pracy"), "briefcase", "green", {
     type: "macro",
     steps: [
@@ -629,14 +745,7 @@ export const TEMPLATES = [
   T(tr("Multimedia"), tr("Ciszej"), "volume-1", "blue", { type: "volume", key: "down", steps: 3 }),
   T(tr("Multimedia"), tr("Głośność 30%"), "sliders-horizontal", "blue", { type: "volume", key: "set", level: 30 }),
 
-  T(tr("Aplikacje"), "Spotify", "music", "green", { type: "open", target: "spotify:" }),
-  T(tr("Aplikacje"), tr("Przeglądarka"), "globe", "blue", { type: "open", target: "https://" }),
-  T(tr("Aplikacje"), tr("Eksplorator"), "folder-open", "gold", { type: "open", target: "explorer.exe" }),
-  T(tr("Aplikacje"), tr("Pobrane"), "download", "gold", { type: "open", target: "shell:Downloads" }),
-  T(tr("Aplikacje"), tr("Notatnik"), "notebook-pen", "slate", { type: "open", target: "notepad.exe" }),
-  T(tr("Aplikacje"), tr("Kalkulator"), "calculator", "orange", { type: "open", target: "calc.exe" }),
-  T(tr("Aplikacje"), tr("Ustawienia"), "settings", "cyan", { type: "open", target: "ms-settings:" }),
-  T(tr("Aplikacje"), tr("Menedżer zadań"), "activity", "rose", { type: "open", target: "taskmgr.exe" }),
+  ...APP_TEMPLATES.map(([label, ico, color, target]) => T(tr("Aplikacje"), label, ico, color, { type: "open", target })),
 
   T(tr("Programista"), "Terminal", "terminal", "green", { type: "terminal", shell: "auto", window: "tab" }),
   T(tr("Programista"), tr("Terminal (administrator)"), "shield", "rose", { type: "terminal", shell: "auto", window: "window", admin: true }),
@@ -649,24 +758,13 @@ export const TEMPLATES = [
   T(tr("Programista"), "PostgreSQL", "database", "blue", { type: "service", name: "postgres", op: "toggle" }),
   T(tr("Programista"), "localhost:3000", "globe", "blue", { type: "open", target: "http://localhost:3000" }),
   T(tr("Programista"), tr("Kontenery Docker"), "boxes", "blue", { type: "terminal", shell: "auto", window: "tab", command: "docker ps", run: true }),
-  T(tr("Programista"), tr("Zwolnij port 3000"), "plug", "rose", {
-    type: "ps",
-    command: tr("$p = Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique\nif (-not $p) { 'Port 3000 jest wolny' } else { $p | ForEach-Object { $n = (Get-Process -Id $_).ProcessName; Stop-Process -Id $_ -Force; \"Zamknięto $n ($_)\" } }"),
-  }, { confirm: true }),
+  T(tr("Programista"), tr("Zwolnij port 3000"), "plug", "rose", { type: "ps", command: FREE_PORT }, { confirm: true }),
   T(tr("Programista"), tr("Plik hosts"), "file-text", "slate", { type: "terminal", shell: "auto", window: "window", command: "notepad \"$env:WINDIR\\System32\\drivers\\etc\\hosts\"; exit", run: true, admin: true }),
 
-  T(tr("Skróty"), tr("Kopiuj"), "copy", "gold", { type: "hotkey", combo: ["CTRL", "C"] }),
-  T(tr("Skróty"), tr("Wklej"), "clipboard-paste", "gold", { type: "hotkey", combo: ["CTRL", "V"] }),
-  T(tr("Skróty"), tr("Cofnij"), "undo-2", "gold", { type: "hotkey", combo: ["CTRL", "Z"] }),
-  T(tr("Skróty"), tr("Pokaż pulpit"), "monitor", "cyan", { type: "hotkey", combo: ["WIN", "D"] }),
-  T(tr("Skróty"), tr("Przełącz okno"), "app-window", "cyan", { type: "hotkey", combo: ["ALT", "TAB"] }),
-  T(tr("Skróty"), tr("Wycinek ekranu"), "scissors", "pink", { type: "hotkey", combo: ["SHIFT", "WIN", "S"] }),
-  T(tr("Skróty"), tr("Historia schowka"), "clipboard", "pink", { type: "hotkey", combo: ["WIN", "V"] }),
-  T(tr("Skróty"), "Emoji", "smile", "gold", { type: "hotkey", combo: ["WIN", "PERIOD"] }),
-  T(tr("Skróty"), tr("Nagraj ekran"), "video", "rose", { type: "hotkey", combo: ["ALT", "WIN", "R"] }),
-  T(tr("Skróty"), "Game Bar", "gamepad-2", "green", { type: "hotkey", combo: ["WIN", "G"] }),
-  T(tr("Skróty"), tr("Zamknij okno"), "x", "rose", { type: "hotkey", combo: ["ALT", "F4"] }, { confirm: true }),
-  T(tr("Skróty"), tr("Wycisz mikrofon (Teams)"), "mic-off", "violet", { type: "hotkey", combo: ["CTRL", "SHIFT", "M"] }),
+  T(tr("Skróty"), tr("Kopiuj"), "copy", "gold", COPY),
+  T(tr("Skróty"), tr("Wklej"), "clipboard-paste", "gold", PASTE),
+  T(tr("Skróty"), tr("Cofnij"), "undo-2", "gold", key(CMD, "Z")),
+  ...SHORTCUT_TEMPLATES.map(([label, ico, color, combo]) => T(tr("Skróty"), label, ico, color, { type: "hotkey", combo }, ico === "x" ? { confirm: true } : {})),
 
   T("System", tr("Zablokuj"), "lock", "slate", { type: "system", key: "lock" }),
   T("System", tr("Wyłącz ekran"), "monitor-off", "slate", { type: "system", key: "displayoff" }),
@@ -695,9 +793,11 @@ export const TEMPLATES = [
 
   T(tr("Tekst i skrypty"), tr("Podpis e-mail"), "mail", "lime", { type: "text", text: `${tr("Pozdrawiam serdecznie,")}\n` }),
   T(tr("Tekst i skrypty"), "¯\\_(ツ)_/¯", "smile", "lime", { type: "text", text: "¯\\_(ツ)_/¯" }),
-  T(tr("Tekst i skrypty"), tr("Wolne miejsce na C:"), "hard-drive", "orange", { type: "ps", command: "\"{0:N1} GB wolnego na C:\" -f ((Get-PSDrive C).Free / 1GB)" }),
-  T(tr("Tekst i skrypty"), tr("Adres IP komputera"), "wifi", "orange", { type: "ps", command: "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress" }),
+  T(tr("Tekst i skrypty"), onWindows ? tr("Wolne miejsce na C:") : tr("Wolne miejsce"), "hard-drive", "orange", script("\"{0:N1} GB wolnego na C:\" -f ((Get-PSDrive C).Free / 1GB)", "df -h / | awk 'NR == 2 { print $4 }'")),
+  T(tr("Tekst i skrypty"), tr("Adres IP komputera"), "wifi", "orange", script("(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.InterfaceAlias -notmatch 'Loopback' -and $_.PrefixOrigin -ne 'WellKnown' } | Select-Object -First 1).IPAddress", "ip -4 route get 1.1.1.1 | grep -o 'src [0-9.]*' | cut -c5-", "ipconfig getifaddr en0 || ipconfig getifaddr en1")),
 ];
+
+export const TEMPLATES = ALL_TEMPLATES.filter((t) => canDo(t.action));
 
 export const TEMPLATE_CATEGORIES = [...new Set(TEMPLATES.map((t) => t.category))];
 

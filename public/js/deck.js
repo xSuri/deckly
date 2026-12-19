@@ -21,6 +21,7 @@ import { pageIconName, buttonIconName } from "./glyphs.js";
 import { createSizePicker } from "./ui/size-picker.js";
 import { openAppPicker } from "./apps.js";
 import { tr, lowerFirst } from "./i18n.js";
+import { can } from "./platform.js";
 
 const els = { grid: null, wrap: null, guides: null, tabHosts: [], pageTitle: null, pageCount: null, editBar: null };
 let widgets = [];
@@ -622,16 +623,16 @@ function tileVariants(tile, b) {
     } else {
       const running = state.live.liveApps.has(b.id);
       if (running && a.focus !== false) out.push(item(tr("Nowe okno"), "app-window", { ...a, focus: false }));
-      out.push(item(tr("Jako administrator"), "shield", { type: "open", target: a.target, ...(a.args ? { args: a.args } : {}), admin: true }));
+      if (can("admin")) out.push(item(tr("Jako administrator"), "shield", { type: "open", target: a.target, ...(a.args ? { args: a.args } : {}), admin: true }));
       if (running) {
         out.push(item(tr("Zamknij"), "circle-x", { type: "open", target: a.target, close: true }));
         out.push(item(tr("Wymuś zamknięcie"), "x", { type: "open", target: a.target, close: true, force: true }, { danger: true }));
       }
     }
   } else if (a.type === "terminal") {
-    out.push(a.admin ? item(tr("Bez administratora"), "terminal", { ...a, admin: false }) : item(tr("Jako administrator"), "shield", { ...a, admin: true }));
+    if (can("admin")) out.push(a.admin ? item(tr("Bez administratora"), "terminal", { ...a, admin: false }) : item(tr("Jako administrator"), "shield", { ...a, admin: true }));
     if (a.window !== "window") out.push(item(tr("W nowym oknie"), "app-window", { ...a, window: "window" }));
-    for (const sh of TERM_SHELLS.filter((x) => x.value !== "auto" && x.value !== (a.shell || "auto"))) out.push(item(`W: ${sh.label}`, sh.icon, { ...a, shell: sh.value }));
+    for (const sh of TERM_SHELLS.filter((x) => x.value !== "auto" && x.value !== (a.shell || "auto"))) out.push(item(tr`W powłoce ${sh.label}`, sh.icon, { ...a, shell: sh.value }));
   } else if (a.type === "service") {
     const st = state.live.services?.[a.name];
     if (st !== "running") out.push(item(tr("Włącz"), "play", { ...a, op: "start" }));

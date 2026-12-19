@@ -5,7 +5,7 @@ import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { sparks } from "./ui/effects.js";
 import { playIcon } from "./ui/icon-fx.js";
-import { describeAction, isDangerous } from "./action-types.js";
+import { ACTION_TYPES, describeAction, isDangerous } from "./action-types.js";
 import { buttonIconName } from "./glyphs.js";
 import { presetActive, presetRestoreDialog } from "./presets.js";
 import { tr } from "./i18n.js";
@@ -105,7 +105,7 @@ export async function runButton(button, opts = {}) {
     sound.ok();
     emit("action-done", { button, result: res.result });
     const out = shortResult(res.result);
-    if (a.type === "ps" && out && !isGuest()) toast(button.label || "PowerShell", { type: "info", icon: "square-terminal", detail: out, duration: 6000 });
+    if (a.type === "ps" && out && !isGuest()) toast(button.label || ACTION_TYPES.ps.label, { type: "info", icon: "square-terminal", detail: out, duration: 6000 });
     else if ((a.type === "terminal" || a.type === "open") && a.admin) toast(button.label || "Terminal", { type: "info", icon: "shield", detail: tr("Kliknij Tak w oknie zgody na komputerze.") });
     else if (!tile || source !== "tile") toast(button.label || describeAction(action), { type: "ok", icon: buttonIconName(button), detail: out || undefined });
     return true;

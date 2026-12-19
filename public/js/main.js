@@ -49,6 +49,7 @@ import { noticeButton, addNotice, setNotices } from "./notices.js";
 import { supportButton, refreshLinks, openSponsor, projectLinks } from "./support.js";
 import { createPhoneStrip } from "./phone-strip.js";
 import { tr, comma, locale } from "./i18n.js";
+import { can, onWindows } from "./platform.js";
 
 applyPrefs();
 
@@ -562,7 +563,7 @@ function wireLive() {
     if (isGuest()) return;
     if (what === "connect") openConnect();
     if (what === "monitor" && !document.querySelector("dialog[open] .sm-host")) openSysMonitor();
-    if (what === "fans") openSysMonitor("fans");
+    if (what === "fans" && can("fans")) openSysMonitor("fans");
     if (what === "claude" && !document.querySelector("dialog[open] .cl-host")) openClaude();
   });
   on("ws:claude", (msg) => {
@@ -709,7 +710,7 @@ function quickTerminal(fq, raw) {
   const action = { type: "terminal", shell: "auto", window: "tab", command, run: false };
   return {
     label: command ? `Terminal: ${command}` : "Terminal",
-    sub: command ? tr("Otworzy okno na komputerze z wpisanym poleceniem, zatwierdzasz je Enterem") : tr("Nowa karta PowerShell na komputerze"),
+    sub: command ? tr("Otworzy okno na komputerze z wpisanym poleceniem, zatwierdzasz je Enterem") : onWindows ? tr("Nowa karta PowerShell na komputerze") : tr("Nowy terminal na komputerze"),
     icon: "terminal",
     run: () => runButton({ id: "", label: "Terminal", icon: "terminal", color: "green", action }, { source: "palette" }),
   };
@@ -816,11 +817,11 @@ function registerCommands() {
     { label: tr("Monitor komputera"), icon: "activity", keywords: tr("wydajność cpu ram gpu vram dysk sieć"), run: () => openSysMonitor("live") },
     { label: tr("Procesy"), icon: "list-ordered", keywords: tr("menedżer zadań programy obciążenie"), run: () => openSysMonitor("procs") },
     { label: tr("Podzespoły komputera"), icon: "circuit-board", keywords: tr("sprzęt procesor karta graficzna płyta pamięć dyski specyfikacja"), run: () => openSysMonitor("hw") },
-    { label: tr("Wentylatory"), icon: "fan", keywords: tr("obroty chłodzenie temperatura tryb administratora cichy pełne"), run: () => openSysMonitor("fans") },
+    can("fans") && { label: tr("Wentylatory"), icon: "fan", keywords: tr("obroty chłodzenie temperatura tryb administratora cichy pełne"), run: () => openSysMonitor("fans") },
     { label: tr("Tryb edycji"), icon: "pencil", keywords: tr("edytuj układ przeciągnij"), kbd: "E", run: () => setEditing(!state.editing) },
     { label: tr("Automatyzacje"), icon: "workflow", keywords: tr("harmonogram plan godzina automatycznie wyzwalacz start program bezczynność temperatura gorąco"), run: () => openSchedules() },
-    { label: tr("Pasek zadań: parametry"), icon: "chart-line", keywords: tr("cpu gpu sieć temperatura wykres zasobnik windows"), run: () => openSettings("taskbar") },
-    { label: tr("Tryb administratora"), icon: "shield-check", keywords: tr("admin uac wentylatory usługi zawsze"), run: () => openSettings("admin") },
+    can("taskbar") && { label: tr("Pasek zadań: parametry"), icon: "chart-line", keywords: tr("cpu gpu sieć temperatura wykres zasobnik windows"), run: () => openSettings("taskbar") },
+    can("admin") && { label: tr("Tryb administratora"), icon: "shield-check", keywords: tr("admin uac wentylatory usługi zawsze"), run: () => openSettings("admin") },
     { label: tr("Historia"), icon: "history", keywords: tr("ostatnie akcje"), run: () => openHistory() },
     { label: tr("Ustawienia"), icon: "settings", keywords: tr("opcje konfiguracja"), run: () => openSettings() },
     { label: tr("Wygląd i motyw"), icon: "palette", keywords: tr("kolor ciemny jasny"), run: () => openSettings("look") },
@@ -932,7 +933,7 @@ function shortcutRun(what) {
   const shortcuts = isGuest() ? { player: () => openPlayer() } : {
     player: () => openPlayer(),
     monitor: () => openSysMonitor(),
-    fans: () => openSysMonitor("fans"),
+    ...(can("fans") ? { fans: () => openSysMonitor("fans") } : {}),
     apps: () => openAppPicker(),
     mixer: () => openMixer(),
     touchpad: () => openTouchpad(),

@@ -4,6 +4,7 @@ import { wsSend } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { openDialog } from "./ui/dialog.js";
 import { createSlider } from "./ui/controls.js";
+import { byOs, onMac } from "./platform.js";
 import { tr } from "./i18n.js";
 
 const TAP_MS = 220;
@@ -21,11 +22,21 @@ const QUICK_KEYS = [
   ["↑", ["UP"], tr("Strzałka w górę")],
   ["↓", ["DOWN"], tr("Strzałka w dół")],
   ["→", ["RIGHT"], tr("Strzałka w prawo")],
-  ["Win", ["WIN"], tr("Menu Start")],
-  ["Alt+Tab", ["ALT", "TAB"]],
-  ["Ctrl+C", ["CTRL", "C"], tr("Kopiuj")],
-  ["Ctrl+V", ["CTRL", "V"], tr("Wklej")],
-  ["Ctrl+Z", ["CTRL", "Z"], tr("Cofnij")],
+  ...byOs({
+    macos: [
+      ["Spotlight", ["WIN", "SPACE"]],
+      ["Cmd+Tab", ["WIN", "TAB"]],
+    ],
+    windows: [
+      ["Win", ["WIN"], tr("Menu Start")],
+      ["Alt+Tab", ["ALT", "TAB"]],
+    ],
+    other: [
+      ["Super", ["WIN"], tr("Przegląd okien")],
+      ["Alt+Tab", ["ALT", "TAB"]],
+    ],
+  }),
+  ...[["C", tr("Kopiuj")], ["V", tr("Wklej")], ["Z", tr("Cofnij")]].map(([k, name]) => [`${onMac ? "Cmd" : "Ctrl"}+${k}`, [onMac ? "WIN" : "CTRL", k], name]),
   [tr("Spacja"), ["SPACE"]],
 ];
 

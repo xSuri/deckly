@@ -82,8 +82,3 @@ export function tileIcon(b) {
   if (!b.icon && a.type === "media" && a.key === "playpause") return h("span", { class: "tile-icon plate pp", "aria-hidden": "true" }, icon("play"), icon("pause"));
   return h("span", { class: "tile-icon plate", "aria-hidden": "true" }, icon(buttonIconName(b)));
 }
-
-export function appIdFromTarget(target) {
-  const m = /^shell:AppsFolder\\(.+)$/i.exec(String(target || ""));
-  return m ? m[1] : "";
-}

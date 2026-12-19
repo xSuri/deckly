@@ -5,6 +5,8 @@ import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { fmtBytes } from "./charts.js";
+import { onWindows } from "./platform.js";
+import { systemSection } from "./settings-system.js";
 import { tr } from "./i18n.js";
 
 const TB_ROWS = [
@@ -405,6 +407,7 @@ function adminSection(afterSettings) {
 }
 
 export function computerTab({ section, afterSettings }) {
+  if (!onWindows) return [section(tr("Co działa na tym komputerze"), tr("Deckly używa programów z Twojego systemu. Tu zobaczysz, czego brakuje."), systemSection())];
   return [
     h("div", { "data-sec": "taskbar" }, section(tr("Pasek zadań"), tr("Co i jak pokazuje Deckly obok zegara Windows."), taskbarSection())),
     h("div", { "data-sec": "admin" }, section(tr("Tryb administratora"), tr("Rzeczy, których Windows nie pozwala zrobić zwykłemu programowi."), adminSection(afterSettings))),

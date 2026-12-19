@@ -295,7 +295,7 @@ function nowPlayingWidget() {
     el.classList.toggle("is-playing", Boolean(v?.playing));
     top.hidden = !active;
     empty.hidden = active;
-    if (v && !v.available) emptyText.textContent = tr("Windows nie udostępnia informacji o odtwarzaniu");
+    if (v && !v.available) emptyText.textContent = tr("Ten komputer nie podaje, co teraz gra");
     swapIcon(playBtn, v?.playing ? "pause" : "play");
     playBtn.setAttribute("aria-label", v?.playing ? tr("Pauza") : tr("Odtwórz"));
     playBtn.dataset.tip = v?.playing ? tr("Pauza") : tr("Odtwórz");

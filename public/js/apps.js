@@ -4,9 +4,9 @@ import { api } from "./api.js";
 import { openDialog } from "./ui/dialog.js";
 import { createSegmented } from "./ui/controls.js";
 import { toast } from "./ui/toast.js";
-import { appIconEl, appIdFromTarget } from "./app-icons.js";
+import { appIconEl } from "./app-icons.js";
 import { addPage, addButtons } from "./mutations.js";
-import { rememberAppNames, LIMITS } from "./action-types.js";
+import { rememberAppNames, appIdFromTarget, appTarget, LIMITS } from "./action-types.js";
 import { tr } from "./i18n.js";
 
 let listCache = null;
@@ -18,8 +18,6 @@ export async function loadApps({ refresh = false } = {}) {
   rememberAppNames(listCache);
   return listCache;
 }
-
-export const appTarget = (id) => `shell:AppsFolder\\${id}`;
 
 export function appButton(app) {
   return {

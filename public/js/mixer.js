@@ -8,6 +8,7 @@ import { appIconEl } from "./app-icons.js";
 import { setVolume, toggleMute } from "./media.js";
 import { subscribeAudio, audioData, setAppLevel, setAppMute, setOutput, setMic, appName } from "./audio.js";
 import { sizeModes, expandBtn } from "./widget-kit.js";
+import { can } from "./platform.js";
 import { tr, lang } from "./i18n.js";
 
 const outputIcon = (name = "") => (/słuch|head|airpods|buds|earphone/i.test(name) ? "headphones" : /hdmi|tv|monitor|display/i.test(name) ? "tv" : "speaker");
@@ -169,7 +170,7 @@ function mixerView({ inDialog = false } = {}) {
   const out = outputChip();
   const mic = micButton();
   const list = h("div", { class: "mx-list", role: "list" });
-  const empty = h("div", { class: "mx-empty", hidden: true }, icon("audio-lines"), h("span", { text: tr("Żadna aplikacja nie odtwarza teraz dźwięku") }));
+  const empty = h("div", { class: "mx-empty", hidden: true }, icon("audio-lines"), h("span", { text: can("mixer") ? tr("Żadna aplikacja nie odtwarza teraz dźwięku") : tr("Ten system nie daje osobnej głośności programów") }));
   const status = h("div", { class: "mx-status", hidden: true });
   const master = mixRow({ key: "__master", master: true });
   const rows = new Map();
@@ -281,7 +282,7 @@ export function openMixer() {
   mq.addEventListener("change", orient);
   openCtl = openDialog({
     title: tr("Mikser"),
-    subtitle: tr("Głośność aplikacji, wyjście dźwięku i mikrofon"),
+    subtitle: can("mixer") ? tr("Głośność aplikacji, wyjście dźwięku i mikrofon") : tr("Głośność, wyjście dźwięku i mikrofon"),
     icon: "audio-lines",
     size: "lg",
     className: "dlg-mixer",

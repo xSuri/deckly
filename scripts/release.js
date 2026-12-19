@@ -6,36 +6,18 @@ const os = require("os");
 const path = require("path");
 const crypto = require("crypto");
 const { spawnSync } = require("child_process");
+const { tarGz } = require("./tar");
+const { VERSION_RE, verifyRelease, compareVersions } = require("../lib/release-info");
 
 const PROJECT = path.join(__dirname, "..");
-const VERSION_RE = /^\d{1,6}(\.\d{1,6}){1,3}$/;
 const NEVER = [/^config\.json$/i, /\.smarthome\.json$/i, /^config\.bak\.json$/i, /\.tmp$/i, /\.log$/i, /^\.env/i, /\.pem$/i, /\.uszkodzony-/i];
 
 function signRelease(bytes, privateKeyPem) {
   return crypto.sign("sha384", bytes, { key: privateKeyPem, padding: crypto.constants.RSA_PKCS1_PADDING }).toString("base64");
 }
 
-function verifyRelease(bytes, signatureB64, jwk) {
-  try {
-    const key = crypto.createPublicKey({ key: { kty: "RSA", n: jwk.n, e: jwk.e }, format: "jwk" });
-    return crypto.verify("sha384", bytes, { key, padding: crypto.constants.RSA_PKCS1_PADDING }, Buffer.from(signatureB64, "base64"));
-  } catch {
-    return false;
-  }
-}
-
-function compareVersions(a, b) {
-  const x = a.split(".").map(Number);
-  const y = b.split(".").map(Number);
-  for (let i = 0; i < Math.max(x.length, y.length); i++) {
-    const d = (x[i] || 0) - (y[i] || 0);
-    if (d) return Math.sign(d);
-  }
-  return 0;
-}
-
-function releaseJson({ id, name, version, file, size, sha256, date = new Date().toISOString() }) {
-  return Buffer.from(`${JSON.stringify({ id, name, version, file, size, sha256, date }, null, 2)}\n`, "utf8");
+function releaseJson({ id, name, version, file, size, sha256, unix, date = new Date().toISOString() }) {
+  return Buffer.from(`${JSON.stringify({ id, name, version, file, size, sha256, date, unix }, null, 2)}\n`, "utf8");
 }
 
 const defaultKey = (id, env = process.env) => path.join(env.APPDATA || os.homedir(), "AppHost", "keys", `${id}.pem`);
@@ -66,6 +48,30 @@ function copyTree(src, dest) {
 
 function sha256File(file) {
   return crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+}
+
+function copyEntries(root, dest, list) {
+  if (!Array.isArray(list) || !list.length) throw new Error("app.json nie ma listy plików, które wchodzą do paczki");
+  for (const entry of list) {
+    if (typeof entry !== "string" || entry.includes("..") || path.isAbsolute(entry) || blocked(path.basename(entry))) {
+      throw new Error(`Niedozwolony wpis na liście plików paczki: ${entry}`);
+    }
+    const src = path.join(root, entry);
+    if (!fs.existsSync(src)) throw new Error(`Brak pliku z listy plików paczki: ${entry}`);
+    copyTree(src, path.join(dest, entry));
+  }
+}
+
+function unixPackage({ root, manifest, version, stage }) {
+  if (!manifest.unixPackage) return null;
+  const dir = path.join(stage, "unix");
+  copyEntries(root, dir, manifest.unixPackage);
+  fs.rmSync(path.join(dir, "node_modules", ".bin"), { recursive: true, force: true });
+  writeJson(path.join(dir, "app.json"), { ...manifest, version });
+  const file = `${manifest.id.toLowerCase()}-${version}-unix.tar.gz`;
+  const bytes = tarGz(dir, (name) => name.startsWith("bin/"));
+  fs.writeFileSync(path.join(stage, file), bytes);
+  return { file, size: bytes.length, sha256: crypto.createHash("sha256").update(bytes).digest("hex") };
 }
 
 function findIscc(env = process.env) {
@@ -126,16 +132,7 @@ function release({ root, channel, key, withNode, setup }) {
     if (helper.stale()) helper.build();
   }
 
-  const list = Array.isArray(manifest.package) ? manifest.package : [];
-  if (!list.length) throw new Error('app.json nie ma listy "package" (co wchodzi do paczki)');
-  for (const entry of list) {
-    if (typeof entry !== "string" || entry.includes("..") || path.isAbsolute(entry) || blocked(path.basename(entry))) {
-      throw new Error(`Niedozwolony wpis w "package": ${entry}`);
-    }
-    const src = path.join(root, entry);
-    if (!fs.existsSync(src)) throw new Error(`Brak pliku z listy "package": ${entry}`);
-    copyTree(src, path.join(appDir, entry));
-  }
+  copyEntries(root, appDir, manifest.package);
   writeJson(path.join(appDir, "app.json"), { ...manifest, version });
   if (withNode) {
     fs.mkdirSync(path.join(appDir, "runtime"), { recursive: true });
@@ -157,15 +154,21 @@ function release({ root, channel, key, withNode, setup }) {
   if (tar.status !== 0) throw new Error(`Nie udało się spakować: ${tar.stderr || tar.error?.message}`);
 
   const size = fs.statSync(zip).size;
-  const rel = releaseJson({ id: manifest.id, name: manifest.name, version, file, size, sha256: sha256File(zip) });
+  const unix = unixPackage({ root, manifest, version, stage });
+  const rel = releaseJson({ id: manifest.id, name: manifest.name, version, file, size, sha256: sha256File(zip), unix: unix || undefined });
   const sig = signRelease(rel, privatePem);
   if (!verifyRelease(rel, sig, pub)) throw new Error("Klucz prywatny nie pasuje do klucza publicznego w app.json");
 
   fs.mkdirSync(channel, { recursive: true });
   fs.copyFileSync(zip, path.join(channel, file));
+  if (unix) {
+    fs.copyFileSync(path.join(stage, unix.file), path.join(channel, unix.file));
+    fs.writeFileSync(path.join(channel, "install.sh"), fs.readFileSync(path.join(root, "installer", "install.sh"), "utf8").replace(/\r\n/g, "\n"));
+  }
   fs.writeFileSync(path.join(channel, "release.json.sig"), `${sig}\n`);
   fs.writeFileSync(relFile, rel);
   console.log(`Wydanie ${version}: ${path.join(channel, file)} (${(size / 1048576).toFixed(1)} MB)`);
+  if (unix) console.log(`Linux i macOS: ${path.join(channel, unix.file)} (${(unix.size / 1048576).toFixed(1)} MB)`);
 
   if (setup) {
     const iscc = findIscc();
@@ -215,4 +218,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { signRelease, verifyRelease, compareVersions, releaseJson, defaultKey, blocked, release, sha256File };
+module.exports = { signRelease, verifyRelease, compareVersions, releaseJson, defaultKey, blocked, release, sha256File, unixPackage };

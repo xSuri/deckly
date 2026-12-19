@@ -4,12 +4,14 @@
 
 # Deckly
 
-**Panel sterowania komputerem z Windows, który działa w przeglądarce telefonu albo tabletu w Twojej sieci domowej.**
+**Panel sterowania komputerem, który działa w przeglądarce telefonu albo tabletu w Twojej sieci domowej.**
 Uruchamiasz programy i terminale, sterujesz muzyką i głośnością, widzisz stan komputera i sesje Claude Code.
 Bez chmury, bez konta, bez budowania.
 
 [![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-22d3ee)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-a78bfa)
+![Linux](https://img.shields.io/badge/Linux-X11%20%7C%20Wayland-a78bfa)
+![macOS, wersja próbna](https://img.shields.io/badge/macOS-wersja_pr%C3%B3bna-a78bfa)
 ![Node.js 20.11+](https://img.shields.io/badge/Node.js-20.11%2B-34d399)
 [![Wesprzyj @xSuri](https://img.shields.io/badge/Wesprzyj-%40xSuri-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/xSuri)
 
@@ -25,14 +27,37 @@ Serwer działa na Twoim komputerze i wykonuje akcje, a panel otwierasz na dowoln
 Deckly powstał dla wygody pracy programisty: kafelki z terminalem, serwerami na portach, projektami z VS Code
 i sesjami Claude Code stoją obok muzyki, głośności i skrótów.
 
-Deckly mówi po **polsku**, **angielsku** i **niemiecku**. Bierze język Windows, a zmienisz go w Ustawienia > Panel.
+Deckly mówi po **polsku**, **angielsku** i **niemiecku**. Bierze język systemu, a zmienisz go w Ustawienia > Panel.
 
 <div align="center">
 <img src="docs/media/tour-desktop.webp" alt="Deckly na komputerze: kafelki, widżety, zmiana stron i odtwarzacz" width="100%">
 <img src="docs/media/phones.webp" alt="Deckly na telefonie: strona główna, muzyka, odtwarzacz i okno Claude" width="100%">
 </div>
 
+## Windows, Linux i macOS
+
+Deckly powstał na Windows i tam potrafi najwięcej. Linux działa z X11 i Waylandem. **macOS to wersja próbna**: powstała bez
+Maca pod ręką, więc coś może nie działać. [Zgłoś](https://github.com/xSuri/deckly/issues), co się psuje.
+
+| | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| Programy, pliki, strony, terminal, skrypty | tak | tak | tak |
+| Muzyka i okładki | tak | tak (odtwarzacze z MPRIS i przeglądarki) | Spotify i Apple Music |
+| Głośność, wyjście dźwięku, mikrofon | tak | tak (PipeWire, PulseAudio) | tak, wyjście z `switchaudio-osx` |
+| Głośność osobno dla programu | tak | tak | nie |
+| Skróty, pisanie, touchpad | tak | tak (`xdotool`, a na Waylandzie `ydotool`) | tak, po zgodzie w Dostępności |
+| Strona podążająca za programem | tak | X11, Sway, Hyprland | tak |
+| Monitor komputera | tak | tak | tak |
+| Serwery, projekty VS Code, Claude Code | tak | tak | tak |
+| Ikona obok zegara, wskaźniki na pasku, wentylatory, paski dźwięku | tak | nie | nie |
+
+Panel pokazuje tylko to, co działa na Twoim komputerze. **Ustawienia > Komputer** mówią, czego brakuje, i dają jedno polecenie,
+które to zainstaluje. Na Waylandzie przełączanie na okno działa w Sway i Hyprland. GNOME i KDE pokazują tam Deckly tylko
+okna starszych programów z X11.
+
 ## Instalacja
+
+### Windows
 
 1. Pobierz **`Deckly-<wersja>-setup.exe`** z [najnowszego wydania](https://github.com/xSuri/deckly/releases/latest).
    Instaluje się tylko dla Twojego konta Windows (bez uprawnień administratora) i ma w sobie Node.js.
@@ -40,9 +65,29 @@ Deckly mówi po **polsku**, **angielsku** i **niemiecku**. Bierze język Windows
    **Więcej informacji**, potem **Uruchom mimo to**. Wszystko w instalatorze jest zbudowane z tego repozytorium.
 3. Deckly startuje jako ikona obok zegara i otwiera panel.
 
+### Linux i macOS
+
+```bash
+curl -fsSL https://github.com/xSuri/deckly/releases/latest/download/install.sh | sh
+```
+
+Uruchom to na zwykłym koncie, bez `sudo`. [Skrypt](installer/install.sh) pobiera Deckly i jego własny Node.js, sprawdza oba,
+zapisuje je w Twoim folderze domowym i otwiera panel. Nic nie trafia do folderów systemu. Potem:
+
+```bash
+deckly                 # otwórz panel
+deckly status          # czy działa i jaki adres wpisać na telefonie
+deckly autostart on    # włączaj razem z komputerem
+deckly stop            # zamknij
+deckly help            # cała reszta
+```
+
+Deckly działa jako usługa Twojego konta (systemd na Linuksie, launchd na Macu). Bez systemd też zadziała, wtedy jest zwykłym
+programem w tle.
+
 ## Z kodu źródłowego
 
-Wymagania: **Windows 10 albo 11** i **Node.js 20.11** lub nowszy.
+Wymagania: **Windows 10 albo 11, Linux albo macOS** i **Node.js 20.11** lub nowszy.
 
 ```bash
 git clone https://github.com/xSuri/deckly.git
@@ -51,7 +96,8 @@ npm install
 npm start
 ```
 
-albo dwuklik na `start-deck.bat`. `npm install` buduje też `Deckly.exe` i małych pomocników kompilatorem C#,
+Na Linuksie i macOS te same polecenia co wyżej daje `node bin/deckly.js`. W Windows wystarczy też dwuklik na
+`start-deck.bat`, a `npm install` buduje tam też `Deckly.exe` i małych pomocników kompilatorem C#,
 który jest w każdym Windows (.NET Framework 4.8), oraz pobiera biblioteki WebView2 z NuGet (przypięta wersja
 i skrót SHA-512, sprawdzany podpis Microsoftu).
 
@@ -66,9 +112,10 @@ Na telefonie (ta sama sieć Wi-Fi) wpisz adres z IP albo zeskanuj kod QR z **Po�
 albo logo w panelu). Przy pierwszym uruchomieniu prowadzi Cię kreator startowy, a po nim krótki **samouczek**.
 
 **Ważne:** przy pierwszym uruchomieniu Windows zapyta o dostęp w zaporze. Kliknij **Zezwól** dla sieci prywatnych,
-inaczej telefon się nie połączy. Od razu ustaw też **PIN** w Ustawienia > Bezpieczeństwo.
+inaczej telefon się nie połączy. Na Linuksie z zaporą przepuść port (`sudo ufw allow from 192.168.0.0/16 to any port 7788
+proto tcp`). Od razu ustaw też **PIN** w Ustawienia > Bezpieczeństwo.
 
-## Jako aplikacja na komputerze
+## Jako aplikacja w Windows
 
 Dwuklik na **`Deckly.exe`** (albo skrót "Deckly" na pulpicie lub w menu Start, włączasz go w Ustawienia > Urządzenia)
 uruchamia Deckly jak zwykłą aplikację:
@@ -108,6 +155,8 @@ Wyłączenie: zmienna `DECK_WATCH=0`.
   a od razu po kliknięciu *Sprawdź aktualizacje* w menu ikony. Instaluje tylko wydania podpisane kluczem projektu,
   uruchamia nową wersję na próbę i wraca do poprzedniej, jeśli nowa nie wstanie. Ustawienia leżą w
   `%LOCALAPPDATA%\Deckly` i zostają.
+- **Linux i macOS:** `deckly update`. Przyjmuje tylko wydania podpisane kluczem projektu i wraca do poprzedniej wersji,
+  jeśli nowa nie wystartuje.
 - **Z kodu źródłowego:** `git pull` i `npm install`. Działający Deckly sam uruchomi serwer ponownie, gdy nie trwa żadna
   akcja ani minutnik, a otwarte panele odświeżą się, kiedy nic w nich nie robisz. Po zmianach w `launcher/` uruchom
   `npm run build:app` (przebuduje `Deckly.exe` i przełączy działającą aplikację).
@@ -116,9 +165,11 @@ Wyłączenie: zmienna `DECK_WATCH=0`.
 
 ## Odinstalowanie
 
-- **Wersja z instalatora:** Ustawienia Windows > Aplikacje > Deckly. **Z kodu źródłowego:** wyłącz *Uruchamiaj
+- **Linux i macOS:** `deckly uninstall`. Strony i ustawienia zostają w `~/.local/share/deckly` (na Macu
+  w `~/Library/Application Support/Deckly`), dopóki nie usuniesz tego folderu.
+- **Wersja z instalatora Windows:** Ustawienia Windows > Aplikacje > Deckly. **Z kodu źródłowego:** wyłącz *Uruchamiaj
   z Windows* w menu ikony, zamknij Deckly i usuń folder.
-- Ustawienia i dziennik zostają w `%LOCALAPPDATA%\Deckly`, dopóki nie usuniesz tego folderu.
+- W Windows ustawienia i dziennik zostają w `%LOCALAPPDATA%\Deckly`, dopóki nie usuniesz tego folderu.
 - Tryb administratora (wentylatory, usługi) sprząta po sobie: odinstalowanie usuwa jego zadanie, pomocnika
   z `%ProgramFiles%\Deckly` i klucz w rejestrze. Przy włączonym potwierdzaniu na komputerze najpierw pojawi się jedno
   pytanie. W wersji z kodu źródłowego użyj *Ustawienia > Komputer > Usuń z komputera* przed usunięciem folderu. Gdyby
@@ -134,12 +185,12 @@ Wyłączenie: zmienna `DECK_WATCH=0`.
 
 ```bash
 npm run release -- keygen   # raz: klucz do podpisywania wydań (poza projektem, zrób jego kopię!)
-npm run release -- --node   # paczka, podpis i instalator (Inno Setup 6) z Node.js w dist/
+npm run release -- --node   # w Windows: paczki dla Windows, Linuksa i macOS, podpis i instalator (Inno Setup 6) w dist/
 ```
 
 Instalator wgrywa Deckly do `%LOCALAPPDATA%\Programs\Deckly`, a ustawienia trzyma w `%LOCALAPPDATA%\Deckly`.
-Kopia z własnym kluczem potrzebuje własnego kanału: `update.channel` w `app.json` wskazuje miejsce (adres https albo
-folder) z plikami `release.json`, `release.json.sig` i paczką zip.
+Kopia z własnym kluczem potrzebuje własnego kanału: `update.channel` w `app.json` (i `CHANNEL` w `installer/install.sh`)
+wskazuje miejsce ze wszystkimi plikami z `dist/channel` (adres https, w Windows także folder).
 
 ## Funkcje
 
@@ -154,7 +205,8 @@ folder) z plikami `release.json`, `release.json.sig` i paczką zip.
 
 ### Typy akcji
 - **Uruchom:** program, plik, folder albo stronę (`notepad.exe`, `https://youtube.com`, `spotify:`); także zamykanie programu.
-- **Terminal:** PowerShell, pwsh albo cmd w wybranym folderze, z poleceniem wpisanym albo uruchomionym, także jako administrator.
+- **Terminal:** PowerShell, pwsh albo cmd (na Linuksie i Macu bash, zsh, fish) w wybranym folderze, z poleceniem wpisanym
+  albo uruchomionym, w Windows także jako administrator.
 - **Multimedia, Głośność, Dźwięk:** odtwarzanie, głośność systemu i aplikacji, wyjście, mikrofon.
 - **Skrót klawiszowy** i **Wpisz tekst** (trafiają do aktywnego okna).
 - **System:** blokada, wygaszenie ekranu, uśpienie, restart, wyłączenie, kosz, pamięć DNS, plany zasilania.
@@ -182,7 +234,7 @@ seryjnych) i wentylatory.
 <img src="docs/media/monitor-live.webp" alt="Monitor komputera" width="100%">
 </div>
 
-### Wentylatory (tryb administratora)
+### Wentylatory (tryb administratora, tylko Windows)
 Profile BIOS, Cichy, Zrównoważony, Pełne obroty, Własna krzywa albo obroty ręcznie dla każdego złącza.
 - Pierwsze włączenie pokazuje okno Windows (UAC). Pomocnik zapisuje się w `Program Files` i w Harmonogramie zadań,
   więc potem tryb włącza się sam, bez pytania. Uprawnienia ma tylko mały pomocnik (`admin/deck-admin.exe`),
@@ -224,7 +276,7 @@ konta aplikacji kodem QR, potem **Access ID** i **Access Secret** w panelu. Kluc
   na serwerze. Panel nie wysyła ścieżek ani nazw procesów: serwer bierze je z własnych list.
 - Serwer nigdy nie działa jako administrator; rzeczy wymagające uprawnień robi mały pomocnik z zamkniętą listą poleceń.
 - **Bez telemetrii.** Wychodzą tylko połączenia, które sam włączysz: smarthome, powiadomienia, limity z konta Claude
-  i sprawdzanie aktualizacji w wersji z instalatora.
+  i sprawdzanie aktualizacji w wersji z instalatora (na Linuksie i Macu tylko po `deckly update`).
 
 Znalazłeś lukę w bezpieczeństwie? Zgłoś ją prywatnie, zobacz [SECURITY.md](SECURITY.md).
 
@@ -240,6 +292,7 @@ Deckly czyta to, co Claude Code i tak trzyma na komputerze:
 - **Limity z konta (opcjonalnie, domyślnie wyłączone).** Przełącznik w oknie Claude: Deckly użyje logowania
   Claude Code z tego komputera, żeby odczytać plan i limity z `api.anthropic.com/api/oauth/usage`, najwyżej co 5 minut,
   tylko do odczytu. To nieopisany publicznie adres i może przestać działać. Token nie wychodzi poza moduł serwera.
+  Na Macu Claude Code trzyma logowanie w Pęku kluczy, którego Deckly nie rusza, więc ta opcja działa w Windows i na Linuksie.
 
 Deckly to niezależny projekt, niezwiązany z Anthropic ani z Elgato Stream Deck.
 
@@ -262,7 +315,8 @@ i następny utwór), strzałki w górę i w dół zmieniają głośność, M wyc
 
 ## Konfiguracja
 
-Konfiguracja zapisuje się w `config.json` w folderze projektu (wersja zainstalowana: `%LOCALAPPDATA%\Deckly`),
+Konfiguracja zapisuje się w `config.json` w folderze projektu (wersja zainstalowana: `%LOCALAPPDATA%\Deckly`, na Linuksie `~/.local/share/deckly`, na Macu
+`~/Library/Application Support/Deckly`),
 poprzednia wersja trafia do `config.bak.json`. Chcesz zacząć od zera: usuń `config.json` i uruchom Deckly ponownie.
 
 - Port: `settings.port` w `config.json` albo zmienna `PORT`.
@@ -270,9 +324,11 @@ poprzednia wersja trafia do `config.bak.json`. Chcesz zacząć od zera: usuń `c
 - Klucze smarthome: `config.smarthome.json` obok konfiguracji.
 - Panel otwierany przez nazwę hosta zamiast IP: dopisz ją do `settings.allowedHosts`.
 
-## Autostart z Windows
+## Autostart
 
-W panelu na tym komputerze (`http://localhost:7788`) w **Ustawienia > Urządzenia** włącz "Uruchamiaj z Windows"
+Na Linuksie i Macu: `deckly autostart on` albo przełącznik w **Ustawienia > Urządzenia**.
+
+W Windows, w panelu na tym komputerze (`http://localhost:7788`) w **Ustawienia > Urządzenia** włącz "Uruchamiaj z Windows"
 i "Skrót na pulpicie". Oba to zwykłe skróty do `Deckly.exe`; przy starcie z Windows widać tylko ikonę. Te przełączniki
 działają tylko z tego komputera.
 

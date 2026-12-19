@@ -120,7 +120,7 @@ export function openPalette({ keyboard = false } = {}) {
       if ((!input.value.trim() || it.quick) && it.group !== group) {
         group = it.group;
         list.append(h("li", { class: "opt-group", role: "presentation", text: group }));
-      } else if (input.value.trim() && !it.quick && group === "Szybka akcja") {
+      } else if (input.value.trim() && !it.quick && group === tr("Szybka akcja")) {
         group = "";
         list.append(h("li", { class: "opt-group", role: "presentation", text: tr("Wyniki") }));
       }

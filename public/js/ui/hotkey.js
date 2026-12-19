@@ -2,12 +2,21 @@ import { h, icon, animate, EASE, haptic } from "../utils.js";
 import { createSelect } from "./select.js";
 import { toggleRow } from "./controls.js";
 import { MODIFIERS, KEY_GROUPS, keyLabel, keyFromEvent, normalizeCombo, parseSendKeys, comboText } from "../action-types.js";
+import { byOs, onWindows } from "../platform.js";
 import { tr } from "../i18n.js";
 
-const PRESETS = [
-  ["CTRL", "C"], ["CTRL", "V"], ["CTRL", "Z"], ["ALT", "TAB"], ["WIN", "D"], ["WIN", "E"],
-  ["SHIFT", "WIN", "S"], ["CTRL", "SHIFT", "ESC"], ["ALT", "F4"], ["WIN", "L"], ["CTRL", "ALT", "DELETE"], ["WIN", "TAB"],
-];
+const PRESETS = byOs({
+  windows: [
+    ["CTRL", "C"], ["CTRL", "V"], ["CTRL", "Z"], ["ALT", "TAB"], ["WIN", "D"], ["WIN", "E"],
+    ["SHIFT", "WIN", "S"], ["CTRL", "SHIFT", "ESC"], ["ALT", "F4"], ["WIN", "L"], ["CTRL", "ALT", "DELETE"], ["WIN", "TAB"],
+  ],
+  macos: [
+    ["WIN", "C"], ["WIN", "V"], ["WIN", "Z"], ["WIN", "TAB"], ["WIN", "SPACE"], ["CTRL", "UP"],
+    ["SHIFT", "WIN", "4"], ["SHIFT", "WIN", "5"], ["WIN", "W"], ["WIN", "Q"], ["WIN", "H"], ["CTRL", "WIN", "F"],
+  ],
+  other: [["CTRL", "C"], ["CTRL", "V"], ["CTRL", "Z"], ["ALT", "TAB"], ["WIN"], ["ALT", "F4"], ["PRINTSCREEN"], ["CTRL", "ALT", "T"], ["F11"]],
+});
+const ALONE = byOs({ windows: tr("Np. sam Win otwiera menu Start"), linux: tr("Np. sam Super otwiera przegląd okien"), other: "" });
 
 export function keycaps(combo, { large = false } = {}) {
   const row = h("span", { class: `kc-row${large ? " lg" : ""}` });
@@ -20,7 +29,7 @@ export function keycaps(combo, { large = false } = {}) {
 
 export function createHotkeyEditor({ action, onChange }) {
   let combo = Array.isArray(action.combo) ? normalizeCombo(action.combo) : parseSendKeys(action.keys);
-  let advanced = !combo && Boolean(action.keys);
+  let advanced = onWindows && !combo && Boolean(action.keys);
   let keys = action.keys || "";
   if (!combo) combo = [];
 
@@ -38,7 +47,7 @@ export function createHotkeyEditor({ action, onChange }) {
     showLead: false,
     value: mainKey(),
     options: [
-      { value: "", label: tr("Brak (sam modyfikator)"), desc: tr("Np. sam Win otwiera menu Start"), group: tr("Specjalne") },
+      { value: "", label: tr("Brak (sam modyfikator)"), desc: ALONE, group: tr("Specjalne") },
       ...KEY_GROUPS.flatMap((g) => g.keys.map((k) => ({ value: k, label: keyLabel(k), desc: keyLabel(k) !== k ? k : "", group: g.name, keywords: k }))),
     ],
     onChange: (v) => {
@@ -206,7 +215,7 @@ export function createHotkeyEditor({ action, onChange }) {
     h("div", { class: "hk-stage" }, preview, recordBtn),
     simple,
     adv,
-    advToggle.el
+    onWindows ? advToggle.el : null
   );
   layout();
   if (!Array.isArray(action.combo) && !advanced && combo.length) emit();
