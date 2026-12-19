@@ -1356,6 +1356,12 @@ test("hostMenu: tryb administratora (stany) i podmenu Szybkie akcje tylko z popr
   assert.equal(hostMenu({}).some((i) => i && i.id === "quick"), false, "bez przycisków bez podmenu");
 });
 
+test("okienko nad paskiem: obraz okna nie jest klonowany (klon odcina rysowanie od okna)", () => {
+  const cs = launcherSource();
+  assert.ok(cs.includes("flyOld = flySurf.Copy()"));
+  assert.doesNotMatch(cs, /Bmp\s*\.\s*Clone\s*\(/);
+});
+
 test("pasek zadań: przyciski w podglądzie okna i lista skoków (ikony znane programowi startowemu)", () => {
   const { thumbItems, jumpList } = require("../lib/desktop");
   const off = thumbItems(null);
@@ -2722,7 +2728,7 @@ test("gość widzi tylko swoje przyciski, bez wyników i danych administratora",
   assert.deepEqual(sec.guestMessage({ type: "executed", entry: { buttonId: "g1", ok: false, error: "C:\\tajne", result: "wyjście" } }, mine), { type: "executed", entry: { buttonId: "g1", ok: false } });
   assert.deepEqual(sec.guestMessage({ type: "running", ids: ["a1", "g1"] }, mine), { type: "running", ids: ["g1"] });
   assert.equal(sec.guestMessage({ type: "progress", buttonId: "a1", step: 1 }, mine), null);
-  for (const type of ["config", "clients", "focus", "presets", "services", "notify", "claude", "history-cleared"]) assert.equal(sec.guestMessage({ type }, mine), null, type);
+  for (const type of ["config", "clients", "focus", "presets", "services", "notify", "claude", "bar-agent", "history-cleared"]) assert.equal(sec.guestMessage({ type }, mine), null, type);
   const before = asked;
   assert.deepEqual(sec.guestMessage({ type: "volume", level: 30 }, mine), { type: "volume", level: 30 });
   assert.equal(asked, before, "lista przycisków liczona tylko, gdy potrzebna");

@@ -67,7 +67,8 @@ dev servers on local ports, recent VS Code projects with Git status, Claude Code
 `Deckly.exe` keeps the server alive with a tray icon, opens the panel in its own WebView2 window, restarts after a
 crash and allows only one copy. Next to the clock it can show live **CPU and GPU gauges** with temperatures; hovering
 them opens a detailed flyout. To the left of them is a gauge with your limit and sessions from Claude Code or Codex. With both
-on, **double click** it to switch between them; the flyout always shows the one you see on the taskbar.
+on, **double click** it or rest the mouse on it for five seconds to switch between them; the flyout always shows the one you
+see on the taskbar.
 
 <div align="center">
 <img src="docs/media/taskbar-flyouts.webp" alt="Taskbar flyouts: computer details and Claude Code limits" width="78%">

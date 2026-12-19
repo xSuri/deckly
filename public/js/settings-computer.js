@@ -199,7 +199,14 @@ function taskbarSection() {
       ],
       onChange: (v) => save({ agent: v }),
     });
-    const agentField = h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Teraz na pasku") }), agentSeg.el, h("p", { class: "field-hint", text: tr("Na samym pasku przełącza dwuklik. Okienko po najechaniu pokazuje to, co widać na pasku.") }));
+    const agentField = h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Teraz na pasku") }), agentSeg.el, h("p", { class: "field-hint", text: tr("Na samym pasku przełącza dwuklik albo 5 sekund z myszą na wskaźniku. Okienko pokazuje to, co widać na pasku.") }));
+    const offAgent = on("ws:bar-agent", ({ id }) => {
+      if (!agentField.isConnected) return offAgent();
+      agentSeg.set(id, false);
+      tb = { ...tb, agent: id };
+      tbCache = { ...tbCache, taskbar: { ...tbCache.taskbar, agent: id } };
+      shown = tbSig(tbCache);
+    });
     const paintAgents = () => (agentField.hidden = !(claudeRow.checked && codexRow.checked && state.live.claude?.installed));
     const saveAgents = (patch, undo) => {
       paintAgents();

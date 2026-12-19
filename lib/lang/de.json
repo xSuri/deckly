@@ -785,7 +785,7 @@
  "Kafelek pokaże więcej, nagłówek otworzy Codex": "Kachel zeigt mehr, Kopfzeile öffnet Codex",
  "Udział w pracy Codexa z 7 dni": "Anteil an der Arbeit von Codex, 7 Tage",
  "Otwarte sesje Codexa": "Offene Codex-Sitzungen",
- "Dwuklik na pasku pokaże {0}": "Doppelklick in der Leiste zeigt {0}",
+ "Dwuklik albo 5 sekund na wskaźniku pokaże {0}": "Doppelklick oder 5 Sekunden darauf zeigt {0}",
  "MIES": "MONAT",
  "Limit miesiąca": "Monatslimit",
  "Limit": "Limit",

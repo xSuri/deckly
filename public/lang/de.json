@@ -2321,7 +2321,7 @@
  "Codex jest wyłączony w Deckly": "Codex ist in Deckly ausgeschaltet",
  "wyłączony": "aus",
  "Codex włączony": "Codex ist eingeschaltet",
- "Dwuklik na wskaźniku Claude na pasku zadań przełącza na Codex i z powrotem.": "Ein Doppelklick auf die Claude-Anzeige in der Taskleiste wechselt zu Codex und zurück.",
+ "Dwuklik na wskaźniku Claude na pasku zadań albo 5 sekund z myszą na nim przełącza na Codex i z powrotem.": "Ein Doppelklick auf die Claude-Anzeige in der Taskleiste oder 5 Sekunden mit der Maus darauf wechselt zu Codex und zurück.",
  "Deckly pokaże limity ChatGPT, tokeny i sesje Codexa, tak jak dla Claude. Wszystko bierze z plików, które Codex zapisuje na tym komputerze. Nie potrzebuje hasła ani klucza i nie łączy się z OpenAI.": "Deckly zeigt ChatGPT-Limits, Tokens und Codex-Sitzungen, genau wie bei Claude. Alles kommt aus den Dateien, die Codex auf diesem Computer speichert. Deckly braucht kein Passwort und keinen Schlüssel und verbindet sich nicht mit OpenAI.",
  "Codex zapisuje limity po każdej odpowiedzi, więc pojawią się po następnej wiadomości. Przy kluczu API limitów nie ma.": "Codex speichert die Limits nach jeder Antwort, also erscheinen sie nach der nächsten Nachricht. Mit einem API-Schlüssel gibt es keine Limits.",
  "Codex w Deckly": "Codex in Deckly",
@@ -2342,6 +2342,6 @@
  "Codex po lewej": "Codex links",
  "Limit ChatGPT w procentach i sesje Codexa. Deckly czyta je z plików Codexa na tym komputerze, bez logowania.": "ChatGPT-Limit in Prozent und Codex-Sitzungen. Deckly liest sie aus den Codex-Dateien auf diesem Computer, ohne Anmeldung.",
  "Teraz na pasku": "Jetzt in der Leiste",
- "Na samym pasku przełącza dwuklik. Okienko po najechaniu pokazuje to, co widać na pasku.": "In der Leiste wechselst du mit einem Doppelklick. Das Infofenster zeigt, was gerade in der Leiste steht.",
+ "Na samym pasku przełącza dwuklik albo 5 sekund z myszą na wskaźniku. Okienko pokazuje to, co widać na pasku.": "In der Leiste wechselst du mit einem Doppelklick oder wenn die Maus 5 Sekunden auf der Anzeige bleibt. Das Infofenster zeigt, was gerade in der Leiste steht.",
  "Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera": "Auf dem Handy über dem Seitentitel: Limits, Sitzungen und Auslastung des Computers"
 }
