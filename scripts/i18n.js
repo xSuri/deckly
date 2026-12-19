@@ -73,7 +73,7 @@ function collect(files) {
 function expected() {
   const { SEED_TEXTS } = require("../lib/seed");
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "manifest.webmanifest"), "utf8"));
-  const server = collect(["server.js", "actions.js", ...listJs("lib", true)]);
+  const server = collect(["server.js", "actions.js", ...listJs("bin"), ...listJs("lib", true)]);
   for (const t of [...SEED_TEXTS, manifest.description, ...manifest.shortcuts.flatMap((s) => [s.name, s.short_name])]) server.add(t);
   return { "lib/lang": server, "public/lang": collect(listJs("public/js", true)) };
 }

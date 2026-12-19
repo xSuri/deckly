@@ -6,7 +6,7 @@ const vm = require("vm");
 
 const root = path.resolve(process.argv[2] || path.join(__dirname, ".."));
 const publicDir = path.join(root, "public");
-const NODE_SOURCES = ["server.js", "actions.js", "lib", "scripts", "launcher", "admin", "audio"];
+const NODE_SOURCES = ["server.js", "actions.js", "bin", "lib", "scripts", "launcher", "admin", "audio"];
 const CJS_PARAMS = ["exports", "require", "module", "__filename", "__dirname"];
 const DYNAMIC_IMPORT = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
 

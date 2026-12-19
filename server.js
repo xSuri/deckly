@@ -1794,7 +1794,7 @@ function onListening() {
   for (const a of addrs) console.log(`   ${tr("Z tabletu albo telefonu:")} http://${a}:${PORT}`);
   console.log(`   ${tr`Albo po nazwie:     http://${os.hostname().toLowerCase()}.local:${PORT}  (jeśli sieć to wspiera)`}`);
   console.log("");
-  if (addrs[0] && !host) {
+  if (addrs[0] && !MANAGED) {
     QRCode.toString(`http://${addrs[0]}:${PORT}`, { type: "terminal", small: true })
       .then((qr) => console.log(qr.replace(/^/gm, "   ")))
       .catch(() => {});
