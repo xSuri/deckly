@@ -489,12 +489,12 @@ namespace AppHost
         DateTime swapAt = DateTime.MinValue, revealAt = DateTime.MinValue;
         int swapDir = 1, swapFrom, flySeg = -1;
         bool flyOldLow;
-        const int SWAP_MS = 300, FLY_SWAP_MS = 240, CLICK_MAX_MS = 500, HOLD_MS = 5000, HOLD_QUIET_MS = 1000, HOLD_TURNS = 6, HOLD_WAIT_MS = 1000, HOLD_FADE_MS = 180, HOLD_BAR_MS = 40;
+        const int SWAP_MS = 300, FLY_SWAP_MS = 240, CLICK_MAX_MS = 500, HOLD_MS = 5000, HOLD_QUIET_MS = 1000, HOLD_TURNS = 6, HOLD_WAIT_MS = 1000, DRAIN_MS = 300;
         const double HOLD_DOT = 0.6;
-        DateTime holdAt = DateTime.MinValue, holdSent = DateTime.MinValue, holdStep = DateTime.MinValue, holdBar = DateTime.MinValue;
+        DateTime holdAt = DateTime.MinValue, holdSent = DateTime.MinValue, drainAt = DateTime.MinValue;
         POINT holdPt;
         int holdLeft;
-        double holdFill, holdAlpha, holdDot;
+        double holdFill, drainFrom, holdDot;
         Bitmap segBase;
         Point segAt;
 
@@ -677,7 +677,7 @@ namespace AppHost
                 sw = pendingSwap;
             }
             bool swapped = sw != null && swap != null && sw.Items[sw.Active].Id != swap.Items[swap.Active].Id;
-            if (swapped) { KeepOld(sw); holdDot = HoldK * HOLD_DOT; EndHold(); }
+            if (swapped) { KeepOld(sw); holdDot = holdFill * HOLD_DOT; EndHold(); }
             if ((sw == null) != (swap == null)) remeasure = true;
             swap = sw;
             detail = det;
@@ -806,7 +806,7 @@ namespace AppHost
             {
                 near[i] = Math.Max(0, 1 - Math.Abs(i - pos));
                 if (i == swap.Active) near[i] = Math.Max(near[i], holdDot);
-                if (swap.Items[i].Id == swap.Next.Id) near[i] = Math.Max(near[i], HoldK * HOLD_DOT);
+                if (swap.Items[i].Id == swap.Next.Id) near[i] = Math.Max(near[i], holdFill * HOLD_DOT);
             }
             float y = (float)(winH - (w * n + (tall - w) * near.Sum() + gap * (n - 1))) / 2, x = (float)Math.Round(S(6));
             var dim = Color.FromArgb(light ? 70 : 84, fg, fg, fg);
@@ -838,13 +838,11 @@ namespace AppHost
             flyTimer.Start();
         }
 
-        double HoldK { get { return holdFill * holdAlpha; } }
-
         void EndHold()
         {
-            holdAt = holdSent = DateTime.MinValue;
-            if (holdAlpha <= 0) return;
-            holdAlpha = 0;
+            holdAt = holdSent = drainAt = DateTime.MinValue;
+            if (holdFill <= 0) return;
+            holdFill = 0;
             flyDirty = true;
             Render();
         }
@@ -865,10 +863,17 @@ namespace AppHost
             return 1;
         }
 
+        void Drain(DateTime now)
+        {
+            if (drainAt == DateTime.MinValue) { drainAt = now; drainFrom = holdFill; }
+            double t = Anim ? Math.Min(1, (now - drainAt).TotalMilliseconds / (DRAIN_MS * (1 + drainFrom))) : 1;
+            holdFill = drainFrom * (1 - t * t * (3 - 2 * t));
+            if (t >= 1) { holdFill = 0; drainAt = DateTime.MinValue; }
+        }
+
         bool StepHold(POINT p, DateTime now)
         {
-            double dt = Math.Min(100, (now - holdStep).TotalMilliseconds), t = 0;
-            holdStep = now;
+            double t = 0;
             if (swap == null || onAct == null || down || flySuppressed || clickTimer.Enabled || (flyState != 1 && detail != null) || !OverGauges(p))
             {
                 holdAt = holdSent = DateTime.MinValue;
@@ -877,14 +882,13 @@ namespace AppHost
             else
             {
                 if (p.x != holdPt.x || p.y != holdPt.y) { holdPt = p; holdLeft = HOLD_TURNS; }
-                if (holdAt == DateTime.MinValue || (holdLeft <= 0 && holdSent == DateTime.MinValue)) holdAt = now;
+                if (holdAt == DateTime.MinValue) holdAt = holdFill > 0 ? now.AddMilliseconds(-HOLD_QUIET_MS - holdFill * (HOLD_MS - HOLD_QUIET_MS)) : now;
+                if (holdLeft <= 0 && holdSent == DateTime.MinValue) holdAt = now;
                 t = HoldT(now);
             }
-            if (Anim && t > 0) { holdFill = t; holdAlpha = 1; }
-            else if (holdAlpha > 0) holdAlpha = Math.Max(0, holdAlpha - dt / HOLD_FADE_MS);
+            if (Anim && t > 0) { holdFill = t; drainAt = DateTime.MinValue; }
+            else if (holdFill > 0) Drain(now);
             else return false;
-            if (holdAlpha > 0 && (now - holdBar).TotalMilliseconds < HOLD_BAR_MS) return true;
-            holdBar = now;
             Render();
             return true;
         }
@@ -1616,7 +1620,8 @@ namespace AppHost
             if (flyState == 0)
             {
                 if (!inside || flySuppressed || (detail == null && swap == null)) { if (!StepHold(p, now)) flyTimer.Stop(); return; }
-                if (detail == null) { StepHold(p, now); return; }
+                StepHold(p, now);
+                if (detail == null) return;
                 if ((now - hoverAt).TotalMilliseconds >= FLY_DELAY_MS) OpenFly(now);
                 return;
             }
@@ -1652,7 +1657,7 @@ namespace AppHost
                 if (rt != flyRowTile || rj != flyRowIdx) { flyRowTile = rt; flyRowIdx = rj; flyDirty = true; }
                 if (inside) outsideAt = DateTime.MinValue;
                 else if (outsideAt == DateTime.MinValue) outsideAt = now;
-                else if ((now - outsideAt).TotalMilliseconds >= FLY_GRACE_MS) CloseFly(now);
+                else if (holdFill <= 0 && (now - outsideAt).TotalMilliseconds >= FLY_GRACE_MS) CloseFly(now);
             }
             FlyFrame(now, StepHold(p, now));
         }
@@ -1683,7 +1688,7 @@ namespace AppHost
             flyState = 1;
             flyAt = revealAt = now;
             flySeg = -1;
-            holdAt = hoverAt;
+            holdAt = holdFill > 0 ? DateTime.MinValue : hoverAt;
             holdLeft = HOLD_TURNS;
             DropOld(ref flyOld);
             outsideAt = DateTime.MinValue;
@@ -1710,10 +1715,10 @@ namespace AppHost
             if (fly != null && fly.Handle != IntPtr.Zero) ShowWindow(fly.Handle, 0);
             flyState = 0;
             flyDown = false;
-            EndHold();
             DropOld(ref flyOld);
             SetPeek(false);
-            if (flyTimer != null) flyTimer.Stop();
+            hoverAt = DateTime.Now;
+            if (flyTimer != null && holdFill <= 0) flyTimer.Stop();
         }
 
         void FlyData(bool swapped = false)
@@ -2335,8 +2340,8 @@ namespace AppHost
                     using (var b = new SolidBrush(Fade(on ? Color.FromArgb(light ? 60 : 74, it.Color) : Color.FromArgb(light ? 14 : 18, fg, fg, fg), k)))
                     using (var p = Gfx.Round(rs[i], S(6)))
                         g.FillPath(b, p);
-                double hold = !on && it.Id == swap.Next.Id ? HoldK : 0;
-                if (hold > 0) DrawHold(g, rs[i], Fade(Color.FromArgb(light ? 60 : 74, it.Color), k * holdAlpha));
+                double hold = !on && it.Id == swap.Next.Id ? holdFill : 0;
+                if (hold > 0) DrawHold(g, rs[i], Fade(Color.FromArgb(light ? 60 : 74, it.Color), k));
                 var ink = on || hot ? ValueColor(fg) : Gfx.Mix(FlySubColor(fg), ValueColor(fg), hold);
                 float tw = TextWidth(flySubFont, it.Name), th = flySubFont.GetHeight(g);
                 using (var b = new SolidBrush(Fade(ink, k)))
