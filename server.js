@@ -11,7 +11,8 @@ const { WebSocketServer } = require("ws");
 const QRCode = require("qrcode");
 
 const pkg = require("./package.json");
-const { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, worker, aux, input, smarthome } = require("./actions");
+const { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, smarthome } = require("./actions");
+const { computer: pc } = require("./lib/platform");
 const store = require("./lib/config");
 const { validateConfig, validatePin, validateAction, validateTaskbar, ValidationError, CLIENT_ONLY, cleanText } = require("./lib/validate");
 const { PresetMemory } = require("./lib/presets");
@@ -21,7 +22,6 @@ const { ClaudeAgents } = require("./lib/claude");
 const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
-const { psq } = require("./lib/powershell");
 const { Timers } = require("./lib/timers");
 const { runningButtonIds } = require("./lib/procs");
 const { createScheduler } = require("./lib/scheduler");
@@ -29,7 +29,7 @@ const { Live } = require("./lib/live");
 const { GpuMonitor } = require("./lib/gpu");
 const { CpuTemp } = require("./lib/cputemp");
 const { FanControl, systemTask } = require("./lib/fans");
-const { Automations, SENSE_SCRIPT, parseSense } = require("./lib/automations");
+const { Automations, parseSense } = require("./lib/automations");
 const { seed, relabelConfig } = require("./lib/seed");
 const { AppsService } = require("./lib/apps");
 const { SysMonitor, NetRate, hardwareInfo, lanAddresses } = require("./lib/sysinfo");
@@ -233,7 +233,7 @@ async function timerDone(t) {
   await runAndRecord({ action, label, icon: "timer", source: "minutnik" });
 }
 
-const handleInput = createTouchpad({ input, execute });
+const handleInput = createTouchpad({ mouse: pc.mouse, execute });
 
 const app = express();
 app.disable("x-powered-by");
@@ -298,7 +298,7 @@ api.get("/info", (req, res) => {
     port: PORT,
     version: pkg.version,
     local: isLocal(req),
-    features: { worker: worker.ready, media: worker.media, gpu: gpu.available },
+    features: { worker: pc.ready, media: pc.hasMedia, gpu: gpu.available },
     links: desktop.projectLinks(),
   });
 });
@@ -688,7 +688,7 @@ const CLIP_MAX = 20000;
 
 api.get("/clipboard", async (req, res) => {
   try {
-    const text = await worker.run("$t = Get-Clipboard -Raw -Format Text; if ($null -eq $t) { '' } else { $t }", 4000);
+    const text = await pc.clipboard.read();
     res.json({ ok: true, text: text.slice(0, CLIP_MAX), truncated: text.length > CLIP_MAX });
   } catch (err) {
     res.status(503).json({ ok: false, error: tr`Nie udało się odczytać schowka (${err.message})` });
@@ -700,7 +700,7 @@ api.post("/clipboard", async (req, res) => {
   if (!text.trim()) return res.status(400).json({ ok: false, error: tr("Pusty tekst") });
   if (text.length > CLIP_MAX) return res.status(400).json({ ok: false, error: tr`Za długi tekst (maks. ${CLIP_MAX} znaków)` });
   try {
-    await worker.run(`Set-Clipboard -Value '${psq(text)}'`, 4000);
+    await pc.clipboard.write(text);
     res.json({ ok: true });
   } catch (err) {
     res.status(503).json({ ok: false, error: tr`Nie udało się zapisać schowka (${err.message})` });
@@ -1306,7 +1306,7 @@ function startTray() {
       if (fans.status === "off") fans.start().then(() => fans.mode === "uac" && host.show("?open=fans"), (err) => host.notify(tr("Tryb administratora"), err.message));
       else fans.stop();
     }
-    if (id === "donate" && desktop.projectLinks().sponsor) worker.run(`Start-Process '${psq(desktop.projectLinks().sponsor)}'`, 4000).catch(() => {});
+    if (id === "donate" && desktop.projectLinks().sponsor) pc.openUrl(desktop.projectLinks().sponsor).catch(() => {});
     const quick = /^quick:(\d{1,2})$/.exec(String(id || ""));
     if (quick) runQuick(quickIds[Number(quick[1])]);
     const media = /^media:(prev|playpause|next)$/.exec(String(id || ""));
@@ -1380,20 +1380,20 @@ setInterval(() => {
 
 const log = (m) => console.log(`   ${m}`);
 const gpu = new GpuMonitor({ log });
-const apps = new AppsService({ aux, log });
+const apps = new AppsService({ source: pc.apps, log });
 const adminPrefs = {
   get: () => config.settings?.admin || {},
   set: (patch) => saveSettings({ admin: { ...(config.settings?.admin || {}), ...patch } }),
 };
 const fans = new FanControl({
-  run: (script, timeout) => worker.run(script, timeout),
-  task: process.platform === "win32" ? systemTask() : null,
+  run: (script, timeout) => pc.runElevated(script, timeout),
+  task: pc.can.admin ? systemTask() : null,
   prefs: adminPrefs,
   log,
   gpuTemp: () => live.stats?.gpu?.temp,
 });
 fans.on("status", () => updateTray());
-const netRate = new NetRate({ aux });
+const netRate = new NetRate({ readNet: pc.sys.net });
 let peekAt = 0;
 const peeking = () => Date.now() - peekAt < 120_000;
 let peekSys = null;
@@ -1424,7 +1424,7 @@ const peekSysFresh = () => (peekSys && peeking() && Date.now() - peekSys.at < 15
 const volumesFresh = () => (lastVolumes && Date.now() - lastVolumes.at < 600_000 ? lastVolumes.list : null);
 const devFresh = () => (lastDev && Date.now() - lastDev.at < 120_000 ? lastDev.list : null);
 function pollWindowed() {
-  if (windowedBusy || !worker.ready || (windowed && Date.now() - windowed.at < 3000)) return;
+  if (windowedBusy || !pc.ready || (windowed && Date.now() - windowed.at < 3000)) return;
   windowedBusy = true;
   readWindows()
     .then((set) => (windowed = { at: Date.now(), set }))
@@ -1437,29 +1437,29 @@ const flyError = (status, message) => Object.assign(new Error(message), { status
 async function flyAction(id) {
   const f = flyout.parseFlyId(id);
   if (!f) throw flyError(400, tr("Nieznane polecenie"));
-  if (!worker.ready) throw flyError(503, tr("Deckly jeszcze się uruchamia"));
+  if (!pc.ready) throw flyError(503, tr("Deckly jeszcze się uruchamia"));
   if (f.kind === "p") {
     const p = ((await sysmon.get()).procs || []).find((x) => String(x?.name || "").toLowerCase() === f.key);
     if (!p) throw flyError(404, tr("Ten program już nie działa"));
-    if ((await worker.run(`[Deck.Win]::Focus('${psq(p.name)}')`, 4000)) !== "True") throw flyError(409, tr("Ten program nie ma okna"));
+    if (!(await pc.windows.focus(p.name))) throw flyError(409, tr("Ten program nie ma okna"));
     return tr("Przełączono na okno");
   }
   if (f.kind === "d") {
     const vols = volumesFresh() || (await sysmon.get()).disk?.volumes || [];
     const vol = vols.find((v) => v?.type === 3 && /^[A-Z]:$/.test(v.id) && v.id.toLowerCase() === `${f.key}:`);
     if (!vol) throw flyError(404, tr("Nie ma takiego dysku"));
-    await worker.run(`Start-Process -FilePath 'explorer.exe' -ArgumentList '${psq(vol.id)}\\'`, 4000);
+    await pc.openVolume(vol.id);
     return tr`Otwarto dysk ${vol.id}`;
   }
   if (f.kind === "v") {
     const srv = (await devservers.list()).find((x) => x.port === f.key && x.kind !== "service");
     if (!srv) throw flyError(404, tr("Ten serwer już nie działa"));
-    await worker.run(`Start-Process 'http://localhost:${Number(srv.port)}/'`, 4000);
+    await pc.openUrl(`http://localhost:${Number(srv.port)}/`);
     return tr`Otwarto localhost:${srv.port}`;
   }
   const ses = (claude.sessions || []).find((x) => x.pid === f.key);
   if (!ses) throw flyError(404, tr("Ta sesja już się skończyła"));
-  if ((await worker.run(`[Deck.Win]::FocusTree(${Number(ses.pid)}, '${psq(ses.project || "")}')`, 4000)) !== "True") throw flyError(409, tr("Nie znalazłem okna tej sesji"));
+  if (!(await pc.windows.focusTree(ses.pid, ses.project))) throw flyError(409, tr("Nie znalazłem okna tej sesji"));
   return tr("Przełączono na sesję");
 }
 const netHist = { rx: [], tx: [], at: 0 };
@@ -1474,7 +1474,7 @@ function trackNet() {
     netHist.tx.shift();
   }
 }
-const hwinfo = new CpuTemp({ run: (script, timeout) => worker.run(script, timeout), ready: () => worker.ready });
+const hwinfo = new CpuTemp({ run: pc.sys.cpuTemp, ready: () => pc.ready });
 const live = new Live({
   broadcast,
   hasClients: () => wss.clients.size > 0,
@@ -1483,7 +1483,7 @@ const live = new Live({
   onStats: sendGauges,
   readLive,
   readArt,
-  workerReady: () => worker.ready && worker.media !== undefined,
+  workerReady: () => pc.ready,
   gpu,
   cpuTemp: { poll: () => hwinfo.poll(), read: (maxAge) => hwinfo.read(maxAge) ?? fans.cpuTemp() },
   appName: (id) => apps.nameFor(id),
@@ -1498,8 +1498,8 @@ const live = new Live({
   onFocus: (app, file, name) => sysmon.remember(app, file, name),
 });
 const runCache = new Map();
-const sysmon = new SysMonitor({ aux, live, gpu });
-const devservers = new DevServers({ aux, ownPort: PORT });
+const sysmon = new SysMonitor({ source: pc.sys, live, gpu });
+const devservers = new DevServers({ ports: pc.ports, ownPort: PORT });
 const projects = new Projects();
 const serviceButtons = () => {
   const names = new Set();
@@ -1510,7 +1510,7 @@ const serviceButtons = () => {
   allButtons().forEach((b) => visit(b.action));
   return [...names];
 };
-const services = new ServiceStates({ aux, broadcast, hasClients: () => wss.clients.size > 0, wanted: serviceButtons });
+const services = new ServiceStates({ read: pc.services, broadcast, hasClients: () => wss.clients.size > 0, wanted: serviceButtons });
 services.start();
 
 const claude = new ClaudeAgents({
@@ -1536,7 +1536,7 @@ const scheduler = createScheduler({
 
 const automations = new Automations({
   getConfig: () => config,
-  sense: () => (worker.ready ? worker.run(SENSE_SCRIPT, 3000) : Promise.reject(new Error("worker"))),
+  sense: () => pc.sense(),
   temps: () => ({ cpu: live.stats?.cpuTemp, gpu: live.stats?.gpu?.temp }),
   fire: (s, detail) => {
     const cur = (config.schedules || []).find((x) => x.id === s.id);
@@ -1595,7 +1595,7 @@ async function pcAway() {
   if (Date.now() - awayCache.at < 10e3) return awayCache.v;
   let v = true;
   try {
-    const { idle } = parseSense(await worker.run(SENSE_SCRIPT, 3000));
+    const { idle } = parseSense(await pc.sense());
     v = idle === null || idle >= AWAY_MS;
   } catch {
     v = true;
@@ -1723,9 +1723,7 @@ function stopAll() {
   automations.stop();
   fans.close();
   clearTimeout(restartWait);
-  worker.close();
-  aux.close();
-  input.close();
+  pc.stop();
   timers.stopAll();
   gpu.stop();
   viz.stop();
@@ -1756,7 +1754,7 @@ function boot() {
 }
 
 function onListening() {
-  worker.start();
+  pc.start();
   live.start();
   scheduler.start();
   automations.start();

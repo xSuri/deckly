@@ -952,7 +952,7 @@ test("DevServers.stop zatrzymuje tylko serwer z listy i nie rusza Dockera", asyn
       return `${net()}@@PROC@@\n4321\tnode\n777\tcom.docker.backend\n`;
     },
   };
-  const ds = new devsrv.DevServers({ aux, ownPort: 7788, ownPid: 1 });
+  const ds = new devsrv.DevServers({ ports: require("../lib/platform/windows").portsOn(aux), ownPort: 7788, ownPid: 1 });
   await assert.rejects(() => ds.stop(999, 3000), /już nie działa/);
   await assert.rejects(() => ds.stop(777, 8080), /Docker i WSL/);
   assert.equal(calls.some((c) => c.startsWith("taskkill")), false);
@@ -2684,11 +2684,12 @@ test("ikony z ruchem pojedynczych części nie są scalane w jedną ścieżkę",
 
 test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez execute", async () => {
   const { createTouchpad } = require("../lib/touchpad");
+  const { mouseOn } = require("../lib/platform/windows");
   const scripts = [];
   let release;
   const input = { run: (script) => (scripts.push(script), new Promise((r) => (release = r))) };
   const acts = [];
-  const handle = createTouchpad({ input, execute: (a) => (acts.push(a), Promise.resolve()) });
+  const handle = createTouchpad({ mouse: mouseOn(input), execute: (a) => (acts.push(a), Promise.resolve()) });
   const ws = { inputLimiter: { take: () => true } };
   handle(ws, { k: "move", dx: 10, dy: -5 });
   handle(ws, { k: "move", dx: 3, dy: 4 });
@@ -2705,7 +2706,7 @@ test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez e
   handle(ws, { k: "text", text: "zażółć" });
   assert.deepEqual(acts, [{ type: "hotkey", combo: ["ctrl", "c", "a", "b", "d"] }, { type: "text", text: "zażółć" }]);
   const before = scripts.length;
-  createTouchpad({ input, execute: () => Promise.resolve() })({ inputLimiter: { take: () => false } }, { k: "move", dx: 1, dy: 1 });
+  createTouchpad({ mouse: mouseOn(input), execute: () => Promise.resolve() })({ inputLimiter: { take: () => false } }, { k: "move", dx: 1, dy: 1 });
   assert.equal(scripts.length, before);
 });
 
