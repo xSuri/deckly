@@ -44,7 +44,7 @@ import { mountPresets } from "./presets.js";
 import { mountAutoPage } from "./autopage.js";
 import { createQuickPanel } from "./quick.js";
 import { mountSysFlip } from "./side-sys.js";
-import { openClaude } from "./claude.js";
+import { openAgent } from "./agents.js";
 import { noticeButton, addNotice, setNotices } from "./notices.js";
 import { supportButton, refreshLinks, openSponsor, projectLinks } from "./support.js";
 import { createPhoneStrip } from "./phone-strip.js";
@@ -287,7 +287,7 @@ function buildShell() {
   ui.pageTitle = h("h1");
   ui.pageCount = h("span", { class: "count" });
   ui.grid = h("div", { class: "grid", role: "region" });
-  const strip = guest ? null : createPhoneStrip({ openClaude: () => document.querySelector("dialog[open] .cl-host") || openClaude(), openMonitor: () => openSysMonitor("live") });
+  const strip = guest ? null : createPhoneStrip({ openAgent, openMonitor: () => openSysMonitor("live") });
   const main = h("main", { class: "app-main", id: "main" }, strip?.el, h("div", { class: "page-head" }, ui.pageTitle, ui.pageCount), h("div", { class: "grid-wrap" }, ui.grid));
   const dock = h("nav", { class: "dock", "aria-label": tr("Strony") }, ui.tabsDock);
   app.replaceChildren(side, topbar, main, ui.miniFloat.el, dock);
@@ -501,9 +501,10 @@ function wireLive() {
       state.live.services = msg.services;
       emit("live:services");
     }
-    if (msg.claude) {
-      state.live.claude = msg.claude;
-      emit("live:claude");
+    for (const id of ["claude", "codex"]) {
+      if (!msg[id]) continue;
+      state.live[id] = msg[id];
+      emit(`live:${id}`);
     }
     if (Array.isArray(msg.notices)) setNotices(msg.notices);
     if (msg.series) {
@@ -564,14 +565,16 @@ function wireLive() {
     if (what === "connect") openConnect();
     if (what === "monitor" && !document.querySelector("dialog[open] .sm-host")) openSysMonitor();
     if (what === "fans" && can("fans")) openSysMonitor("fans");
-    if (what === "claude" && !document.querySelector("dialog[open] .cl-host")) openClaude();
+    if (what === "claude" || what === "codex") openAgent(what);
   });
-  on("ws:claude", (msg) => {
-    const c = { ...msg };
-    delete c.type;
-    state.live.claude = c;
-    emit("live:claude");
-  });
+  for (const id of ["claude", "codex"]) {
+    on(`ws:${id}`, (msg) => {
+      const c = { ...msg };
+      delete c.type;
+      state.live[id] = c;
+      emit(`live:${id}`);
+    });
+  }
   on("ws:notify", (n) => {
     if (isGuest() || !n.title) return;
     addNotice(n);
@@ -820,6 +823,8 @@ function registerCommands() {
     can("fans") && { label: tr("Wentylatory"), icon: "fan", keywords: tr("obroty chłodzenie temperatura tryb administratora cichy pełne"), run: () => openSysMonitor("fans") },
     { label: tr("Tryb edycji"), icon: "pencil", keywords: tr("edytuj układ przeciągnij"), kbd: "E", run: () => setEditing(!state.editing) },
     { label: tr("Automatyzacje"), icon: "workflow", keywords: tr("harmonogram plan godzina automatycznie wyzwalacz start program bezczynność temperatura gorąco"), run: () => openSchedules() },
+    { label: tr("Claude: limity i sesje"), icon: "bot", keywords: tr("limit tydzień tokeny sesje asystent"), run: () => openAgent("claude"), get hidden() { return !state.live.claude?.installed; } },
+    { label: tr("Codex: limity i sesje"), icon: "bot", keywords: tr("chatgpt openai limit tydzień tokeny sesje asystent"), run: () => openAgent("codex"), get hidden() { return !state.live.codex?.installed; } },
     can("taskbar") && { label: tr("Pasek zadań: parametry"), icon: "chart-line", keywords: tr("cpu gpu sieć temperatura wykres zasobnik windows"), run: () => openSettings("taskbar") },
     can("admin") && { label: tr("Tryb administratora"), icon: "shield-check", keywords: tr("admin uac wentylatory usługi zawsze"), run: () => openSettings("admin") },
     { label: tr("Historia"), icon: "history", keywords: tr("ostatnie akcje"), run: () => openHistory() },
@@ -938,7 +943,8 @@ function shortcutRun(what) {
     mixer: () => openMixer(),
     touchpad: () => openTouchpad(),
     connect: () => openConnect(),
-    claude: () => document.querySelector("dialog[open] .cl-host") || openClaude(),
+    claude: () => openAgent("claude"),
+    codex: () => openAgent("codex"),
     push: () => openSettings("push"),
     widget: () => openSettings("widget"),
   };

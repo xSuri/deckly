@@ -159,7 +159,7 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
       : section(
           tr("Dodatki"),
           "",
-          kind === "desktop" ? null : t("strip", tr("Pasek pracy"), tr("Na telefonie nad tytułem strony: limit Claude, sesje i obciążenie komputera"), "bot"),
+          kind === "desktop" ? null : t("strip", tr("Pasek pracy"), tr("Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera"), "bot"),
           t("miniFloat", tr("Pływający miniodtwarzacz"), tr("Gdy gra muzyka, mały odtwarzacz nad dokiem (telefon, tablet i wąskie okno)"), "music")
         ),
     section(

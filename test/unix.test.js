@@ -25,6 +25,7 @@ test("trzy systemy dają ten sam zestaw części i te same znaczniki możliwośc
   for (const part of ["needs", "start", "stop", "media", "live", "volume", "audio", "windows", "programs", "keys", "mouse", "clipboard", "script", "terminal", "system", "sense", "openUrl", "openVolume", "apps", "sys", "ports", "services", "runElevated"]) {
     for (const pc of [win, linux, mac]) assert.ok(part in pc, `${pc.id}: ${part}`);
   }
+  for (const pc of [win, linux, mac]) assert.deepEqual(Object.keys(pc.programs).sort(), ["close", "open", "openAdmin", "pids"], pc.id);
   const flags = (pc) => Object.keys(pc.can).sort();
   assert.deepEqual(flags(linux), flags(win));
   assert.deepEqual(flags(mac), flags(win));

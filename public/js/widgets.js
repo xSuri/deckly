@@ -15,7 +15,7 @@ import { mixerWidget } from "./mixer.js";
 import { timerWidget } from "./timers.js";
 import { devServersWidget } from "./devservers.js";
 import { projectsWidget } from "./projects.js";
-import { claudeWidget } from "./claude.js";
+import { agentWidget } from "./agents.js";
 import { tr } from "./i18n.js";
 
 function clockWidget() {
@@ -335,7 +335,7 @@ function nowPlayingWidget() {
   return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
-const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: claudeWidget };
+const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex") };
 
 export function createWidget(type) {
   const f = FACTORIES[type];

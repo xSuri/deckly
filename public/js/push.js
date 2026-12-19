@@ -288,6 +288,7 @@ export function pushTab(section) {
 
   function deviceCard(d) {
     const mine = d.id === myId;
+    const two = Boolean(state.live.codex?.on);
     const save = async (prefs, revert) => {
       try {
         const res = await api("/push/prefs", { method: "POST", body: { id: d.id, prefs } });
@@ -363,11 +364,11 @@ export function pushTab(section) {
       h(
         "div",
         { class: "form-stack" },
-        row("wait", tr("Claude czeka na Ciebie"), tr("Pytanie albo prośba o zgodę w sesji Claude Code"), "hand"),
-        row("done", tr("Claude skończył"), tr("Sesja zakończyła pracę i czeka na kolejne zadanie"), "check"),
-        row("limit", tr("Limit Claude"), tr("Przy 80% i 95% limitu tygodnia albo 5 godzin"), "gauge"),
+        row("wait", two ? tr("Claude albo Codex czeka na Ciebie") : tr("Claude czeka na Ciebie"), two ? tr("Pytanie albo prośba o zgodę w otwartej sesji") : tr("Pytanie albo prośba o zgodę w sesji Claude Code"), "hand"),
+        row("done", two ? tr("Claude albo Codex skończył") : tr("Claude skończył"), tr("Sesja zakończyła pracę i czeka na kolejne zadanie"), "check"),
+        row("limit", two ? tr("Limity Claude i Codex") : tr("Limit Claude"), tr("Przy 80% i 95% limitu tygodnia albo 5 godzin"), "gauge"),
         row("auto", tr("Automatyzacje"), tr("Powiadomienia ustawione w Twoich automatyzacjach"), "bell"),
-        row("away", tr("Claude tylko pod Twoją nieobecność"), tr("Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą. Przy komputerze widzisz to w samym Claude."), "moon")
+        row("away", two ? tr("Claude i Codex tylko pod Twoją nieobecność") : tr("Claude tylko pod Twoją nieobecność"), two ? tr("Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą.") : tr("Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą. Przy komputerze widzisz to w samym Claude."), "moon")
       ),
       h("div", { class: "push-sum" }, h("span", { class: "push-sum-label" }, icon("clock"), tr("Podsumowanie dnia: limity i tokeny")), summary.el),
       h("div", { class: "push-dev-btns" }, test, del)
@@ -427,12 +428,13 @@ export function initPushBadge() {
   if (standalone() && "setAppBadge" in navigator) {
     let last = -1;
     const sync = () => {
-      const n = state.live.claude?.counts?.waiting || 0;
+      const n = (state.live.claude?.counts?.waiting || 0) + (state.live.codex?.counts?.waiting || 0);
       if (n === last) return;
       last = n;
       (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {});
     };
     on("live:claude", sync);
+    on("live:codex", sync);
   }
   if (onSecure() && pushable()) syncPush().catch(() => {});
   if (onSecure() && pushable() && Notification.permission === "default" && !state.prefs.pushHint && platform() !== "pc") {
