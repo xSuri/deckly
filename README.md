@@ -4,12 +4,14 @@
 
 # Deckly
 
-**A control deck for your Windows PC that runs in the browser of any phone or tablet on your home network.**
+**A control deck for your computer that runs in the browser of any phone or tablet on your home network.**
 Launch apps and terminals, control music and volume, watch your system, keep an eye on Claude Code sessions.
 No cloud, no account, no build step.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-22d3ee)](LICENSE)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-a78bfa)
+![Linux](https://img.shields.io/badge/Linux-X11%20%7C%20Wayland-a78bfa)
+![macOS preview](https://img.shields.io/badge/macOS-preview-a78bfa)
 ![Node.js 20.11+](https://img.shields.io/badge/Node.js-20.11%2B-34d399)
 [![Sponsor @xSuri](https://img.shields.io/badge/Sponsor-%40xSuri-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/xSuri)
 
@@ -21,7 +23,7 @@ No cloud, no account, no build step.
 
 </div>
 
-Deckly speaks **English**, **German** and **Polish**. It follows the language of your Windows, and you can change it in Settings > Panel.
+Deckly speaks **English**, **German** and **Polish**. It follows the language of your system, and you can change it in Settings > Panel.
 Some of the pictures below were taken with the Polish version.
 
 ## Why
@@ -40,7 +42,8 @@ you open on any device in the same Wi-Fi.
 
 **Buttons for everything**
 - Launch apps (with their real icons), files, folders and websites. Close them again with one tap.
-- Open a terminal (PowerShell, pwsh, cmd, Windows Terminal tab) in a folder, with a command typed in or run.
+- Open a terminal in a folder, with a command typed in or run: Windows Terminal with PowerShell or cmd, your Linux
+  terminal with bash, zsh or fish, or Terminal on a Mac.
 - Hotkeys, type text, media keys, volume, per app mixer, output device, microphone.
 - System actions: lock, display off, sleep, restart, shut down, empty bin, flush DNS, power plans.
 - **Presets**: several steps in one tap (mute Discord and Slack, pause music, open your tools), and a second tap
@@ -59,7 +62,7 @@ dev servers on local ports, recent VS Code projects with Git status, and Claude 
   and weekly limits, token usage per day, week and month, per model and per place (VS Code, desktop app, terminal).
   Notifications when a session waits for you or finishes, also as push notifications on your phone.
 
-**A real desktop app**
+**A real desktop app on Windows**
 `Deckly.exe` keeps the server alive with a tray icon, opens the panel in its own WebView2 window, restarts after a
 crash and allows only one copy. Next to the clock it can show live **CPU and GPU gauges** with temperatures; hovering
 them opens a detailed flyout.
@@ -70,8 +73,8 @@ them opens a detailed flyout.
 </div>
 
 **System monitor**
-Live CPU (per thread), memory, GPU, disks and network with an hour of history, processes, hardware details, and fan
-control through an optional admin helper with hard safety limits.
+Live CPU (per thread), memory, GPU, disks and network with an hour of history, processes and hardware details. On Windows
+also fan control through an optional admin helper with hard safety limits.
 
 <div align="center">
 <img src="docs/media/monitor-live.webp" alt="System monitor with live charts and the process list" width="100%">
@@ -95,9 +98,31 @@ history of actions, light and dark themes, reduced motion support.
 | <img src="docs/media/claude.webp" alt="Claude window: limits, tokens and sessions"> | <img src="docs/media/editor.webp" alt="New button editor with action types"> |
 | <img src="docs/media/player.webp" alt="Full screen player"> | <img src="docs/media/settings.webp" alt="Settings"> |
 
+## Windows, Linux and macOS
+
+Windows is where Deckly grew up and where it can do the most. Linux works with X11 and Wayland. **macOS is a preview**: it
+was written without a Mac at hand, so expect rough edges and please [open an issue](https://github.com/xSuri/deckly/issues)
+when something breaks.
+
+| | Windows | Linux | macOS |
+| --- | --- | --- | --- |
+| Apps, files, websites, terminal, scripts | yes | yes | yes |
+| Music and cover art | yes | yes (MPRIS players and browsers) | Spotify and Apple Music |
+| Volume, output device, microphone | yes | yes (PipeWire, PulseAudio) | yes, output with `switchaudio-osx` |
+| Volume per app | yes | yes | no |
+| Hotkeys, typing, touchpad | yes | yes (`xdotool`, or `ydotool` on Wayland) | yes, after you allow it in Accessibility |
+| Page that follows the app in front | yes | X11, Sway, Hyprland | yes |
+| System monitor | yes | yes | yes |
+| Dev servers, VS Code projects, Claude Code | yes | yes | yes |
+| Tray icon, taskbar gauges, fans, audio bars | yes | no | no |
+
+The panel shows only what works on your computer. **Settings > Computer** lists what is missing and gives you one command
+that installs it. On Wayland, switching to a window works in Sway and Hyprland. GNOME and KDE show Deckly only the windows
+of older X11 apps there.
+
 ## Install
 
-### Installer (recommended)
+### Windows
 
 1. Download **`Deckly-<version>-setup.exe`** from the [latest release](https://github.com/xSuri/deckly/releases/latest).
    It installs for your Windows user only (no admin rights) and brings its own Node.js.
@@ -105,36 +130,59 @@ history of actions, light and dark themes, reduced motion support.
    **More info**, then **Run anyway**. Everything in the installer is built from this repository.
 3. Deckly starts in the tray next to the clock and opens the panel.
 
+### Linux and macOS
+
+```bash
+curl -fsSL https://github.com/xSuri/deckly/releases/latest/download/install.sh | sh
+```
+
+Run it as your normal user, without `sudo`. The [script](installer/install.sh) downloads Deckly and its own Node.js, checks
+both, puts them in your home folder and opens the panel. Nothing is installed system wide. After that:
+
+```bash
+deckly                 # open the panel
+deckly status          # is it running, and the address for your phone
+deckly autostart on    # start with your computer
+deckly stop            # close it
+deckly help            # everything else
+```
+
+Deckly runs as a user service (systemd on Linux, launchd on a Mac). Systems without systemd work too, then it runs as a plain
+background process.
+
 ### From source
 
-Requirements: **Windows 10 or 11** and **Node.js 20.11+**.
+Requirements: **Windows 10 or 11, Linux or macOS** and **Node.js 20.11+**.
 
 ```bash
 git clone https://github.com/xSuri/deckly.git
 cd deckly
-npm install      # also builds Deckly.exe and the small helpers with the C# compiler built into Windows
-npm start        # or double click Deckly.exe for the tray app
+npm install      # on Windows it also builds Deckly.exe and the small helpers with the C# compiler built into Windows
+npm start        # on Windows you can also double click Deckly.exe for the tray app
 ```
 
-`npm install` downloads the WebView2 SDK from NuGet with a pinned version and SHA-512 and checks Microsoft's signature
+On Linux and macOS `node bin/deckly.js` gives you the same commands as above. On Windows `npm install` downloads the WebView2 SDK from NuGet with a pinned version and SHA-512 and checks Microsoft's signature
 on every DLL. Apart from npm packages, nothing else is downloaded at build time.
 
 ### First run
 
-Open `http://localhost:7788` on the PC. To connect a phone or tablet, use **Connect phone** (QR code) in the tray
-menu or in the panel. On first start Windows asks about the firewall: allow **private networks**, otherwise your
-phone cannot reach the panel. Set a **PIN** in Settings > Security right away.
+Open `http://localhost:7788` on the computer. To connect a phone or tablet, use **Connect phone** (QR code) in the panel or
+in the tray menu. On first start Windows asks about the firewall: allow **private networks**, otherwise your phone cannot
+reach the panel. On Linux allow the port if you use a firewall (`sudo ufw allow from 192.168.0.0/16 to any port 7788
+proto tcp`). Set a **PIN** in Settings > Security right away.
 
-Optional: an NVIDIA GPU for GPU stats, [HWiNFO](https://www.hwinfo.com/) for CPU temperature without admin rights
+Optional on Windows: an NVIDIA GPU for GPU stats, [HWiNFO](https://www.hwinfo.com/) for CPU temperature without admin rights
 (enable "Report value in Gadget" for the CPU sensor), the [PawnIO](https://pawnio.eu) driver for fan control.
 Logs live in `%LOCALAPPDATA%\Deckly\logs\app.log`.
 
 ## Updating
 
-- **Installed copy:** Deckly checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours, and
+- **Windows installer:** Deckly checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours, and
   right away from the tray menu (*Check for updates*). It installs only releases signed with the project key,
   starts the new version on trial and goes back to the previous one if it does not come up. Your settings live in
   `%LOCALAPPDATA%\Deckly` and are kept.
+- **Linux and macOS:** `deckly update`. It accepts only releases signed with the project key and goes back to the previous
+  version if the new one does not start.
 - **From source:** `git pull` and `npm install`. A running Deckly restarts its server when the files change (once no
   action or timer is running), and open panels reload when you are not using them. If `launcher/` changed, run
   `npm run build:app`: it rebuilds `Deckly.exe` and switches the running app over.
@@ -142,9 +190,11 @@ Logs live in `%LOCALAPPDATA%\Deckly\logs\app.log`.
 
 ## Uninstall
 
-- **Installed copy:** Windows Settings > Apps > Deckly. **From source:** turn off *Start with Windows* in the tray
+- **Linux and macOS:** `deckly uninstall`. Your pages and settings stay in `~/.local/share/deckly` (on a Mac in
+  `~/Library/Application Support/Deckly`) until you delete that folder.
+- **Windows installer:** Windows Settings > Apps > Deckly. **From source:** turn off *Start with Windows* in the tray
   menu, quit Deckly and delete the folder.
-- Settings and logs stay in `%LOCALAPPDATA%\Deckly` until you delete that folder.
+- On Windows settings and logs stay in `%LOCALAPPDATA%\Deckly` until you delete that folder.
 - Admin mode (fans, services) cleans up after itself: uninstalling removes its scheduled task, the helper in
   `%ProgramFiles%\Deckly` and its registry key. With *confirm on this PC* turned on, Windows shows one question first.
   From source, use *Settings > Computer > Remove from the computer* before deleting the folder. If something is left over,
@@ -162,15 +212,16 @@ Forks can ship their own signed releases:
 
 ```bash
 npm run release -- keygen   # once: your signing key (outside the project) and its public half in app.json
-npm run release -- --node   # zip, signed release.json and an Inno Setup 6 installer with Node.js, in dist/
+npm run release -- --node   # on Windows: the zip, the Linux and macOS package, install.sh, signed release.json
+                            # and an Inno Setup 6 installer with Node.js, in dist/
 ```
 
-Point `update.channel` in `app.json` at the place where you publish `release.json`, `release.json.sig` and the zip
-(an https URL or a folder). Installed copies accept only releases signed with the key whose public half they ship with.
+Point `update.channel` in `app.json` (and `CHANNEL` in `installer/install.sh`) at the place where you publish everything from
+`dist/channel` (an https URL, on Windows also a folder). Installed copies accept only releases signed with the key whose public half they ship with.
 
 ## Security
 
-Deckly runs real commands on your PC, so the server is strict by design:
+Deckly runs real commands on your computer, so the server is strict by design:
 
 - **LAN only.** Never forward port 7788 (or 7789) to the internet. Push notifications reach your phone through
   Apple's or Google's push service, not through an open port.
@@ -179,10 +230,12 @@ Deckly runs real commands on your PC, so the server is strict by design:
 - **Host and Origin checks** on every request (no CSRF, no DNS rebinding), rate limits, and server side validation of
   every action and of the whole config. The client never sends file paths or process names to act on: the server
   looks them up in its own lists.
-- **Admin rights only where needed.** The server never runs elevated. Fan control and service restarts go through a
-  tiny helper (`admin/`) with a closed list of commands, started once through UAC by a person at the PC.
+- **Admin rights only where needed.** The server never runs elevated, and the `deckly` command refuses to run with `sudo`.
+  On Windows fan control and service restarts go through a tiny helper (`admin/`) with a closed list of commands, started
+  once through UAC by a person at the PC.
 - **No telemetry.** The only outgoing requests are the ones you enable: smart home (Tuya cloud), push notifications,
-  Claude account limits (below), and the update check of the installed copy.
+  Claude account limits (below), and the update check of the installed copy (on Linux and macOS only when you run
+  `deckly update`).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
@@ -198,7 +251,8 @@ Deckly reads what Claude Code already keeps on your PC:
 - **Account limits (optional, off by default).** With the switch in the Claude window, Deckly uses the Claude Code
   login on this PC to read your plan and limits from `api.anthropic.com/api/oauth/usage`, at most every 5 minutes,
   read only. This endpoint is not a documented public API and may stop working at any time. The token never leaves
-  the server module.
+  the server module. On a Mac Claude Code keeps its login in the Keychain, which Deckly does not touch, so this option works
+  on Windows and Linux.
 
 Deckly is an independent project, not affiliated with or endorsed by Anthropic. It is also not related to Elgato
 Stream Deck.
@@ -208,10 +262,12 @@ Stream Deck.
 ```
 server.js          Express + WebSocket server, routes, guards
 actions.js         action runner (open, media, volume, hotkey, terminal, system, preset, ...)
-lib/               validation, PowerShell workers, live stats, Claude, dev servers, projects, push, certificates
+bin/               the deckly command for Linux and macOS
+lib/               validation, live stats, Claude, dev servers, projects, push, certificates
+lib/platform/      everything that differs between Windows, Linux and macOS, one object per system
 public/            the panel: ES modules and CSS, no framework, no build
-launcher/          Deckly.exe (C# 5, built with the csc.exe that ships with .NET Framework 4.8)
-admin/, audio/     optional helpers: fan control (admin) and audio bars for the player
+launcher/          Deckly.exe for Windows (C# 5, built with the csc.exe that ships with .NET Framework 4.8)
+admin/, audio/     optional Windows helpers: fan control (admin) and audio bars for the player
 test/              node --test suite (npm test)
 ```
 
@@ -220,7 +276,8 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Third-party licenses: [THI
 ## Roadmap
 
 - More languages. [CONTRIBUTING.md](CONTRIBUTING.md#languages) explains how to add yours.
-- Linux and macOS servers, shipped as installers or built from source. No app stores.
+- macOS out of preview, once it has run on enough real Macs.
+- A tray icon and audio bars on Linux and macOS.
 
 ## Support
 
