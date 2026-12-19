@@ -4,6 +4,7 @@ import { openDialog } from "./ui/dialog.js";
 import { runButton } from "./run.js";
 import { describeAction, accentVar } from "./action-types.js";
 import { buttonIconName, pageIconName } from "./glyphs.js";
+import { tr } from "./i18n.js";
 
 let open = null;
 let commands = [];
@@ -47,7 +48,7 @@ export function openPalette({ keyboard = false } = {}) {
     open.close();
     return;
   }
-  const input = h("input", { class: "input pal-input", type: "search", placeholder: isNarrow() ? "Szukaj albo „głośność 30”…" : "Szukaj przycisku albo wpisz np. „głośność 30”, „> git status”…", autocomplete: "off", spellcheck: "false", enterkeyhint: "go", "aria-label": "Szukaj", role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list" });
+  const input = h("input", { class: "input pal-input", type: "search", placeholder: isNarrow() ? tr("Szukaj albo „głośność 30”…") : tr("Szukaj przycisku albo wpisz np. „głośność 30”, „> git status”…"), autocomplete: "off", spellcheck: "false", enterkeyhint: "go", "aria-label": tr("Szukaj"), role: "combobox", "aria-expanded": "true", "aria-controls": "pal-list" });
   const list = h("ul", { class: "pal-list", id: "pal-list", role: "listbox" });
   let items = [];
   let active = 0;
@@ -61,7 +62,7 @@ export function openPalette({ keyboard = false } = {}) {
       for (const c of commands) {
         if (!c.parse) continue;
         const it = c.parse(fq, q);
-        if (it) out.push({ score: 10000, group: "Szybka akcja", quick: true, ...it, iconNode: icon(it.icon || "zap") });
+        if (it) out.push({ score: 10000, group: tr("Szybka akcja"), quick: true, ...it, iconNode: icon(it.icon || "zap") });
       }
     }
     for (const { button: b, page } of allButtons()) {
@@ -73,7 +74,7 @@ export function openPalette({ keyboard = false } = {}) {
       out.push({
         key,
         score: score + (q ? usageBonus(usage[key]) : 0),
-        group: "Przyciski",
+        group: tr("Przyciski"),
         label,
         sub: `${page.name} · ${describeAction(b.action)}`,
         iconNode: icon(buttonIconName(b)),
@@ -82,17 +83,17 @@ export function openPalette({ keyboard = false } = {}) {
       });
     }
     viewPages().forEach((p, i) => {
-      const score = fuzzy(q, `strona ${p.name}`);
+      const score = fuzzy(q, tr`strona ${p.name}`);
       if (score <= 0) return;
       const key = `p:${p.id}`;
-      out.push({ key, score: score - 5 + (q ? usageBonus(usage[key]) : 0), group: "Strony", label: `Przejdź do: ${p.name}`, sub: `${p.buttons.length} przycisków`, iconNode: icon(pageIconName(p)), run: () => commands.find((c) => c.id === "goto")?.run(i) });
+      out.push({ key, score: score - 5 + (q ? usageBonus(usage[key]) : 0), group: tr("Strony"), label: tr`Przejdź do: ${p.name}`, sub: tr`${p.buttons.length} przycisków`, iconNode: icon(pageIconName(p)), run: () => commands.find((c) => c.id === "goto")?.run(i) });
     });
     for (const c of commands) {
       if (c.hidden || c.parse) continue;
       const score = fuzzy(q, `${c.label} ${c.keywords || ""}`);
       if (score <= 0) continue;
       const key = `c:${c.label}`;
-      out.push({ key, score: score - 2 + (q ? usageBonus(usage[key]) : 0), group: "Polecenia", label: c.label, sub: c.sub || "", iconNode: icon(c.icon), kbd: c.kbd, run: c.run });
+      out.push({ key, score: score - 2 + (q ? usageBonus(usage[key]) : 0), group: tr("Polecenia"), label: c.label, sub: c.sub || "", iconNode: icon(c.icon), kbd: c.kbd, run: c.run });
     }
     if (q) {
       out.sort((a, b) => b.score - a.score);
@@ -102,7 +103,7 @@ export function openPalette({ keyboard = false } = {}) {
       .filter((it) => usage[it.key])
       .sort((a, b) => usage[b.key].at - usage[a.key].at)
       .slice(0, 5)
-      .map((it) => ({ ...it, group: "Ostatnio" }));
+      .map((it) => ({ ...it, group: tr("Ostatnio") }));
     return [...recent, ...out].slice(0, 60);
   }
 
@@ -111,7 +112,7 @@ export function openPalette({ keyboard = false } = {}) {
     active = 0;
     list.replaceChildren();
     if (!items.length) {
-      list.append(h("li", { class: "list-empty", role: "presentation", text: "Nic nie znaleziono" }));
+      list.append(h("li", { class: "list-empty", role: "presentation", text: tr("Nic nie znaleziono") }));
       return;
     }
     let group = null;
@@ -119,9 +120,9 @@ export function openPalette({ keyboard = false } = {}) {
       if ((!input.value.trim() || it.quick) && it.group !== group) {
         group = it.group;
         list.append(h("li", { class: "opt-group", role: "presentation", text: group }));
-      } else if (input.value.trim() && !it.quick && group === "Szybka akcja") {
+      } else if (input.value.trim() && !it.quick && group === tr("Szybka akcja")) {
         group = "";
-        list.append(h("li", { class: "opt-group", role: "presentation", text: "Wyniki" }));
+        list.append(h("li", { class: "opt-group", role: "presentation", text: tr("Wyniki") }));
       }
       const li = h(
         "li",
@@ -176,13 +177,13 @@ export function openPalette({ keyboard = false } = {}) {
   const hint = h(
     "div",
     { class: "pal-hint" },
-    h("span", {}, h("kbd", { class: "k", text: "↑↓" }), "wybór"),
-    h("span", {}, h("kbd", { class: "k", text: "Enter" }), "uruchom"),
-    h("span", {}, h("kbd", { class: "k", text: "Esc" }), "zamknij")
+    h("span", {}, h("kbd", { class: "k", text: "↑↓" }), tr("wybór")),
+    h("span", {}, h("kbd", { class: "k", text: "Enter" }), tr("uruchom")),
+    h("span", {}, h("kbd", { class: "k", text: "Esc" }), tr("zamknij"))
   );
 
   const dlg = openDialog({
-    ariaLabel: "Paleta poleceń",
+    ariaLabel: tr("Paleta poleceń"),
     className: "palette",
     size: "lg",
     flush: true,
@@ -194,7 +195,7 @@ export function openPalette({ keyboard = false } = {}) {
         { class: "pal-input-wrap" },
         icon("search"),
         input,
-        ctrl.page ? h("button", { class: "pal-cancel", type: "button", text: "Anuluj", onClick: () => ctrl.close() }) : null
+        ctrl.page ? h("button", { class: "pal-cancel", type: "button", text: tr("Anuluj"), onClick: () => ctrl.close() }) : null
       ),
       list,
       hint,

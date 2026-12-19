@@ -8,6 +8,7 @@ import { mediaView, mediaPosition, mediaCmd, setVolume, toggleMute, chooseSource
 import { appIconEl } from "./app-icons.js";
 import { artColor } from "./ambient.js";
 import { createViz } from "./viz.js";
+import { tr } from "./i18n.js";
 
 let open = null;
 
@@ -28,12 +29,12 @@ export function openPlayer({ auto = false, instant = false } = {}) {
   const srcIcon = h("span", { class: "pl-src-ico" });
   const srcName = h("b");
   const srcChev = icon("chevrons-up-down");
-  const srcBtn = h("button", { class: "pl-src", type: "button", "data-tip": "Wybierz aplikację, którą sterujesz" }, srcIcon, h("span", { class: "pl-src-text" }, h("small", { text: "Odtwarzanie z" }), srcName), srcChev);
+  const srcBtn = h("button", { class: "pl-src", type: "button", "data-tip": tr("Wybierz aplikację, którą sterujesz") }, srcIcon, h("span", { class: "pl-src-text" }, h("small", { text: tr("Odtwarzanie z") }), srcName), srcChev);
   srcBtn.addEventListener("click", () => canChooseSource() && chooseSource(srcBtn));
-  const closeBtn = btn("pl-close", "chevron-down", "Zamknij odtwarzacz", () => ctrl.close(), "Zamknij|Esc");
-  const fsBtn = document.fullscreenEnabled ? btn("pl-fs", "maximize", "Pełny ekran", () => toggleFs(), "Pełny ekran|F") : h("span");
+  const closeBtn = btn("pl-close", "chevron-down", tr("Zamknij odtwarzacz"), () => ctrl.close(), tr("Zamknij|Esc"));
+  const fsBtn = document.fullscreenEnabled ? btn("pl-fs", "maximize", tr("Pełny ekran"), () => toggleFs(), tr("Pełny ekran|F")) : h("span");
   const sleepLeft = h("span", { class: "pl-sleep-left" });
-  const sleepBtn = isGuest() ? null : h("button", { class: "pl-btn pl-sleep", type: "button", "aria-label": "Wyłącznik czasowy", "data-tip": "Zatrzymaj muzykę za…", onClick: () => sleepTimerMenu(sleepBtn) }, icon("moon-star"), sleepLeft);
+  const sleepBtn = isGuest() ? null : h("button", { class: "pl-btn pl-sleep", type: "button", "aria-label": tr("Wyłącznik czasowy"), "data-tip": tr("Zatrzymaj muzykę za…"), onClick: () => sleepTimerMenu(sleepBtn) }, icon("moon-star"), sleepLeft);
   const paintSleep = () => {
     if (!sleepBtn) return;
     const t = sleepTimer();
@@ -52,14 +53,14 @@ export function openPlayer({ auto = false, instant = false } = {}) {
   seek.onDrag = (pos) => (tPos.textContent = formatDuration(pos));
   const progress = h("div", { class: "pl-progress" }, seek.el, h("div", { class: "pl-times" }, tPos, tDur));
 
-  const shuffleBtn = btn("pl-toggle", "shuffle", "Losowo", () => press(shuffleBtn, "shuffle"), "Losowo|S");
-  const prevBtn = btn("", "skip-back", "Poprzedni utwór", () => press(prevBtn, "prev"), "Poprzedni|Shift+←");
-  const playBtn = btn("pl-play", "play", "Odtwórz", () => press(playBtn, "playpause"), "Odtwórz / pauza|Spacja");
-  const nextBtn = btn("", "skip-forward", "Następny utwór", () => press(nextBtn, "next"), "Następny|Shift+→");
-  const repeatBtn = btn("pl-toggle", "repeat", "Powtarzanie", () => press(repeatBtn, "repeat"), "Powtarzanie|R");
+  const shuffleBtn = btn("pl-toggle", "shuffle", tr("Losowo"), () => press(shuffleBtn, "shuffle"), tr("Losowo|S"));
+  const prevBtn = btn("", "skip-back", tr("Poprzedni utwór"), () => press(prevBtn, "prev"), tr("Poprzedni|Shift+←"));
+  const playBtn = btn("pl-play", "play", tr("Odtwórz"), () => press(playBtn, "playpause"), tr("Odtwórz / pauza|Spacja"));
+  const nextBtn = btn("", "skip-forward", tr("Następny utwór"), () => press(nextBtn, "next"), tr("Następny|Shift+→"));
+  const repeatBtn = btn("pl-toggle", "repeat", tr("Powtarzanie"), () => press(repeatBtn, "repeat"), tr("Powtarzanie|R"));
   const controls = h("div", { class: "pl-ctl" }, shuffleBtn, prevBtn, playBtn, nextBtn, repeatBtn);
 
-  const muteBtn = btn("pl-mute", "volume-2", "Wycisz", () => toggleMute(), "Wycisz|M");
+  const muteBtn = btn("pl-mute", "volume-2", tr("Wycisz"), () => toggleMute(), tr("Wycisz|M"));
   const volVal = h("span", { class: "pl-vol-val" });
   const sendVol = throttle((v) => setVolume(v, { quiet: true }), 120);
   let volPending = null;
@@ -68,7 +69,7 @@ export function openPlayer({ auto = false, instant = false } = {}) {
     min: 0,
     max: 100,
     value: state.live.volume?.level ?? 50,
-    label: "Głośność",
+    label: tr("Głośność"),
     format: (v) => `${v}%`,
     className: "pl-vol-slider",
     onInput: (v) => {
@@ -82,7 +83,7 @@ export function openPlayer({ auto = false, instant = false } = {}) {
   });
   const volume = h("div", { class: "pl-vol" }, muteBtn, vol.el, volVal);
 
-  const empty = h("div", { class: "pl-empty" }, icon("disc-3"), h("b", { text: "Nic teraz nie gra" }), h("span", { text: "Włącz muzykę na komputerze, a pojawi się tutaj." }));
+  const empty = h("div", { class: "pl-empty" }, icon("disc-3"), h("b", { text: tr("Nic teraz nie gra") }), h("span", { text: tr("Włącz muzykę na komputerze, a pojawi się tutaj.") }));
   const side = h("div", { class: "pl-side" }, meta, progress, controls, volume);
   const main = h("div", { class: "pl-main" }, art, side, empty);
   const top = h("header", { class: "pl-top" }, closeBtn, srcBtn, h("span", { class: "pl-top-end" }, sleepBtn, fsBtn));
@@ -152,9 +153,9 @@ export function openPlayer({ auto = false, instant = false } = {}) {
     srcChev.style.display = canChooseSource() ? "" : "none";
     srcBtn.disabled = !canChooseSource();
     swapIcon(playBtn, v?.playing ? "pause" : "play");
-    playBtn.setAttribute("aria-label", v?.playing ? "Pauza" : "Odtwórz");
+    playBtn.setAttribute("aria-label", v?.playing ? tr("Pauza") : tr("Odtwórz"));
     if (active) {
-      title.textContent = v.title || "Bez tytułu";
+      title.textContent = v.title || tr("Bez tytułu");
       artist.textContent = v.artist || "";
       album.textContent = v.album && v.album !== v.title ? v.album : "";
       if (lastTitle !== null && lastTitle !== v.title) animate(meta, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE.out });
@@ -263,7 +264,7 @@ export function openPlayer({ auto = false, instant = false } = {}) {
   }, 500);
 
   const ctrl = openDialog({
-    ariaLabel: "Odtwarzacz",
+    ariaLabel: tr("Odtwarzacz"),
     variant: isNarrow() ? "page" : "center",
     flush: true,
     instant,

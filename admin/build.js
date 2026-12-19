@@ -8,17 +8,17 @@ const { spawnSync } = require("child_process");
 const { findCsc, fileVersion } = require("../launcher/build.js");
 
 const HERE = __dirname;
-const SOURCE = path.join(HERE, "DeckAdmin.cs");
+const SOURCES = ["DeckAdmin.cs", "Say.cs"].map((f) => path.join(HERE, f));
 const MANIFEST = path.join(HERE, "admin.manifest");
 const OUT = path.join(HERE, "deck-admin.exe");
 const LIB = path.join(HERE, "lib", "LibreHardwareMonitorLib.dll");
 const REFS = ["System.dll", "System.Core.dll", "System.ServiceProcess.dll", "System.Web.Extensions.dll", "System.Windows.Forms.dll", "System.Drawing.dll", LIB];
 
 function build() {
-  if (process.platform !== "win32") throw new Error("Pomocnik administratora działa tylko w Windows");
+  if (process.platform !== "win32") throw new Error("The administrator helper works only on Windows");
   const csc = findCsc();
-  if (!csc) throw new Error("Nie znaleziono kompilatora C# (.NET Framework 4.8)");
-  if (!fs.existsSync(LIB)) throw new Error("Brak biblioteki admin/lib/LibreHardwareMonitorLib.dll");
+  if (!csc) throw new Error("The C# compiler was not found (.NET Framework 4.8)");
+  if (!fs.existsSync(LIB)) throw new Error("admin/lib/LibreHardwareMonitorLib.dll is missing");
   const version = JSON.parse(fs.readFileSync(path.join(HERE, "..", "package.json"), "utf8")).version || "1.0.0";
   const obj = fs.mkdtempSync(path.join(os.tmpdir(), "deck-admin-"));
   try {
@@ -27,9 +27,9 @@ function build() {
     fs.writeFileSync(
       info,
       [
-        '[assembly: System.Reflection.AssemblyTitle("Deckly, pomocnik administratora")]',
+        '[assembly: System.Reflection.AssemblyTitle("Deckly administrator helper")]',
         '[assembly: System.Reflection.AssemblyProduct("Deckly")]',
-        '[assembly: System.Reflection.AssemblyDescription("Sterowanie wentylatorami z uprawnieniami administratora")]',
+        '[assembly: System.Reflection.AssemblyDescription("Fan control with administrator rights")]',
         `[assembly: System.Reflection.AssemblyVersion("${v4}")]`,
         `[assembly: System.Reflection.AssemblyFileVersion("${v4}")]`,
         "",
@@ -49,11 +49,11 @@ function build() {
       `/win32manifest:${MANIFEST}`,
       ...(fs.existsSync(icon) ? [`/win32icon:${icon}`] : []),
       ...REFS.map((r) => `/r:${r}`),
-      SOURCE,
+      ...SOURCES,
       info,
     ];
     const r = spawnSync(csc, args, { encoding: "utf8", windowsHide: true });
-    if (r.status !== 0) throw new Error(`Kompilacja nie powiodła się:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
+    if (r.status !== 0) throw new Error(`Compilation failed:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
     try {
       fs.copyFileSync(built, OUT);
     } catch (err) {
@@ -72,7 +72,7 @@ function build() {
 function stale() {
   try {
     const t = fs.statSync(OUT).mtimeMs;
-    return [SOURCE, MANIFEST, LIB].some((f) => fs.statSync(f).mtimeMs > t);
+    return [...SOURCES, MANIFEST, LIB].some((f) => fs.statSync(f).mtimeMs > t);
   } catch {
     return true;
   }
@@ -84,10 +84,10 @@ if (require.main === module) {
   try {
     if (argv.includes("--if-missing") && !stale()) process.exit(0);
     const file = build();
-    if (!quiet) console.log(`Zbudowano: ${file}`);
+    if (!quiet) console.log(`Built: ${file}`);
   } catch (err) {
     if (quiet) {
-      console.warn(`Pomocnik administratora nie został zbudowany: ${err.message.split("\n")[0]}`);
+      console.warn(`The administrator helper was not built: ${err.message.split("\n")[0]}`);
       process.exit(0);
     }
     console.error(err.message);

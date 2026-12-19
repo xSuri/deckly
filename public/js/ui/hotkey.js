@@ -2,11 +2,21 @@ import { h, icon, animate, EASE, haptic } from "../utils.js";
 import { createSelect } from "./select.js";
 import { toggleRow } from "./controls.js";
 import { MODIFIERS, KEY_GROUPS, keyLabel, keyFromEvent, normalizeCombo, parseSendKeys, comboText } from "../action-types.js";
+import { byOs, onWindows } from "../platform.js";
+import { tr } from "../i18n.js";
 
-const PRESETS = [
-  ["CTRL", "C"], ["CTRL", "V"], ["CTRL", "Z"], ["ALT", "TAB"], ["WIN", "D"], ["WIN", "E"],
-  ["SHIFT", "WIN", "S"], ["CTRL", "SHIFT", "ESC"], ["ALT", "F4"], ["WIN", "L"], ["CTRL", "ALT", "DELETE"], ["WIN", "TAB"],
-];
+const PRESETS = byOs({
+  windows: [
+    ["CTRL", "C"], ["CTRL", "V"], ["CTRL", "Z"], ["ALT", "TAB"], ["WIN", "D"], ["WIN", "E"],
+    ["SHIFT", "WIN", "S"], ["CTRL", "SHIFT", "ESC"], ["ALT", "F4"], ["WIN", "L"], ["CTRL", "ALT", "DELETE"], ["WIN", "TAB"],
+  ],
+  macos: [
+    ["WIN", "C"], ["WIN", "V"], ["WIN", "Z"], ["WIN", "TAB"], ["WIN", "SPACE"], ["CTRL", "UP"],
+    ["SHIFT", "WIN", "4"], ["SHIFT", "WIN", "5"], ["WIN", "W"], ["WIN", "Q"], ["WIN", "H"], ["CTRL", "WIN", "F"],
+  ],
+  other: [["CTRL", "C"], ["CTRL", "V"], ["CTRL", "Z"], ["ALT", "TAB"], ["WIN"], ["ALT", "F4"], ["PRINTSCREEN"], ["CTRL", "ALT", "T"], ["F11"]],
+});
+const ALONE = byOs({ windows: tr("Np. sam Win otwiera menu Start"), linux: tr("Np. sam Super otwiera przegląd okien"), other: "" });
 
 export function keycaps(combo, { large = false } = {}) {
   const row = h("span", { class: `kc-row${large ? " lg" : ""}` });
@@ -19,7 +29,7 @@ export function keycaps(combo, { large = false } = {}) {
 
 export function createHotkeyEditor({ action, onChange }) {
   let combo = Array.isArray(action.combo) ? normalizeCombo(action.combo) : parseSendKeys(action.keys);
-  let advanced = !combo && Boolean(action.keys);
+  let advanced = onWindows && !combo && Boolean(action.keys);
   let keys = action.keys || "";
   if (!combo) combo = [];
 
@@ -27,17 +37,17 @@ export function createHotkeyEditor({ action, onChange }) {
   const mainKey = () => combo.find((k) => !MODIFIERS.includes(k)) || "";
 
   const preview = h("div", { class: "hk-preview", "aria-live": "polite" });
-  const modChips = h("div", { class: "chips hk-mods", role: "group", "aria-label": "Modyfikatory" });
-  const recordBtn = h("button", { class: "btn btn-soft hk-record", type: "button", onClick: () => (recording ? stopRecording() : startRecording()) }, icon("circle-dot"), h("span", { text: "Nagraj z klawiatury" }));
+  const modChips = h("div", { class: "chips hk-mods", role: "group", "aria-label": tr("Modyfikatory") });
+  const recordBtn = h("button", { class: "btn btn-soft hk-record", type: "button", onClick: () => (recording ? stopRecording() : startRecording()) }, icon("circle-dot"), h("span", { text: tr("Nagraj z klawiatury") }));
 
   const keySelect = createSelect({
-    label: "Klawisz główny",
-    placeholder: "Wybierz klawisz",
+    label: tr("Klawisz główny"),
+    placeholder: tr("Wybierz klawisz"),
     searchable: true,
     showLead: false,
     value: mainKey(),
     options: [
-      { value: "", label: "Brak (sam modyfikator)", desc: "Np. sam Win otwiera menu Start", group: "Specjalne" },
+      { value: "", label: tr("Brak (sam modyfikator)"), desc: ALONE, group: tr("Specjalne") },
       ...KEY_GROUPS.flatMap((g) => g.keys.map((k) => ({ value: k, label: keyLabel(k), desc: keyLabel(k) !== k ? k : "", group: g.name, keywords: k }))),
     ],
     onChange: (v) => {
@@ -68,7 +78,7 @@ export function createHotkeyEditor({ action, onChange }) {
     )
   );
 
-  const keysInput = h("textarea", { class: "textarea input-mono", rows: "2", maxlength: "200", spellcheck: "false", autocomplete: "off", placeholder: "Np. ^c  %{F4}  ^+{ESC}  {ENTER}" });
+  const keysInput = h("textarea", { class: "textarea input-mono", rows: "2", maxlength: "200", spellcheck: "false", autocomplete: "off", placeholder: tr("Np. ^c  %{F4}  ^+{ESC}  {ENTER}") });
   keysInput.value = keys;
   keysInput.addEventListener("input", () => {
     keys = keysInput.value;
@@ -78,21 +88,21 @@ export function createHotkeyEditor({ action, onChange }) {
   const simple = h(
     "div",
     { class: "hk-simple" },
-    h("div", { class: "field" }, h("span", { class: "field-label", text: "Modyfikatory" }), modChips),
-    h("div", { class: "field" }, h("span", { class: "field-label", text: "Klawisz" }), keySelect.el),
-    h("div", { class: "field" }, h("span", { class: "field-label", text: "Popularne skróty" }), presets)
+    h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Modyfikatory") }), modChips),
+    h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Klawisz") }), keySelect.el),
+    h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Popularne skróty") }), presets)
   );
   const adv = h(
     "div",
     { class: "field hk-adv" },
-    h("label", { class: "field-label", text: "Sekwencja SendKeys" }),
+    h("label", { class: "field-label", text: tr("Sekwencja SendKeys") }),
     keysInput,
-    h("p", { class: "field-hint" }, "^ = Ctrl, % = Alt, + = Shift, klawisze specjalne w nawiasach: {ENTER}, {TAB}, {F5}. Klawisza Win tu nie ma, użyj trybu prostego.")
+    h("p", { class: "field-hint" }, tr("^ = Ctrl, % = Alt, + = Shift, klawisze specjalne w nawiasach: {ENTER}, {TAB}, {F5}. Klawisza Win tu nie ma, użyj trybu prostego."))
   );
 
   const advToggle = toggleRow({
-    title: "Tryb zaawansowany",
-    desc: "Sekwencja SendKeys, np. kilka klawiszy po kolei",
+    title: tr("Tryb zaawansowany"),
+    desc: tr("Sekwencja SendKeys, np. kilka klawiszy po kolei"),
     iconName: "code",
     checked: advanced,
     onChange: (v) => {
@@ -132,9 +142,9 @@ export function createHotkeyEditor({ action, onChange }) {
     const sig = combo.join("+");
     preview.replaceChildren();
     if (advanced) {
-      preview.append(h("span", { class: "hk-adv-preview", text: keys || "Wpisz sekwencję poniżej" }));
+      preview.append(h("span", { class: "hk-adv-preview", text: keys || tr("Wpisz sekwencję poniżej") }));
     } else if (!combo.length) {
-      preview.append(h("span", { class: "hk-empty", text: recording ? "Naciśnij skrót na klawiaturze…" : "Wybierz klawisze poniżej" }));
+      preview.append(h("span", { class: "hk-empty", text: recording ? tr("Naciśnij skrót na klawiaturze…") : tr("Wybierz klawisze poniżej") }));
     } else {
       const row = keycaps(combo, { large: true });
       preview.append(row);
@@ -186,14 +196,14 @@ export function createHotkeyEditor({ action, onChange }) {
     recording = true;
     combo = [];
     recordBtn.classList.add("is-rec");
-    recordBtn.lastElementChild.textContent = "Nagrywam… (Esc przerywa)";
+    recordBtn.lastElementChild.textContent = tr("Nagrywam… (Esc przerywa)");
     paint();
     window.addEventListener("keydown", onKey, true);
   }
   function stopRecording(ok = false) {
     recording = false;
     recordBtn.classList.remove("is-rec");
-    recordBtn.lastElementChild.textContent = "Nagraj z klawiatury";
+    recordBtn.lastElementChild.textContent = tr("Nagraj z klawiatury");
     window.removeEventListener("keydown", onKey, true);
     if (ok) haptic(10);
     paint();
@@ -205,7 +215,7 @@ export function createHotkeyEditor({ action, onChange }) {
     h("div", { class: "hk-stage" }, preview, recordBtn),
     simple,
     adv,
-    advToggle.el
+    onWindows ? advToggle.el : null
   );
   layout();
   if (!Array.isArray(action.combo) && !advanced && combo.length) emit();

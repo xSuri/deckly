@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { panelAddresses, loadQr } from "./connect.js";
+import { tr } from "./i18n.js";
 
 const APP_STORE = "https://apps.apple.com/app/scriptable/id1405459188";
 const isPhone = () => /iPhone|iPod|Android/.test(navigator.userAgent);
@@ -16,13 +17,13 @@ function busy(btn, on) {
 function previewData() {
   const c = state.live?.claude;
   const u = c?.usage;
-  const W = Number.isFinite(u?.week?.pct) ? { long: "Tydzień", mid: "Tydz.", short: "TYDZ", pct: Math.round(u.week.pct) } : null;
-  const F = Number.isFinite(u?.five?.pct) ? { long: "5 godzin", mid: "5 godz.", short: "5H", pct: Math.round(u.five.pct) } : null;
-  if (!W && !F) return { main: { long: "Tydzień", short: "TYDZ", pct: 87 }, line: "5 godz. 34% · 2 w toku" };
+  const W = Number.isFinite(u?.week?.pct) ? { long: tr("Tydzień"), mid: tr("Tydz."), short: tr("TYDZ"), pct: Math.round(u.week.pct) } : null;
+  const F = Number.isFinite(u?.five?.pct) ? { long: tr("5 godzin"), mid: tr("5 godz."), short: tr("5H"), pct: Math.round(u.five.pct) } : null;
+  if (!W && !F) return { main: { long: tr("Tydzień"), short: tr("TYDZ"), pct: 87 }, line: `${tr("5 godz.")} 34% · ${tr`${2} w toku`}` };
   const main = W && F ? (F.pct > W.pct ? F : W) : W || F;
   const other = main === W ? F : W;
   const n = c?.counts || {};
-  const sess = [n.waiting ? `${n.waiting} czeka` : "", n.busy ? `${n.busy} w toku` : "", !n.waiting && !n.busy && n.idle ? `${n.idle} gotowe` : ""].filter(Boolean).join(" · ") || "bez sesji";
+  const sess = [n.waiting ? tr`${n.waiting} czeka` : "", n.busy ? tr`${n.busy} w toku` : "", !n.waiting && !n.busy && n.idle ? tr`${n.idle} gotowe` : ""].filter(Boolean).join(" · ") || tr("bez sesji");
   return { main, line: [other ? `${other.mid} ${other.pct}%` : "", sess].filter(Boolean).join(" · ") };
 }
 
@@ -69,7 +70,7 @@ async function copyFrom(ta) {
 }
 
 export function widgetTab(section) {
-  const host = h("div", { class: "lw-host" }, h("p", { class: "field-hint", text: "Sprawdzam…" }));
+  const host = h("div", { class: "lw-host" }, h("p", { class: "field-hint", text: tr("Sprawdzam…") }));
   let st = null;
   let script = "";
 
@@ -77,7 +78,7 @@ export function widgetTab(section) {
     try {
       st = await api("/widget/key");
     } catch {
-      host.replaceChildren(note("circle-alert", "Nie udało się sprawdzić widżetu. Spróbuj za chwilę.", "warn"));
+      host.replaceChildren(note("circle-alert", tr("Nie udało się sprawdzić widżetu. Spróbuj za chwilę."), "warn"));
       return;
     }
     render();
@@ -91,9 +92,9 @@ export function widgetTab(section) {
   async function create(btn) {
     if (st?.on) {
       const ok = await confirmDialog({
-        title: "Zrobić nowy skrypt?",
-        message: "Widżet z poprzednim skryptem przestanie się odświeżać i napisze, że klucz jest nieaktualny. Wklej wtedy nowy skrypt w Scriptable.",
-        confirmText: "Nowy skrypt",
+        title: tr("Zrobić nowy skrypt?"),
+        message: tr("Widżet z poprzednim skryptem przestanie się odświeżać i napisze, że klucz jest nieaktualny. Wklej wtedy nowy skrypt w Scriptable."),
+        confirmText: tr("Nowy skrypt"),
         iconName: "key-round",
       });
       if (!ok) return;
@@ -107,7 +108,7 @@ export function widgetTab(section) {
       render();
       host.querySelector(".lw-copy")?.focus({ preventScroll: true });
     } catch (err) {
-      toast("Nie udało się zrobić skryptu", { type: "err", detail: err.message });
+      toast(tr("Nie udało się zrobić skryptu"), { type: "err", detail: err.message });
       busy(btn, false);
     }
   }
@@ -135,22 +136,22 @@ export function widgetTab(section) {
           h("small", { text: p.line })
         )
       ),
-      note("lock", "Działa przez darmową aplikację Scriptable. Telefon w domowej sieci co kilkanaście minut pyta Deckly o limity i sesje, poza domem widżet pokazuje ostatni stan z godziną. Klucz w skrypcie pozwala tylko odczytać te liczby, nic nie uruchomi."),
-      h("div", {}, createBtn("Zrób skrypt widżetu"))
+      note("lock", tr("Działa przez darmową aplikację Scriptable. Telefon w domowej sieci co kilkanaście minut pyta Deckly o limity i sesje, poza domem widżet pokazuje ostatni stan z godziną. Klucz w skrypcie pozwala tylko odczytać te liczby, nic nie uruchomi.")),
+      h("div", {}, createBtn(tr("Zrób skrypt widżetu")))
     );
   }
 
   function setup() {
-    const ta = h("textarea", { class: "lw-code", readOnly: true, spellcheck: "false", autocapitalize: "off", autocorrect: "off", rows: 5, inputmode: "none", "aria-label": "Skrypt widżetu" });
+    const ta = h("textarea", { class: "lw-code", readOnly: true, spellcheck: "false", autocapitalize: "off", autocorrect: "off", rows: 5, inputmode: "none", "aria-label": tr("Skrypt widżetu") });
     ta.value = script;
-    const copy = h("button", { class: "btn btn-primary btn-sm lw-copy", type: "button" }, icon("copy"), "Skopiuj skrypt");
+    const copy = h("button", { class: "btn btn-primary btn-sm lw-copy", type: "button" }, icon("copy"), tr("Skopiuj skrypt"));
     copy.addEventListener("click", async () => {
       haptic(8);
-      if (await copyFrom(ta)) toast("Skopiowano skrypt", { type: "ok", icon: "copy" });
-      else toast("Nie udało się skopiować", { type: "err", detail: "Tekst jest zaznaczony, skopiuj go ręcznie." });
+      if (await copyFrom(ta)) toast(tr("Skopiowano skrypt"), { type: "ok", icon: "copy" });
+      else toast(tr("Nie udało się skopiować"), { type: "err", detail: tr("Tekst jest zaznaczony, skopiuj go ręcznie.") });
     });
-    const store = h("a", { class: "btn btn-soft btn-sm", href: APP_STORE, target: "_blank", rel: "noopener" }, icon("download"), "Scriptable w App Store");
-    const done = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("circle-check"), "Gotowe");
+    const store = h("a", { class: "btn btn-soft btn-sm", href: APP_STORE, target: "_blank", rel: "noopener" }, icon("download"), tr("Scriptable w App Store"));
+    const done = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("circle-check"), tr("Gotowe"));
     done.addEventListener("click", () => {
       script = "";
       load();
@@ -159,25 +160,25 @@ export function widgetTab(section) {
       "div",
       { class: "form-stack" },
       steps([
-        ["Zainstaluj darmową aplikację Scriptable.", "download", store],
-        ["Skopiuj skrypt. Widać go tylko teraz, później zrobisz nowy.", "copy", h("div", { class: "lw-code-box" }, ta, h("div", { class: "push-step-act" }, copy))],
-        ["W Scriptable stuknij plus w rogu, wklej skrypt i nazwij go Deckly. Stuknij przycisk odtwarzania na dole: iPhone zapyta o dostęp do sieci lokalnej, pozwól.", "play"],
-        ["Przytrzymaj palec na ekranie blokady, stuknij Dostosuj, potem Ekran blokady i pole widżetów pod zegarem. Wybierz Scriptable: okrągły, prostokątny albo w jednej linii nad zegarem.", "smartphone"],
-        ["Stuknij dodany widżet i w polu Script wybierz Deckly. W Parameter wpisz 5h, jeśli wolisz okno 5 godzin zamiast limitu tygodnia.", "gauge"],
+        [tr("Zainstaluj darmową aplikację Scriptable."), "download", store],
+        [tr("Skopiuj skrypt. Widać go tylko teraz, później zrobisz nowy."), "copy", h("div", { class: "lw-code-box" }, ta, h("div", { class: "push-step-act" }, copy))],
+        [tr("W Scriptable stuknij plus w rogu, wklej skrypt i nazwij go Deckly. Stuknij przycisk odtwarzania na dole: iPhone zapyta o dostęp do sieci lokalnej, pozwól."), "play"],
+        [tr("Przytrzymaj palec na ekranie blokady, stuknij Dostosuj, potem Ekran blokady i pole widżetów pod zegarem. Wybierz Scriptable: okrągły, prostokątny albo w jednej linii nad zegarem."), "smartphone"],
+        [tr("Stuknij dodany widżet i w polu Script wybierz Deckly. W Parameter wpisz 5h, jeśli wolisz okno 5 godzin zamiast limitu tygodnia."), "gauge"],
       ]),
-      note("info", "Ten sam skrypt działa też na ekranie początkowym, wtedy z oboma limitami i kolorami. Stuknięcie widżetu otwiera Claude w panelu."),
+      note("info", tr("Ten sam skrypt działa też na ekranie początkowym, wtedy z oboma limitami i kolorami. Stuknięcie widżetu otwiera Claude w panelu.")),
       h("div", { class: "push-dev-btns" }, done)
     );
   }
 
   function statusCard() {
-    const last = st.usedAt ? `Telefon ostatnio pytał ${timeAgo(st.usedAt)}.` : "Telefon jeszcze nie pytał. Uruchom skrypt raz w Scriptable.";
-    const off = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("power"), "Wyłącz");
+    const last = st.usedAt ? tr`Telefon ostatnio pytał ${timeAgo(st.usedAt)}.` : tr("Telefon jeszcze nie pytał. Uruchom skrypt raz w Scriptable.");
+    const off = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("power"), tr("Wyłącz"));
     off.addEventListener("click", async () => {
       const ok = await confirmDialog({
-        title: "Wyłączyć widżet?",
-        message: "Deckly przestanie odpowiadać na pytania widżetu. Na telefonie zostanie ostatni stan i komunikat o nieaktualnym kluczu.",
-        confirmText: "Wyłącz",
+        title: tr("Wyłączyć widżet?"),
+        message: tr("Deckly przestanie odpowiadać na pytania widżetu. Na telefonie zostanie ostatni stan i komunikat o nieaktualnym kluczu."),
+        confirmText: tr("Wyłącz"),
         danger: true,
         iconName: "power",
       });
@@ -186,7 +187,7 @@ export function widgetTab(section) {
         st = await api("/widget/key", { method: "DELETE" });
         render();
       } catch (err) {
-        toast("Nie udało się wyłączyć", { type: "err", detail: err.message });
+        toast(tr("Nie udało się wyłączyć"), { type: "err", detail: err.message });
       }
     });
     return h(
@@ -196,24 +197,24 @@ export function widgetTab(section) {
         "div",
         { class: `push-here${st.usedAt ? " is-on" : ""}` },
         h("span", { class: "push-here-ico", "aria-hidden": "true" }, icon("smartphone")),
-        h("div", { class: "push-here-text" }, h("b", { text: "Widżet jest włączony" }), h("small", { text: last }))
+        h("div", { class: "push-here-text" }, h("b", { text: tr("Widżet jest włączony") }), h("small", { text: last }))
       ),
-      h("div", { class: "push-dev-btns" }, createBtn("Nowy skrypt", false), off)
+      h("div", { class: "push-dev-btns" }, createBtn(tr("Nowy skrypt"), false), off)
     );
   }
 
   function qrHint() {
     const url = `${panelAddresses().main}/?open=widget`;
-    const img = h("img", { alt: "Kod QR do ustawień widżetu", width: "132", height: "132" });
+    const img = h("img", { alt: tr("Kod QR do ustawień widżetu"), width: "132", height: "132" });
     loadQr(img, url).catch(() => img.removeAttribute("src"));
     return h(
       "div",
       { class: "lw-qr" },
       h("div", { class: "qr-img", style: { width: "148px", height: "148px" } }, img),
-      h("p", { class: "field-hint", text: "Najprościej zrobić to na iPhonie: zeskanuj kod aparatem, otworzy się ta sekcja i skopiujesz skrypt prosto do Scriptable." })
+      h("p", { class: "field-hint", text: tr("Najprościej zrobić to na iPhonie: zeskanuj kod aparatem, otworzy się ta sekcja i skopiujesz skrypt prosto do Scriptable.") })
     );
   }
 
   load();
-  return [h("div", { "data-sec": "widget" }, section("Widżet na ekranie blokady", "Limity Claude i sesje na zablokowanym iPhonie, bez otwierania czegokolwiek.", host))];
+  return [h("div", { "data-sec": "widget" }, section(tr("Widżet na ekranie blokady"), tr("Limity Claude i sesje na zablokowanym iPhonie, bez otwierania czegokolwiek."), host))];
 }

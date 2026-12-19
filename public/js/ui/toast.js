@@ -1,11 +1,12 @@
 import { h, icon, animate, EASE, flip, reduceMotion } from "../utils.js";
 import { topDialog } from "./dialog.js";
+import { tr } from "../i18n.js";
 
 const MAX = 4;
 let root = null;
 
 function container() {
-  if (!root) root = h("div", { class: "toasts", role: "region", "aria-label": "Powiadomienia", "aria-live": "polite" });
+  if (!root) root = h("div", { class: "toasts", role: "region", "aria-label": tr("Powiadomienia"), "aria-live": "polite" });
   const mount = topDialog() || document.body;
   if (root.parentNode !== mount) mount.append(root);
   return root;

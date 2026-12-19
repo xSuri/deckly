@@ -1,12 +1,13 @@
 import { h } from "../utils.js";
 import { parseSize, MAX_SPAN } from "../action-types.js";
+import { tr } from "../i18n.js";
 
 export function createSizePicker({ value = "1x1", cols = MAX_SPAN, onPick, onPreview } = {}) {
   let [w, hgt] = parseSize(value);
   let hover = null;
   const label = h("div", { class: "szp-label", "aria-live": "polite" });
   const cells = [];
-  const grid = h("div", { class: "szp-grid", role: "grid", "aria-label": "Rozmiar kafelka", tabindex: "0" });
+  const grid = h("div", { class: "szp-grid", role: "grid", "aria-label": tr("Rozmiar kafelka"), tabindex: "0" });
   for (let y = 1; y <= MAX_SPAN; y += 1) {
     for (let x = 1; x <= MAX_SPAN; x += 1) {
       const c = h("span", { class: `szp-cell${x > cols ? " is-wide" : ""}`, dataset: { x: String(x), y: String(y) } });
@@ -23,9 +24,9 @@ export function createSizePicker({ value = "1x1", cols = MAX_SPAN, onPick, onPre
       c.classList.toggle("on", x <= pw && y <= ph);
       c.classList.toggle("cur", x === w && y === hgt);
     }
-    const narrow = pw > cols ? ` (na tym ekranie ${Math.min(pw, cols)} × ${Math.max(1, Math.round((ph * cols) / pw))})` : "";
-    label.textContent = `${pw} × ${ph}${narrow}`;
-    grid.setAttribute("aria-valuetext", `szerokość ${pw}, wysokość ${ph}`);
+    const size = `${pw} × ${ph}`;
+    label.textContent = pw > cols ? tr`${size} (na tym ekranie ${Math.min(pw, cols)} × ${Math.max(1, Math.round((ph * cols) / pw))})` : size;
+    grid.setAttribute("aria-valuetext", tr`szerokość ${pw}, wysokość ${ph}`);
   }
 
   const cellFrom = (e) => {

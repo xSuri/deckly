@@ -16,6 +16,7 @@ import { timerWidget } from "./timers.js";
 import { devServersWidget } from "./devservers.js";
 import { projectsWidget } from "./projects.js";
 import { claudeWidget } from "./claude.js";
+import { tr } from "./i18n.js";
 
 function clockWidget() {
   const hh = h("span");
@@ -69,15 +70,15 @@ function statsWidget() {
   const xDisk = h("span");
   const xTemp = h("span");
   const extra = h("div", { class: "st-extra" },
-    h("div", { "data-tip": "Sieć: pobieranie / wysyłanie" }, icon("network"), xNet),
-    h("div", { "data-tip": "Dyski: odczyt / zapis" }, icon("hard-drive"), xDisk),
-    h("div", { "data-tip": "Temperatura karty graficznej" }, icon("thermometer"), xTemp));
-  const procs = h("div", { class: "st-procs", "aria-label": "Najbardziej obciążające procesy" });
-  const procsHead = h("div", { class: "st-procs-head" }, h("span", { text: "Procesy" }), h("span", { text: "CPU" }), h("span", { text: "RAM" }));
-  const footRam = h("span", { text: "Czekam na dane…" });
+    h("div", { "data-tip": tr("Sieć: pobieranie / wysyłanie") }, icon("network"), xNet),
+    h("div", { "data-tip": tr("Dyski: odczyt / zapis") }, icon("hard-drive"), xDisk),
+    h("div", { "data-tip": tr("Temperatura karty graficznej") }, icon("thermometer"), xTemp));
+  const procs = h("div", { class: "st-procs", "aria-label": tr("Najbardziej obciążające procesy") });
+  const procsHead = h("div", { class: "st-procs-head" }, h("span", { text: tr("Procesy") }), h("span", { text: "CPU" }), h("span", { text: "RAM" }));
+  const footRam = h("span", { text: tr("Czekam na dane…") });
   const footUp = h("span");
   const foot = h("div", { class: "st-foot" }, footRam, footUp);
-  const head = h("div", { class: "st-head" }, h("span", { class: "w-title" }, icon("activity"), "Komputer"), expandBtn("Monitor komputera", () => openSysMonitor("live")));
+  const head = h("div", { class: "st-head" }, h("span", { class: "w-title" }, icon("activity"), tr("Komputer")), expandBtn(tr("Monitor komputera"), () => openSysMonitor("live")));
   const el = h("div", { class: "widget w-stats" }, head, rings, h("div", { class: "st-body" }, h("div", { class: "st-main" }, rows, extra, foot), procs));
 
   let offSys = null;
@@ -98,8 +99,8 @@ function statsWidget() {
       vram.update(null, vp, Number.isFinite(g.memUsed) ? `${fmtNum(g.memUsed, 1)}/${fmtNum(g.memTotal, 0)} GB` : "-");
       xTemp.textContent = Number.isFinite(g.temp) ? `${fmtNum(g.temp)}°C` : "-";
     }
-    setText(footRam, s ? `RAM ${fmtGB(s.ramUsed)} z ${fmtGB(s.ramTotal)}` : "Czekam na dane…");
-    setText(footUp, s ? `Działa ${formatUptime(s.uptime)}` : "");
+    setText(footRam, s ? tr`RAM ${fmtGB(s.ramUsed)} z ${fmtGB(s.ramTotal)}` : tr("Czekam na dane…"));
+    setText(footUp, s ? tr`Działa ${formatUptime(s.uptime)}` : "");
   }
 
   function paintSys(d) {
@@ -145,7 +146,7 @@ function statsWidget() {
 function volumeWidget() {
   const valNum = h("span", { text: "-" });
   const val = h("span", { class: "vol-val" }, valNum, h("small", { text: "%" }));
-  const mute = h("button", { class: "vol-mute", type: "button", "aria-label": "Wycisz / przywróć dźwięk", "data-tip": "Wycisz / przywróć" }, icon("volume-2"));
+  const mute = h("button", { class: "vol-mute", type: "button", "aria-label": tr("Wycisz / przywróć dźwięk"), "data-tip": tr("Wycisz / przywróć") }, icon("volume-2"));
   const send = throttle((level) => setVolume(level, { quiet: true }), 120);
   let pending = null;
   let pendingT = 0;
@@ -154,7 +155,7 @@ function volumeWidget() {
     max: 100,
     step: 1,
     value: state.live.volume?.level ?? 50,
-    label: "Głośność systemu",
+    label: tr("Głośność systemu"),
     format: (v) => `${v}%`,
     onInput: (v) => {
       rollText(valNum, String(v));
@@ -168,7 +169,7 @@ function volumeWidget() {
       setVolume(v);
     },
   });
-  const el = h("div", { class: "widget w-vol" }, h("div", { class: "vol-head" }, mute, h("span", { class: "w-title" }, "Głośność"), val), slider.el);
+  const el = h("div", { class: "widget w-vol" }, h("div", { class: "vol-head" }, mute, h("span", { class: "w-title" }, tr("Głośność")), val), slider.el);
 
   mute.addEventListener("click", () => {
     haptic(10);
@@ -202,11 +203,11 @@ function volumeWidget() {
 
 function nowPlayingWidget() {
   const bg = h("div", { class: "np-bg", "aria-hidden": "true" });
-  const art = h("button", { class: "np-art", type: "button", "aria-label": "Otwórz odtwarzacz na pełnym ekranie", "data-tip": "Pełny ekran" }, icon("music"));
+  const art = h("button", { class: "np-art", type: "button", "aria-label": tr("Otwórz odtwarzacz na pełnym ekranie"), "data-tip": tr("Pełny ekran") }, icon("music"));
   const srcIco = h("span", { class: "np-src-ico" });
   const srcName = h("span", { class: "np-src-name" });
   const srcChev = icon("chevrons-up-down");
-  const app = h("button", { class: "np-app", type: "button", "data-tip": "Wybierz aplikację" }, srcIco, srcName, srcChev);
+  const app = h("button", { class: "np-app", type: "button", "data-tip": tr("Wybierz aplikację") }, srcIco, srcName, srcChev);
   const title = h("div", { class: "np-title" });
   const artist = h("div", { class: "np-artist" });
   const pos = h("span", { text: "0:00" });
@@ -214,19 +215,19 @@ function nowPlayingWidget() {
   const seek = seekBar({ className: "np-seek", onSeek: (p) => mediaCmd("seek", { position: p }), current: () => mediaPosition() });
   seek.onDrag = (p) => (pos.textContent = formatDuration(p));
   const btn = (cls, iconName, label, tip) => h("button", { class: `np-btn ${cls}`, type: "button", "aria-label": label, "data-tip": tip || label }, icon(iconName));
-  const playBtn = btn("np-play", "play", "Odtwórz / pauza");
-  const prevBtn = btn("np-prev", "skip-back", "Poprzedni utwór");
-  const nextBtn = btn("np-next", "skip-forward", "Następny utwór");
-  const shuffleBtn = btn("np-opt np-shuffle", "shuffle", "Losowo");
-  const repeatBtn = btn("np-opt np-repeat", "repeat", "Powtarzanie");
+  const playBtn = btn("np-play", "play", tr("Odtwórz / pauza"));
+  const prevBtn = btn("np-prev", "skip-back", tr("Poprzedni utwór"));
+  const nextBtn = btn("np-next", "skip-forward", tr("Następny utwór"));
+  const shuffleBtn = btn("np-opt np-shuffle", "shuffle", tr("Losowo"));
+  const repeatBtn = btn("np-opt np-repeat", "repeat", tr("Powtarzanie"));
   const meta = h("div", { class: "np-meta" }, app, title, artist);
   const top = h("div", { class: "np-top" }, art, meta);
-  const emptyText = h("span", { text: "Włącz muzykę na komputerze" });
-  const empty = h("div", { class: "np-empty" }, icon("disc-3"), h("b", { text: "Nic nie gra" }), emptyText);
+  const emptyText = h("span", { text: tr("Włącz muzykę na komputerze") });
+  const empty = h("div", { class: "np-empty" }, icon("disc-3"), h("b", { text: tr("Nic nie gra") }), emptyText);
   const progress = h("div", { class: "np-progress" }, pos, seek.el, dur);
   const controls = h("div", { class: "np-controls" }, shuffleBtn, prevBtn, playBtn, nextBtn, repeatBtn);
   const inner = h("div", { class: "np-inner" }, top, empty, progress, controls);
-  const el = h("div", { class: "widget w-np" }, bg, h("div", { class: "np-shade" }), inner, expandBtn("Odtwarzacz na pełnym ekranie", () => openFromArt()));
+  const el = h("div", { class: "widget w-np" }, bg, h("div", { class: "np-shade" }), inner, expandBtn(tr("Odtwarzacz na pełnym ekranie"), () => openFromArt()));
 
   const ctl = (b, key) =>
     b.addEventListener("click", (e) => {
@@ -294,19 +295,19 @@ function nowPlayingWidget() {
     el.classList.toggle("is-playing", Boolean(v?.playing));
     top.hidden = !active;
     empty.hidden = active;
-    if (v && !v.available) emptyText.textContent = "Windows nie udostępnia informacji o odtwarzaniu";
+    if (v && !v.available) emptyText.textContent = tr("Ten komputer nie podaje, co teraz gra");
     swapIcon(playBtn, v?.playing ? "pause" : "play");
-    playBtn.setAttribute("aria-label", v?.playing ? "Pauza" : "Odtwórz");
-    playBtn.dataset.tip = v?.playing ? "Pauza" : "Odtwórz";
+    playBtn.setAttribute("aria-label", v?.playing ? tr("Pauza") : tr("Odtwórz"));
+    playBtn.dataset.tip = v?.playing ? tr("Pauza") : tr("Odtwórz");
     if (active) {
-      const changed = title.textContent !== (v.title || "Bez tytułu");
+      const changed = title.textContent !== (v.title || tr("Bez tytułu"));
       srcName.textContent = v.name;
       if (srcIco.dataset.app !== (v.app || "")) {
         srcIco.dataset.app = v.app || "";
         srcIco.replaceChildren(v.app ? appIconEl({ app: v.app }, { size: 32, fallback: v.playing ? "audio-lines" : "pause" }) : icon("audio-lines"));
       }
       srcChev.style.display = canChooseSource() ? "" : "none";
-      title.textContent = v.title || "Bez tytułu";
+      title.textContent = v.title || tr("Bez tytułu");
       artist.textContent = [v.artist, v.album && v.album !== v.title ? v.album : ""].filter(Boolean).join(" · ") || " ";
       if (changed) animate(meta, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE.out });
     }
@@ -338,6 +339,6 @@ const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget
 
 export function createWidget(type) {
   const f = FACTORIES[type];
-  if (!f) return { el: h("div", { class: "widget" }, h("span", { class: "w-unavailable", text: "Nieznany widżet" })), destroy() {} };
+  if (!f) return { el: h("div", { class: "widget" }, h("span", { class: "w-unavailable", text: tr("Nieznany widżet") })), destroy() {} };
   return f();
 }

@@ -528,6 +528,17 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 
 .sched-next { font-variant-numeric: tabular-nums; }
 .sched-item.is-off { opacity: 0.6; }
+@media (max-width: 640px) {
+  .sched-item .li-main { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
+  .sched-item .li-icon { grid-row: 1 / span 2; }
+  .sched-item .li-text { grid-column: 2; }
+  .sched-item .li-title, .sched-item .li-sub { white-space: normal; }
+  .sched-item .li-sub { display: block; line-height: 1.5; }
+  .sched-item .li-sub > svg.i { display: inline-block; vertical-align: -2px; margin-right: 6px; }
+  .sched-item .li-sub > .tag { display: flex; width: fit-content; margin-top: 4px; }
+  .sched-next { grid-column: 2; align-items: flex-start; text-align: left; }
+  .sched-item.is-off .sched-next { display: none; }
+}
 .when-preview { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
 .when-preview .li-icon { background: var(--brand); color: var(--brand-ink); }
 .when-preview .li-text { min-width: 0; }
@@ -1331,6 +1342,10 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .tour-skip { margin-left: -8px; color: var(--text-3); }
 .tour-next svg.i { margin-right: -2px; }
 @media (pointer: coarse) { .tour-foot .btn { --h: 44px; } }
+@media (max-width: 480px) {
+  .tour-foot .btn { flex: 0 0 auto; padding: 0 12px; }
+  .tour-foot .btn-ghost svg.i { display: none; }
+}
 @media (max-width: 380px) { .tour-back span { display: none; } .tour-back { padding: 0 12px; } }
 
 .sh-secret { position: relative; }

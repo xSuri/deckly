@@ -1,5 +1,6 @@
 import { h, setText } from "./utils.js";
 import { showScrubTip, hideScrubTip } from "./ui/scrub-tip.js";
+import { tr, locale } from "./i18n.js";
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -18,12 +19,11 @@ function sparkPath(values, max, w = 100, hgt = 30) {
 
 function agoText(t) {
   const s = Math.max(0, Math.round((Date.now() - t) / 1000));
-  if (s < 2) return "teraz";
-  if (s < 60) return `${s} s temu`;
+  if (s < 2) return tr("teraz");
+  if (s < 60) return tr`${s} s temu`;
   const m = Math.floor(s / 60);
-  if (m >= 60) return `${Math.floor(m / 60)} godz.${m % 60 ? ` ${m % 60} min` : ""} temu`;
-  if (m >= 10) return `${m} min temu`;
-  return `${m} min${s % 60 ? ` ${s % 60} s` : ""} temu`;
+  if (m >= 60) return m % 60 ? tr`${Math.floor(m / 60)} godz. ${m % 60} min temu` : tr`${Math.floor(m / 60)} godz. temu`;
+  return m < 10 && s % 60 ? tr`${m} min ${s % 60} s temu` : tr`${m} min temu`;
 }
 
 export function createSpark({ max = 100, points = 40, className = "", inspect = null } = {}) {
@@ -178,8 +178,8 @@ export function createBar({ base = "var(--cyan)", className = "" } = {}) {
   };
 }
 
-const nf1 = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 1 });
-const nf0 = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
+const nf0 = new Intl.NumberFormat(locale(), { maximumFractionDigits: 0 });
 
 export function fmtBytes(b) {
   if (!Number.isFinite(b) || b < 0) return "-";
@@ -200,6 +200,6 @@ const numFmts = new Map();
 export const fmtNum = (n, digits = 0) => {
   if (!Number.isFinite(n)) return "-";
   let f = numFmts.get(digits);
-  if (!f) numFmts.set(digits, (f = new Intl.NumberFormat("pl-PL", { maximumFractionDigits: digits })));
+  if (!f) numFmts.set(digits, (f = new Intl.NumberFormat(locale(), { maximumFractionDigits: digits })));
   return f.format(n);
 };

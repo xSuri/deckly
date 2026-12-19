@@ -1,11 +1,12 @@
 import { h, icon, haptic, plural } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { state, on } from "./state.js";
+import { tr } from "./i18n.js";
 
 const PHONE = matchMedia("(max-width: 719px)");
 
 function nearestLimit(u) {
-  const all = [u?.week && { name: "tydzień", pct: u.week.pct }, u?.five && { name: "5 godzin", pct: u.five.pct }].filter((x) => x && Number.isFinite(x.pct));
+  const all = [u?.week && { name: tr("tydzień"), pct: u.week.pct }, u?.five && { name: tr("5 godzin"), pct: u.five.pct }].filter((x) => x && Number.isFinite(x.pct));
   return all.length ? all.reduce((a, b) => (b.pct > a.pct ? b : a)) : null;
 }
 
@@ -37,15 +38,15 @@ function card(cls, iconName, title, label, onClick) {
 }
 
 export function createPhoneStrip({ openClaude, openMonitor }) {
-  const claude = card("ps-claude", "bot", "Claude", "Claude: limity i sesje", openClaude);
-  const pc = card("ps-pc", "cpu", "Komputer", "Monitor komputera", openMonitor);
+  const claude = card("ps-claude", "bot", "Claude", tr("Claude: limity i sesje"), openClaude);
+  const pc = card("ps-pc", "cpu", tr("Komputer"), tr("Monitor komputera"), openMonitor);
   const counts = h("span", { class: "ps-counts" });
   const wait = h("span", { class: "ps-n is-wait" }, h("i", { "aria-hidden": "true" }), h("b"));
   const busy = h("span", { class: "ps-n is-busy" }, h("i", { "aria-hidden": "true" }), h("b"));
-  const none = h("span", { class: "ps-none", text: "bez sesji" });
+  const none = h("span", { class: "ps-none", text: tr("bez sesji") });
   counts.append(wait, busy, none);
   claude.side.append(counts);
-  const el = h("div", { class: "pstrip", role: "group", "aria-label": "Praca i komputer" }, claude.el, pc.el);
+  const el = h("div", { class: "pstrip", role: "group", "aria-label": tr("Praca i komputer") }, claude.el, pc.el);
 
   function paintClaude() {
     const c = state.live.claude;
@@ -61,8 +62,8 @@ export function createPhoneStrip({ openClaude, openMonitor }) {
       rollText(claude.big, `${Math.round(lim.pct)}%`);
       claude.bar(lim.pct, lim.pct >= crit ? "var(--rose)" : lim.pct >= warn ? "var(--orange)" : "var(--claude)");
     } else {
-      claude.sub.textContent = "sesje";
-      rollText(claude.big, n.waiting ? `${n.waiting} ${plural(n.waiting, "czeka", "czekają", "czeka")}` : n.busy ? `${n.busy} w toku` : n.idle ? `${n.idle} ${plural(n.idle, "gotowa", "gotowe", "gotowych")}` : "brak");
+      claude.sub.textContent = tr("sesje");
+      rollText(claude.big, n.waiting ? `${n.waiting} ${plural(n.waiting, "czeka", "czekają", "czeka")}` : n.busy ? tr`${n.busy} w toku` : n.idle ? `${n.idle} ${plural(n.idle, "gotowa", "gotowe", "gotowych")}` : tr("brak"));
       claude.bar(0, "var(--claude)");
     }
     const lead = lim ? "" : n.waiting ? "wait" : n.busy ? "busy" : "all";
@@ -72,15 +73,15 @@ export function createPhoneStrip({ openClaude, openMonitor }) {
     if (!wait.hidden) rollText(wait.lastChild, String(n.waiting));
     if (!busy.hidden) rollText(busy.lastChild, String(n.busy));
     claude.el.classList.toggle("is-wait", Boolean(n.waiting));
-    const parts = [lim ? `${lim.name} ${Math.round(lim.pct)}%` : "", n.waiting ? `${n.waiting} ${plural(n.waiting, "sesja czeka", "sesje czekają", "sesji czeka")} na Ciebie` : "", n.busy ? `${n.busy} w toku` : ""].filter(Boolean);
-    claude.el.setAttribute("aria-label", `Claude: ${parts.join(", ") || "bez sesji"}`);
+    const parts = [lim ? `${lim.name} ${Math.round(lim.pct)}%` : "", n.waiting ? tr`${n.waiting} ${plural(n.waiting, "sesja czeka", "sesje czekają", "sesji czeka")} na Ciebie` : "", n.busy ? tr`${n.busy} w toku` : ""].filter(Boolean);
+    claude.el.setAttribute("aria-label", `Claude: ${parts.join(", ") || tr("bez sesji")}`);
   }
 
   function paintPc() {
     const s = state.live.stats;
     if (!s) return;
     const cpu = Math.round(s.cpu || 0);
-    pc.sub.textContent = "procesor";
+    pc.sub.textContent = tr("procesor");
     rollText(pc.big, `${cpu}%`);
     pc.bar(cpu, cpu >= 90 ? "var(--rose)" : cpu >= 75 ? "var(--orange)" : "var(--cyan)");
     const g = s.gpu?.temp;

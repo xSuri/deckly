@@ -4,7 +4,7 @@ const fs = require("fs");
 const net = require("net");
 const os = require("os");
 const path = require("path");
-const { spawn } = require("child_process");
+const { spawn, spawnSync } = require("child_process");
 
 const START_MS = 20000;
 const LOCAL_ONLY = `
@@ -41,6 +41,9 @@ function isolatedEnv(dir, home, port) {
     APPDATA: path.join(home, "roaming"),
     LOCALAPPDATA: path.join(home, "local"),
     USERPROFILE: home,
+    HOME: home,
+    XDG_DATA_HOME: path.join(home, "share"),
+    XDG_CONFIG_HOME: path.join(home, "settings"),
     DECK_CONFIG: path.join(home, "config.json"),
     DECK_WATCH: "0",
     PORT: String(port),
@@ -83,7 +86,14 @@ function liveHello(WebSocket, port) {
   });
 }
 
+function loadPlatforms(node, dir) {
+  const code = `const fs = require("fs"), path = require("path"); const dir = path.resolve("lib", "platform"); for (const f of fs.readdirSync(dir)) require(path.join(dir, f)); require(path.resolve("lib", "cli.js"));`;
+  const result = spawnSync(node, ["-e", code], { cwd: dir, encoding: "utf8", windowsHide: true });
+  if (result.status !== 0) throw new Error(`Test rozruchu: nie wczytują się moduły systemów\n${result.stderr}`);
+}
+
 async function smoke({ dir, node = process.execPath }) {
+  loadPlatforms(node, dir);
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-smoke-"));
   for (const name of ["data", "roaming", "local"]) fs.mkdirSync(path.join(home, name));
   const port = await freePort();

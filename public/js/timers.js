@@ -12,6 +12,7 @@ import { TIMER_THEN, minutesText, describeAction } from "./action-types.js";
 import { onTick, sizeModes, expandBtn } from "./widget-kit.js";
 import { buttonIconName } from "./glyphs.js";
 import { SERVER_TYPES } from "./run.js";
+import { tr, lowerFirst } from "./i18n.js";
 
 const thenOf = (v) => TIMER_THEN.find((t) => t.value === v) || TIMER_THEN[0];
 
@@ -39,7 +40,7 @@ export async function startTimer({ minutes, seconds, then = "none", button, labe
     haptic([8, 30, 8]);
     return res.timer;
   } catch (err) {
-    if (!err.pin) toast("Nie udało się włączyć minutnika", { type: "err", detail: err.message });
+    if (!err.pin) toast(tr("Nie udało się włączyć minutnika"), { type: "err", detail: err.message });
     return null;
   }
 }
@@ -54,7 +55,7 @@ export async function extendTimer(id, seconds = 60) {
   try {
     await api(`/timers/${encodeURIComponent(id)}`, { method: "PATCH", body: { seconds } });
   } catch (err) {
-    if (!err.pin) toast("Nie udało się przedłużyć", { type: "err", detail: err.message });
+    if (!err.pin) toast(tr("Nie udało się przedłużyć"), { type: "err", detail: err.message });
   }
 }
 
@@ -66,15 +67,15 @@ export async function cancelTimer(id, { undo = true } = {}) {
     if (undo && t) {
       const left = Math.round(remaining(t));
       if (left >= 5) {
-        toast(`Anulowano: ${t.label || "Minutnik"}`, {
+        toast(tr`Anulowano: ${t.label || tr("Minutnik")}`, {
           type: "info",
           icon: "timer",
-          action: { label: "Cofnij", onClick: () => startTimer({ seconds: left, then: t.then, button: t.button, label: t.label }) },
+          action: { label: tr("Cofnij"), onClick: () => startTimer({ seconds: left, then: t.then, button: t.button, label: t.label }) },
         });
       }
     }
   } catch (err) {
-    if (!err.pin) toast("Nie udało się anulować", { type: "err", detail: err.message });
+    if (!err.pin) toast(tr("Nie udało się anulować"), { type: "err", detail: err.message });
   }
 }
 
@@ -116,9 +117,9 @@ export function timerWidget() {
   const label = h("span", { class: "tm-label" });
   const thenIco = h("span", { class: "tm-then", "aria-hidden": "true" });
   const more = h("button", { class: "tm-more chip sm", type: "button", hidden: true });
-  const face = h("button", { class: "tm-face", type: "button", "aria-label": "Minutniki" }, r.el, h("span", { class: "tm-center" }, time, label));
-  const plus = h("button", { class: "tm-btn icon-btn", type: "button", "aria-label": "Dodaj 5 minut", "data-tip": "Jeszcze 5 minut" }, icon("plus"), h("span", { class: "tm-btn-txt", text: "5 min" }));
-  const stop = h("button", { class: "tm-btn icon-btn danger", type: "button", "aria-label": "Zatrzymaj minutnik", "data-tip": "Zatrzymaj" }, icon("x"));
+  const face = h("button", { class: "tm-face", type: "button", "aria-label": tr("Minutniki") }, r.el, h("span", { class: "tm-center" }, time, label));
+  const plus = h("button", { class: "tm-btn icon-btn", type: "button", "aria-label": tr("Dodaj 5 minut"), "data-tip": tr("Jeszcze 5 minut") }, icon("plus"), h("span", { class: "tm-btn-txt", text: tr("5 min") }));
+  const stop = h("button", { class: "tm-btn icon-btn danger", type: "button", "aria-label": tr("Zatrzymaj minutnik"), "data-tip": tr("Zatrzymaj") }, icon("x"));
   const guest = isGuest();
   const ctl = guest ? null : h("div", { class: "tm-ctl" }, plus, stop);
   const sideName = h("span", { class: "tm-side-name" });
@@ -126,18 +127,18 @@ export function timerWidget() {
   const quick = h(
     "div",
     { class: "tm-quick" },
-    h("span", { class: "w-title" }, icon("timer"), "Minutnik"),
+    h("span", { class: "w-title" }, icon("timer"), tr("Minutnik")),
     guest
-      ? h("span", { class: "tm-none", text: "Nic nie odlicza" })
+      ? h("span", { class: "tm-none", text: tr("Nic nie odlicza") })
       : h(
           "div",
           { class: "tm-chips" },
-          [5, 10, 25].map((m) => h("button", { class: "chip sm tm-chip", type: "button", "aria-label": `Minutnik ${m} minut`, onClick: (e) => { e.stopPropagation(); startTimer({ minutes: m }); } }, `${m} min`)),
-          h("button", { class: "chip sm tm-chip", type: "button", "aria-label": "Własny minutnik", onClick: (e) => { e.stopPropagation(); openTimers(); } }, icon("plus"))
+          [5, 10, 25].map((m) => h("button", { class: "chip sm tm-chip", type: "button", "aria-label": tr`Minutnik ${m} minut`, onClick: (e) => { e.stopPropagation(); startTimer({ minutes: m }); } }, tr`${m} min`)),
+          h("button", { class: "chip sm tm-chip", type: "button", "aria-label": tr("Własny minutnik"), onClick: (e) => { e.stopPropagation(); openTimers(); } }, icon("plus"))
         )
   );
-  const miniIdle = h("button", { class: "tm-mini-idle", type: "button", "aria-label": guest ? "Minutnik: nic nie odlicza" : "Nowy minutnik", disabled: guest, onClick: (e) => { e.stopPropagation(); openTimers(); } }, icon("timer"), h("small", { text: "Minutnik" }));
-  const el = h("div", { class: "widget w-timer" }, active, quick, miniIdle, guest ? null : expandBtn("Minutniki", () => openTimers()));
+  const miniIdle = h("button", { class: "tm-mini-idle", type: "button", "aria-label": guest ? tr("Minutnik: nic nie odlicza") : tr("Nowy minutnik"), disabled: guest, onClick: (e) => { e.stopPropagation(); openTimers(); } }, icon("timer"), h("small", { text: tr("Minutnik") }));
+  const el = h("div", { class: "widget w-timer" }, active, quick, miniIdle, guest ? null : expandBtn(tr("Minutniki"), () => openTimers()));
 
   let cur = null;
   face.addEventListener("click", (e) => {
@@ -172,13 +173,13 @@ export function timerWidget() {
     r.set(t.total ? left / t.total : 0, { instant: changed });
     el.classList.toggle("is-ending", left <= 10);
     if (changed) {
-      const name = t.label || "Minutnik";
+      const name = t.label || tr("Minutnik");
       setText(label, name);
       setText(sideName, name);
       const th = thenOf(t.then);
       thenIco.replaceChildren(icon(th.icon));
       thenIco.dataset.tip = th.label;
-      face.setAttribute("aria-label", `${name}: zostało ${clockText(left)}. Otwórz minutniki`);
+      face.setAttribute("aria-label", tr`${name}: zostało ${clockText(left)}. Otwórz minutniki`);
     }
     more.hidden = list.length < 2;
     if (list.length > 1) setText(more, `+${list.length - 1}`);
@@ -202,8 +203,8 @@ function timerRow(t) {
     { class: "tmr", role: "listitem" },
     h("span", { class: "tmr-ring" }, r.el),
     h("span", { class: "tmr-text" }, time, h("span", { class: "tmr-sub" }, name, then)),
-    h("button", { class: "chip sm tmr-add", type: "button", "aria-label": "Dodaj 5 minut", onClick: () => extendTimer(t.id, 300) }, icon("plus"), "5 min"),
-    h("button", { class: "icon-btn danger", type: "button", "aria-label": "Zatrzymaj minutnik", "data-tip": "Zatrzymaj", onClick: () => cancelTimer(t.id) }, icon("x"))
+    h("button", { class: "chip sm tmr-add", type: "button", "aria-label": tr("Dodaj 5 minut"), onClick: () => extendTimer(t.id, 300) }, icon("plus"), "5 min"),
+    h("button", { class: "icon-btn danger", type: "button", "aria-label": tr("Zatrzymaj minutnik"), "data-tip": tr("Zatrzymaj"), onClick: () => cancelTimer(t.id) }, icon("x"))
   );
   return {
     el,
@@ -211,9 +212,9 @@ function timerRow(t) {
       const left = remaining(tm);
       rollText(time, clockText(left));
       r.set(tm.total ? left / tm.total : 0);
-      setText(name, tm.label || "Minutnik");
+      setText(name, tm.label || tr("Minutnik"));
       const th = thenOf(tm.then);
-      setText(then, tm.then && tm.then !== "none" ? ` · ${th.label.toLowerCase()}` : "");
+      setText(then, tm.then && tm.then !== "none" ? ` · ${lowerFirst(th.label)}` : "");
     },
   };
 }
@@ -241,7 +242,7 @@ function timePicker(initial) {
     haptic(6);
   }
   const stepBtn = (d) => {
-    const b = h("button", { class: "icon-btn nstep-btn", type: "button", "aria-label": d > 0 ? "Dodaj minutę" : "Odejmij minutę" }, icon(d > 0 ? "plus" : "minus"));
+    const b = h("button", { class: "icon-btn nstep-btn", type: "button", "aria-label": d > 0 ? tr("Dodaj minutę") : tr("Odejmij minutę") }, icon(d > 0 ? "plus" : "minus"));
     holdRepeat(b, (mult) => {
       if (dial.set(mins + d * mult)) {
         mins = dial.value;
@@ -271,14 +272,14 @@ export function askTimerMinutes({ minutes = 25, label = "", then = "none" } = {}
     let picked = null;
     const after = then && then !== "none" ? TIMER_THEN.find((t) => t.value === then)?.label : "";
     openDialog({
-      title: label || "Minutnik",
-      subtitle: after ? `Potem: ${after.toLowerCase()}` : "Przeciągnij po tarczy albo wybierz gotowy czas",
+      title: label || tr("Minutnik"),
+      subtitle: after ? tr`Potem: ${after.toLowerCase()}` : tr("Przeciągnij po tarczy albo wybierz gotowy czas"),
       icon: "timer",
       size: "sm",
       className: "tm-ask",
       body: [picker.el],
       footer: (c) => [
-        h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, "Anuluj"),
+        h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, tr("Anuluj")),
         h("span", { class: "spacer" }),
         h("button", { class: "btn btn-primary", type: "button", onClick: () => ((picked = picker.value), c.close()) }, icon("play"), "Start"),
       ],
@@ -293,7 +294,7 @@ export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
   let button = "";
 
   const list = h("div", { class: "tmr-list", role: "list" });
-  const listWrap = h("div", { class: "field" }, h("span", { class: "section-title", text: "Odliczają" }), list);
+  const listWrap = h("div", { class: "field" }, h("span", { class: "section-title", text: tr("Odliczają") }), list);
   const rows = new Map();
   const paintList = () => {
     const ts = timerList();
@@ -317,8 +318,8 @@ export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
   const btnOptions = allButtons()
     .filter(({ button: b }) => SERVER_TYPES.includes(b.action?.type))
     .map(({ button: b, page }) => ({ value: b.id, label: b.label || describeAction(b.action), desc: page.name, icon: buttonIconName(b) }));
-  const btnSel = createSelect({ label: "Przycisk", placeholder: "Wybierz przycisk", options: btnOptions, searchable: btnOptions.length > 8, onChange: (v) => (button = v) });
-  const btnField = h("div", { class: "field", hidden: thenV !== "button" }, h("span", { class: "field-label", text: "Który przycisk" }), btnSel.el);
+  const btnSel = createSelect({ label: tr("Przycisk"), placeholder: tr("Wybierz przycisk"), options: btnOptions, searchable: btnOptions.length > 8, onChange: (v) => (button = v) });
+  const btnField = h("div", { class: "field", hidden: thenV !== "button" }, h("span", { class: "field-label", text: tr("Który przycisk") }), btnSel.el);
   const thenChips = h(
     "div",
     { class: "chips sm" },
@@ -337,19 +338,19 @@ export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
     haptic(6);
   }
 
-  const nameIn = h("input", { class: "input", type: "text", maxlength: "40", placeholder: "Np. Pranie, Herbata, Skupienie", value: label, autocomplete: "off", enterkeyhint: "go" });
+  const nameIn = h("input", { class: "input", type: "text", maxlength: "40", placeholder: tr("Np. Pranie, Herbata, Skupienie"), value: label, autocomplete: "off", enterkeyhint: "go" });
 
   let dlg = null;
   const start = async () => {
     if (thenV === "button" && !button) {
-      toast("Wybierz przycisk do uruchomienia", { type: "err" });
+      toast(tr("Wybierz przycisk do uruchomienia"), { type: "err" });
       return;
     }
     const mins = picker.value;
     const t = await startTimer({ minutes: mins, then: thenV, button: thenV === "button" ? button : undefined, label: nameIn.value.trim() });
     if (t) {
       haptic([10, 40, 14]);
-      toast(`${t.label || "Minutnik"}: ${minutesText(mins)}`, { type: "ok", icon: "timer", duration: 2200 });
+      toast(`${t.label || tr("Minutnik")}: ${minutesText(mins)}`, { type: "ok", icon: "timer", duration: 2200 });
       dlg?.close();
     }
   };
@@ -358,19 +359,19 @@ export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
   const body = [
     listWrap,
     picker.el,
-    h("div", { class: "field" }, h("span", { class: "field-label", text: "Po czasie" }), thenChips),
+    h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Po czasie") }), thenChips),
     btnField,
-    h("div", { class: "field" }, h("label", { class: "field-label" }, "Nazwa", h("span", { class: "opt", text: "opcjonalnie" })), nameIn),
+    h("div", { class: "field" }, h("label", { class: "field-label" }, tr("Nazwa"), h("span", { class: "opt", text: tr("opcjonalnie") })), nameIn),
   ];
   paintList();
   const offs = [on("live:timers", paintList), onTick(paintList)];
   dlg = openDialog({
-    title: "Minutniki",
-    subtitle: "Przeciągnij po tarczy albo wybierz gotowy czas",
+    title: tr("Minutniki"),
+    subtitle: tr("Przeciągnij po tarczy albo wybierz gotowy czas"),
     icon: "timer",
     size: "md",
     body,
-    footer: (c) => [h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, "Zamknij"), h("span", { class: "spacer" }), h("button", { class: "btn btn-primary", type: "button", onClick: start }, icon("play"), "Start")],
+    footer: (c) => [h("button", { class: "btn btn-ghost", type: "button", onClick: () => c.close() }, tr("Zamknij")), h("span", { class: "spacer" }), h("button", { class: "btn btn-primary", type: "button", onClick: start }, icon("play"), "Start")],
     onClose: () => offs.forEach((f) => f()),
   });
   picker.windUp();
@@ -383,20 +384,20 @@ export function sleepTimerMenu(anchor) {
   openMenu(
     anchor,
     [
-      { head: h("span", { class: "menu-title" }, icon("moon-star"), h("span", { text: cur ? `Muzyka stop za ${clockText(remaining(cur))}` : "Zatrzymaj muzykę za…" })) },
+      { head: h("span", { class: "menu-title" }, icon("moon-star"), h("span", { text: cur ? tr`Muzyka stop za ${clockText(remaining(cur))}` : tr("Zatrzymaj muzykę za…") })) },
       ...[15, 30, 45, 60, 90].map((m) => ({
         label: minutesText(m),
         iconNode: icon("timer"),
         onClick: async () => {
           if (cur) await cancelTimer(cur.id, { undo: false });
-          const t = await startTimer({ minutes: m, then: "pause", label: "Wyłącznik" });
-          if (t) toast(`Muzyka zatrzyma się za ${minutesText(m)}`, { type: "ok", icon: "moon-star", duration: 2400 });
+          const t = await startTimer({ minutes: m, then: "pause", label: tr("Wyłącznik") });
+          if (t) toast(tr`Muzyka zatrzyma się za ${minutesText(m)}`, { type: "ok", icon: "moon-star", duration: 2400 });
         },
       })),
       cur ? "sep" : null,
-      cur ? { label: "Wyłącz wyłącznik", iconNode: icon("x"), danger: true, onClick: () => cancelTimer(cur.id) } : null,
+      cur ? { label: tr("Wyłącz wyłącznik"), iconNode: icon("x"), danger: true, onClick: () => cancelTimer(cur.id) } : null,
     ].filter(Boolean),
-    { title: "Wyłącznik czasowy" }
+    { title: tr("Wyłącznik czasowy") }
   );
 }
 
@@ -409,12 +410,12 @@ export function mountTimers() {
     const th = thenOf(timer.then);
     haptic([30, 60, 30, 60, 60]);
     sound.ok();
-    toast(`${timer.label || "Minutnik"}: czas minął`, {
+    toast(tr`${timer.label || tr("Minutnik")}: czas minął`, {
       type: "ok",
       icon: "alarm-clock",
-      detail: timer.then && timer.then !== "none" ? `Wykonuję: ${th.label.toLowerCase()}` : `Odliczanie ${minutesText(timer.minutes || Math.round(timer.total / 60))} zakończone`,
+      detail: timer.then && timer.then !== "none" ? tr`Wykonuję: ${lowerFirst(th.label)}` : tr`Odliczanie ${minutesText(timer.minutes || Math.round(timer.total / 60))} zakończone`,
       duration: 6000,
-      action: { label: "Jeszcze 5 min", onClick: () => startTimer({ minutes: 5, label: timer.label || "Minutnik" }) },
+      action: { label: tr("Jeszcze 5 min"), onClick: () => startTimer({ minutes: 5, label: timer.label || tr("Minutnik") }) },
     });
     emit("timer-done", timer);
   });

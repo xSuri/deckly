@@ -4,6 +4,7 @@ import { state, setPref, isGuest } from "./state.js";
 import { toast } from "./ui/toast.js";
 import { openPopover } from "./ui/popover.js";
 import { openClaude } from "./claude.js";
+import { tr } from "./i18n.js";
 
 const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock"]);
 let btn = null;
@@ -18,12 +19,12 @@ function paintBadge() {
   const n = unread();
   rollText(badge, n ? String(Math.min(n, 9)) + (n > 9 ? "+" : "") : "");
   btn.classList.toggle("has-new", n > 0);
-  btn.setAttribute("aria-label", n ? `Powiadomienia, nowe: ${n}` : "Powiadomienia");
+  btn.setAttribute("aria-label", n ? tr`Powiadomienia, nowe: ${n}` : tr("Powiadomienia"));
 }
 
 export function noticeButton() {
   badge = h("span", { class: "nt-badge", "aria-hidden": "true" });
-  btn = h("button", { class: "icon-btn nt-btn", type: "button", "aria-label": "Powiadomienia", "data-tip": "Powiadomienia", onClick: () => openNotices() }, icon("bell"), badge);
+  btn = h("button", { class: "icon-btn nt-btn", type: "button", "aria-label": tr("Powiadomienia"), "data-tip": tr("Powiadomienia"), onClick: () => openNotices() }, icon("bell"), badge);
   paintBadge();
   return btn;
 }
@@ -47,7 +48,7 @@ export function addNotice(n) {
     icon: ICONS.has(item.icon) ? item.icon : "bell",
     detail: item.text,
     duration: wait ? 8000 : 5000,
-    ...(item.kind.startsWith("claude") && { action: { label: "Pokaż", onClick: () => openClaude() } }),
+    ...(item.kind.startsWith("claude") && { action: { label: tr("Pokaż"), onClick: () => openClaude() } }),
   });
   if (pop) renderList();
 }
@@ -75,7 +76,7 @@ function renderList() {
             h("span", { class: "nt-text" }, h("b", { text: n.title }), n.text ? h("span", { text: n.text }) : null, h("time", { text: timeAgo(n.at) }))
           )
         )
-      : [h("div", { class: "nt-empty" }, icon("bell"), h("b", { text: "Cisza" }), h("span", { text: "Tu pojawi się, gdy Claude czeka na Ciebie albo zadziała automatyzacja." }))])
+      : [h("div", { class: "nt-empty" }, icon("bell"), h("b", { text: tr("Cisza") }), h("span", { text: tr("Tu pojawi się, gdy Claude czeka na Ciebie albo zadziała automatyzacja.") }))])
   );
 }
 
@@ -83,11 +84,11 @@ export function openNotices() {
   haptic(6);
   listEl = h("div", { class: "nt-list", role: "list" });
   renderList();
-  const head = h("div", { class: "nt-head" }, h("b", { text: "Powiadomienia" }), h("span", { class: "nt-sub" }));
-  setText(head.lastChild, unread() ? `${unread()} nowe` : "");
+  const head = h("div", { class: "nt-head" }, h("b", { text: tr("Powiadomienia") }), h("span", { class: "nt-sub" }));
+  setText(head.lastChild, unread() ? tr`${unread()} nowe` : "");
   pop = openPopover({
     anchor: btn,
-    title: "Powiadomienia",
+    title: tr("Powiadomienia"),
     className: "nt-pop",
     width: 340,
     content: () => h("div", { class: "nt-wrap" }, head, listEl),

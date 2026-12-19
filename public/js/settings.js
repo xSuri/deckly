@@ -18,16 +18,20 @@ import { widgetTab } from "./lockwidget.js";
 import { computerTab, prefetchComputer } from "./settings-computer.js";
 import { supportTab, projectLinks } from "./support.js";
 import { devicesBlock } from "./device-editor.js";
+import { langChoice } from "./lang-choice.js";
+import { tr } from "./i18n.js";
+import { can, offers, onWindows } from "./platform.js";
+import { firewallText } from "./settings-system.js";
 
 let settingsDlg = null;
 
 const ACCENTS = [
-  { value: "aurora", label: "Zorza", c1: "var(--cyan)", c2: "var(--violet)" },
-  { value: "sunset", label: "Zachód", c1: "var(--gold)", c2: "var(--rose)" },
-  { value: "mint", label: "Mięta", c1: "var(--green)", c2: "var(--cyan)" },
-  { value: "orchid", label: "Orchidea", c1: "var(--pink)", c2: "var(--violet)" },
-  { value: "ocean", label: "Ocean", c1: "var(--blue)", c2: "var(--cyan)" },
-  { value: "mono", label: "Grafit", c1: "#e2e8f0", c2: "#64748b" },
+  { value: "aurora", label: tr("Zorza"), c1: "var(--cyan)", c2: "var(--violet)" },
+  { value: "sunset", label: tr("Zachód"), c1: "var(--gold)", c2: "var(--rose)" },
+  { value: "mint", label: tr("Mięta"), c1: "var(--green)", c2: "var(--cyan)" },
+  { value: "orchid", label: tr("Orchidea"), c1: "var(--pink)", c2: "var(--violet)" },
+  { value: "ocean", label: tr("Ocean"), c1: "var(--blue)", c2: "var(--cyan)" },
+  { value: "mono", label: tr("Grafit"), c1: "#e2e8f0", c2: "#64748b" },
 ];
 
 const section = (title, desc, ...children) =>
@@ -43,24 +47,24 @@ function afterSettings(fn) {
 export function lookSections({ get = (k) => state.prefs[k], set = setPref, here = true, kind = DEVICE, editor = false } = {}) {
   const theme = createSegmented({
     full: true,
-    label: "Motyw",
+    label: tr("Motyw"),
     value: get("theme"),
     options: [
-      { value: "dark", label: "Ciemny", icon: "moon" },
-      { value: "light", label: "Jasny", icon: "sun" },
-      { value: "auto", label: "Systemowy", icon: "monitor" },
+      { value: "dark", label: tr("Ciemny"), icon: "moon" },
+      { value: "light", label: tr("Jasny"), icon: "sun" },
+      { value: "auto", label: tr("Systemowy"), icon: "monitor" },
     ],
     onChange: (v) => set("theme", v),
   });
-  const accent = createSwatches({ colors: ACCENTS, gradient: true, value: get("accent"), label: "Akcent", onChange: (v) => set("accent", v) });
+  const accent = createSwatches({ colors: ACCENTS, gradient: true, value: get("accent"), label: tr("Akcent"), onChange: (v) => set("accent", v) });
   const density = createSegmented({
     full: true,
-    label: "Rozmiar kafelków",
+    label: tr("Rozmiar kafelków"),
     value: get("density"),
     options: [
-      { value: "compact", label: "Małe" },
-      { value: "normal", label: "Średnie" },
-      { value: "large", label: "Duże" },
+      { value: "compact", label: tr("Małe") },
+      { value: "normal", label: tr("Średnie") },
+      { value: "large", label: tr("Duże") },
     ],
     onChange: (v) => set("density", v),
   });
@@ -77,10 +81,10 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
     }).el;
   const cols = createSegmented({
     full: true,
-    label: "Kolumny",
+    label: tr("Kolumny"),
     value: String(get("cols") || 0),
     options: [
-      { value: "0", label: "Auto" },
+      { value: "0", label: tr("Auto") },
       { value: "4", label: "4" },
       { value: "6", label: "6" },
       { value: "8", label: "8" },
@@ -91,83 +95,83 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
   });
   const iconStyle = createSegmented({
     full: true,
-    label: "Wygląd ikon",
+    label: tr("Wygląd ikon"),
     value: get("iconStyle") || "neon",
     options: [
       { value: "neon", label: "Neon", icon: "lightbulb" },
-      { value: "plate", label: "Płytki", icon: "square" },
-      { value: "glyph", label: "Symbole", icon: "circle-dot" },
+      { value: "plate", label: tr("Płytki"), icon: "square" },
+      { value: "glyph", label: tr("Symbole"), icon: "circle-dot" },
     ],
     onChange: (v) => set("iconStyle", v),
   });
   const idle = createSegmented({
     full: true,
-    label: "Odtwarzacz przy bezczynności",
+    label: tr("Odtwarzacz przy bezczynności"),
     value: String(get("playerIdle") || 0),
     options: [
-      { value: "0", label: "Nigdy" },
-      { value: "60", label: "1 min" },
-      { value: "120", label: "2 min" },
-      { value: "300", label: "5 min" },
+      { value: "0", label: tr("Nigdy") },
+      { value: "60", label: tr("1 min") },
+      { value: "120", label: tr("2 min") },
+      { value: "300", label: tr("5 min") },
     ],
     onChange: (v) => set("playerIdle", Number(v)),
   });
   const rest = createSegmented({
     full: true,
-    label: "Ekran spoczynku",
+    label: tr("Ekran spoczynku"),
     value: String(get("restIdle") || 0),
     options: [
-      { value: "0", label: "Nigdy" },
-      { value: "60", label: "1 min" },
-      { value: "120", label: "2 min" },
-      { value: "300", label: "5 min" },
-      { value: "600", label: "10 min" },
+      { value: "0", label: tr("Nigdy") },
+      { value: "60", label: tr("1 min") },
+      { value: "120", label: tr("2 min") },
+      { value: "300", label: tr("5 min") },
+      { value: "600", label: tr("10 min") },
     ],
     onChange: (v) => set("restIdle", Number(v)),
   });
   const restNow = here ? h("button", { class: "btn btn-soft", type: "button", onClick: () => {
     afterSettings(() => import("./rest.js").then((m) => m.openRest()));
-  } }, icon("moon"), "Pokaż teraz") : null;
-  const unify = here && !isGuest() ? h("button", { class: "btn btn-soft", type: "button", onClick: () => unifyIcons() }, icon("app-window"), "Użyj prawdziwych ikon aplikacji") : null;
+  } }, icon("moon"), tr("Pokaż teraz")) : null;
+  const unify = here && !isGuest() ? h("button", { class: "btn btn-soft", type: "button", onClick: () => unifyIcons() }, icon("app-window"), tr("Użyj prawdziwych ikon aplikacji")) : null;
   const touch = kind !== "desktop";
   return [
-    section("Motyw", here && !editor ? "Dotyczy tylko tego urządzenia. Telefon i tablet ustawisz też z komputera, w sekcji Urządzenia." : "", theme.el),
-    section("Akcent", "", accent.el),
-    section("Kafelki", "", density.el, t("labels", "Podpisy na kafelkach", "Wyłącz, jeśli wolisz same ikony", "type")),
+    section(tr("Motyw"), here && !editor ? tr("Dotyczy tylko tego urządzenia. Telefon i tablet ustawisz też z komputera, w sekcji Urządzenia.") : "", theme.el),
+    section(tr("Akcent"), "", accent.el),
+    section(tr("Kafelki"), "", density.el, t("labels", tr("Podpisy na kafelkach"), tr("Wyłącz, jeśli wolisz same ikony"), "type")),
     section(
-      "Siatka",
-      "Auto dobiera liczbę kolumn do szerokości ekranu. Stała liczba przydaje się, gdy chcesz ułożyć panel jak planszę.",
+      tr("Siatka"),
+      tr("Auto dobiera liczbę kolumn do szerokości ekranu. Stała liczba przydaje się, gdy chcesz ułożyć panel jak planszę."),
       cols.el,
-      t("fit", "Większe kafelki, gdy jest ich mało", "Strona z kilkoma przyciskami wypełnia ekran większymi kafelkami. Działa przy kolumnach Auto.", "maximize-2")
+      t("fit", tr("Większe kafelki, gdy jest ich mało"), tr("Strona z kilkoma przyciskami wypełnia ekran większymi kafelkami. Działa przy kolumnach Auto."), "maximize-2")
     ),
     isGuest() || !here || editor
       ? null
       : section(
-          "Strony",
+          tr("Strony"),
           "",
-          t("autoPage", "Strona podąża za programem", "Gdy na komputerze przejdziesz do programu przypisanego stronie (w oknie edycji strony), panel sam ją pokaże, a potem wróci", "focus")
+          t("autoPage", tr("Strona podąża za programem"), tr("Gdy na komputerze przejdziesz do programu przypisanego stronie (w oknie edycji strony), panel sam ją pokaże, a potem wróci"), "focus")
         ),
-    section("Ikony", "Spójne ikony: neonowa płytka, kolorowa płytka albo sam symbol. Przyciski uruchamiające aplikacje mogą mieć jej prawdziwą ikonę z komputera.", iconStyle.el, unify),
-    section("Odtwarzacz", "Gdy gra muzyka, a nikt nie dotyka panelu, pokaż odtwarzacz na pełnym ekranie (zamknie się sam po zatrzymaniu muzyki).", idle.el),
-    section("Ekran spoczynku", "Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz.", rest.el, restNow ? h("div", {}, restNow) : null),
+    section(tr("Ikony"), tr("Spójne ikony: neonowa płytka, kolorowa płytka albo sam symbol. Przyciski uruchamiające aplikacje mogą mieć jej prawdziwą ikonę z komputera."), iconStyle.el, unify),
+    section(tr("Odtwarzacz"), tr("Gdy gra muzyka, a nikt nie dotyka panelu, pokaż odtwarzacz na pełnym ekranie (zamknie się sam po zatrzymaniu muzyki)."), idle.el),
+    section(tr("Ekran spoczynku"), tr("Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz."), rest.el, restNow ? h("div", {}, restNow) : null),
     isGuest() && here
       ? null
       : section(
-          "Dodatki",
+          tr("Dodatki"),
           "",
-          kind === "desktop" ? null : t("strip", "Pasek pracy", "Na telefonie nad tytułem strony: limit Claude, sesje i obciążenie komputera", "bot"),
-          t("miniFloat", "Pływający miniodtwarzacz", "Gdy gra muzyka, mały odtwarzacz nad dokiem (telefon, tablet i wąskie okno)", "music")
+          kind === "desktop" ? null : t("strip", tr("Pasek pracy"), tr("Na telefonie nad tytułem strony: limit Claude, sesje i obciążenie komputera"), "bot"),
+          t("miniFloat", tr("Pływający miniodtwarzacz"), tr("Gdy gra muzyka, mały odtwarzacz nad dokiem (telefon, tablet i wąskie okno)"), "music")
         ),
     section(
-      "Odczucia",
+      tr("Odczucia"),
       "",
-      t("bgImage", "Obraz w tle", "Ciemne szkło z turkusową i fioletową poświatą pod kafelkami (ciemny motyw, kolory Zorza, Ocean i Orchidea)", "image"),
-      t("artColor", "Kolory z okładki", "Tło panelu przyjmuje kolory okładki grającego utworu", "palette"),
-      touch ? t("holdConfirm", "Przytrzymaj, aby potwierdzić", "Na ekranie dotykowym przyciski z potwierdzeniem wykonują się po przytrzymaniu, bez okna „Na pewno?”", "hand") : null,
-      touch ? t("haptics", "Wibracje", "Krótka wibracja po naciśnięciu (telefony z Androidem)", "vibrate", (v) => v && haptic(20)) : null,
-      t("sounds", "Dźwięki", "Ciche kliknięcie i potwierdzenie", "volume-2"),
-      t("motion", "Ograniczony ruch", "Mniej animacji (system też może to wymusić)", "eye-off"),
-      touch ? t("wakeLock", "Nie wygaszaj ekranu", "Ekran tabletu zostaje włączony, gdy panel jest otwarty (wymaga HTTPS albo localhost)", "sun", () => emit("wake-lock")) : null
+      t("bgImage", tr("Obraz w tle"), tr("Ciemne szkło z turkusową i fioletową poświatą pod kafelkami (ciemny motyw, kolory Zorza, Ocean i Orchidea)"), "image"),
+      t("artColor", tr("Kolory z okładki"), tr("Tło panelu przyjmuje kolory okładki grającego utworu"), "palette"),
+      touch ? t("holdConfirm", tr("Przytrzymaj, aby potwierdzić"), tr("Na ekranie dotykowym przyciski z potwierdzeniem wykonują się po przytrzymaniu, bez okna „Na pewno?”"), "hand") : null,
+      touch ? t("haptics", tr("Wibracje"), tr("Krótka wibracja po naciśnięciu (telefony z Androidem)"), "vibrate", (v) => v && haptic(20)) : null,
+      t("sounds", tr("Dźwięki"), tr("Ciche kliknięcie i potwierdzenie"), "volume-2"),
+      t("motion", tr("Ograniczony ruch"), tr("Mniej animacji (system też może to wymusić)"), "eye-off"),
+      touch ? t("wakeLock", tr("Nie wygaszaj ekranu"), tr("Ekran tabletu zostaje włączony, gdy panel jest otwarty (wymaga HTTPS albo localhost)"), "sun", () => emit("wake-lock")) : null
     ),
   ];
 }
@@ -177,11 +181,11 @@ async function unifyIcons() {
   try {
     list = await suggestAppIcons();
   } catch (err) {
-    toast("Nie udało się wczytać listy aplikacji", { type: "err", detail: err.message });
+    toast(tr("Nie udało się wczytać listy aplikacji"), { type: "err", detail: err.message });
     return;
   }
   if (!list.length) {
-    toast("Wszystkie przyciski aplikacji mają już prawdziwe ikony", { type: "info", icon: "check" });
+    toast(tr("Wszystkie przyciski aplikacji mają już prawdziwe ikony"), { type: "info", icon: "check" });
     return;
   }
   const chosen = new Set(list.map((x) => x.button.id));
@@ -203,21 +207,21 @@ async function unifyIcons() {
     return row;
   });
   const dlg = openDialog({
-    title: "Prawdziwe ikony aplikacji",
-    subtitle: "Znalezione przyciski, które uruchamiają aplikacje z komputera",
+    title: tr("Prawdziwe ikony aplikacji"),
+    subtitle: tr("Znalezione przyciski, które uruchamiają aplikacje z komputera"),
     icon: "app-window",
     size: "md",
     body: h("div", { class: "list" }, rows),
     footer: (ctrl) => [
-      h("button", { class: "btn btn-ghost", type: "button", onClick: () => ctrl.close() }, "Anuluj"),
+      h("button", { class: "btn btn-ghost", type: "button", onClick: () => ctrl.close() }, tr("Anuluj")),
       h("span", { class: "spacer" }),
       h("button", { class: "btn btn-primary", type: "button", onClick: () => {
         const picked = list.filter((x) => chosen.has(x.button.id)).map((x) => ({ id: x.button.id, appIcon: x.app.id }));
         ctrl.close();
         if (!picked.length) return;
         const undo = setAppIcons(picked);
-        toast(`Zmieniono ikony: ${picked.length}`, { type: "ok", icon: "app-window", action: { label: "Cofnij", onClick: undo } });
-      } }, icon("check"), "Zastosuj"),
+        toast(tr`Zmieniono ikony: ${picked.length}`, { type: "ok", icon: "app-window", action: { label: tr("Cofnij"), onClick: undo } });
+      } }, icon("check"), tr("Zastosuj")),
     ],
   });
   return dlg;
@@ -241,15 +245,15 @@ function tabPanel() {
         h(
           "div",
           { class: "list-item", dataset: { page: p.id } },
-          h("span", { class: "drag-handle li-grip", "aria-hidden": "true", "data-tip": "Przeciągnij, aby zmienić kolejność" }, icon("grip-vertical")),
+          h("span", { class: "drag-handle li-grip", "aria-hidden": "true", "data-tip": tr("Przeciągnij, aby zmienić kolejność") }, icon("grip-vertical")),
           h("span", { class: "li-icon" }, icon(pageIconName(p))),
           h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` })),
           h(
             "span",
             { class: "step-tools" },
-            h("button", { class: "icon-btn plain sm", type: "button", "aria-label": "Wyżej", disabled: i === 0, onClick: () => { movePage(i, i - 1); paint(); } }, icon("chevron-up")),
-            h("button", { class: "icon-btn plain sm", type: "button", "aria-label": "Niżej", disabled: i === ps.length - 1, onClick: () => { movePage(i, i + 1); paint(); } }, icon("chevron-down")),
-            h("button", { class: "icon-btn plain sm", type: "button", "aria-label": `Edytuj stronę ${p.name}`, onClick: () => openPageDialog(p.id) }, icon("pencil"))
+            h("button", { class: "icon-btn plain sm", type: "button", "aria-label": tr("Wyżej"), disabled: i === 0, onClick: () => { movePage(i, i - 1); paint(); } }, icon("chevron-up")),
+            h("button", { class: "icon-btn plain sm", type: "button", "aria-label": tr("Niżej"), disabled: i === ps.length - 1, onClick: () => { movePage(i, i + 1); paint(); } }, icon("chevron-down")),
+            h("button", { class: "icon-btn plain sm", type: "button", "aria-label": tr`Edytuj stronę ${p.name}`, onClick: () => openPageDialog(p.id) }, icon("pencil"))
           )
         )
       )
@@ -270,33 +274,34 @@ function tabPanel() {
   panelOff?.();
   panelOff = on("config", () => list.isConnected && paint());
   return [
-    section("Nazwa panelu", "Widoczna w nagłówku na wszystkich urządzeniach.", name),
-    section("Strony", "Kolejność stron w zakładkach. Przeciągnij stronę za uchwyt albo użyj strzałek.", list, h("button", { class: "btn btn-soft", type: "button", onClick: () => openNewPageDialog() }, icon("plus"), "Nowa strona")),
+    section(tr("Język"), tr("Jeden język dla całego Deckly: panelu na wszystkich urządzeniach, powiadomień i menu ikony. Auto bierze język systemu."), langChoice()),
+    section(tr("Nazwa panelu"), tr("Widoczna w nagłówku na wszystkich urządzeniach."), name),
+    section(tr("Strony"), tr("Kolejność stron w zakładkach. Przeciągnij stronę za uchwyt albo użyj strzałek."), list, h("button", { class: "btn btn-soft", type: "button", onClick: () => openNewPageDialog() }, icon("plus"), tr("Nowa strona"))),
   ];
 }
 
 function tabSecurity() {
   const pinSet = Boolean(state.config.settings.pinSet);
-  const p1 = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": "Nowy PIN" });
-  const p2 = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": "Powtórz PIN" });
+  const p1 = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": tr("Nowy PIN") });
+  const p2 = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": tr("Powtórz PIN") });
   for (const el of [p1, p2]) el.addEventListener("input", () => (el.value = el.value.replace(/\D/g, "")));
-  const save = h("button", { class: "btn btn-primary", type: "button" }, icon("shield-check"), pinSet ? "Zmień PIN" : "Ustaw PIN");
+  const save = h("button", { class: "btn btn-primary", type: "button" }, icon("shield-check"), pinSet ? tr("Zmień PIN") : tr("Ustaw PIN"));
   save.addEventListener("click", async () => {
-    if (!/^\d{4,12}$/.test(p1.value)) return toast("PIN musi mieć od 4 do 12 cyfr", { type: "err" });
+    if (!/^\d{4,12}$/.test(p1.value)) return toast(tr("PIN musi mieć od 4 do 12 cyfr"), { type: "err" });
     if (p1.value !== p2.value) {
       animate(p2, [{ transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 280 });
-      return toast("PIN-y się różnią", { type: "err" });
+      return toast(tr("PIN-y się różnią"), { type: "err" });
     }
     save.classList.add("is-loading");
     try {
       await api("/pin", { method: "POST", body: { pin: p1.value } });
       setPin(p1.value);
       state.config.settings.pinSet = true;
-      toast("PIN ustawiony", { type: "ok", icon: "shield-check", detail: "Inne urządzenia poproszą o PIN przy następnym połączeniu." });
+      toast(tr("PIN ustawiony"), { type: "ok", icon: "shield-check", detail: tr("Inne urządzenia poproszą o PIN przy następnym połączeniu.") });
       p1.value = p2.value = "";
       emit("settings-tab", "security");
     } catch (err) {
-      toast("Nie udało się ustawić PIN-u", { type: "err", detail: err.message });
+      toast(tr("Nie udało się ustawić PIN-u"), { type: "err", detail: err.message });
     } finally {
       save.classList.remove("is-loading");
     }
@@ -306,19 +311,19 @@ function tabSecurity() {
         class: "btn btn-ghost danger",
         type: "button",
         onClick: async () => {
-          const ok = await confirmDialog({ title: "Usunąć PIN?", message: "Każdy w Twojej sieci Wi-Fi będzie mógł sterować komputerem.", confirmText: "Usuń PIN", danger: true });
+          const ok = await confirmDialog({ title: tr("Usunąć PIN?"), message: tr("Każdy w Twojej sieci Wi-Fi będzie mógł sterować komputerem."), confirmText: tr("Usuń PIN"), danger: true });
           if (!ok) return;
           try {
             await api("/pin", { method: "POST", body: { pin: "" } });
             setPin("");
             state.config.settings.pinSet = false;
-            toast("PIN usunięty", { type: "info", icon: "lock-open" });
+            toast(tr("PIN usunięty"), { type: "info", icon: "lock-open" });
             emit("settings-tab", "security");
           } catch (err) {
-            toast("Nie udało się", { type: "err", detail: err.message });
+            toast(tr("Nie udało się"), { type: "err", detail: err.message });
           }
         },
-      }, icon("lock-open"), "Usuń PIN")
+      }, icon("lock-open"), tr("Usuń PIN"))
     : null;
 
   return [
@@ -326,74 +331,74 @@ function tabSecurity() {
       "div",
       { class: `note ${pinSet ? "" : "warn"}` },
       icon(pinSet ? "shield-check" : "shield-alert"),
-      h("div", {}, h("b", { text: pinSet ? "PIN jest ustawiony. " : "Panel nie ma PIN-u. " }), pinSet ? "Nowe urządzenia muszą go podać, a po 5 błędnych próbach urządzenie musi chwilę odczekać." : "Każdy w tej samej sieci może uruchamiać akcje na komputerze. Ustaw PIN, zwłaszcza jeśli masz polecenia albo wyłączanie komputera.")
+      h("div", {}, h("b", { text: pinSet ? tr("PIN jest ustawiony.") : tr("Panel nie ma PIN-u.") }), " ", pinSet ? tr("Nowe urządzenia muszą go podać, a po 5 błędnych próbach urządzenie musi chwilę odczekać.") : tr("Każdy w tej samej sieci może uruchamiać akcje na komputerze. Ustaw PIN, zwłaszcza jeśli masz polecenia albo wyłączanie komputera."))
     ),
-    section("PIN", "Od 4 do 12 cyfr. To urządzenie zapamięta go samo.", h("div", { class: "pin-setup" }, p1, p2, h("div", { class: "btn-row" }, remove, save))),
+    section("PIN", tr("Od 4 do 12 cyfr. To urządzenie zapamięta go samo."), h("div", { class: "pin-setup" }, p1, p2, h("div", { class: "btn-row" }, remove, save))),
     guestSection(pinSet),
     section(
-      "Ochrona sieci",
+      tr("Ochrona sieci"),
       "",
       h("ul", { class: "check-list" },
-        h("li", {}, icon("check"), "Panel działa tylko w Twojej sieci domowej, nie udostępniaj go w internecie."),
-        h("li", {}, icon("check"), "Obce strony internetowe nie mogą wysyłać poleceń do panelu."),
-        h("li", {}, icon("check"), "Polecenia są przekazywane bezpiecznie, nikt nie dopisze do nich niczego po drodze."))
+        h("li", {}, icon("check"), tr("Panel działa tylko w Twojej sieci domowej, nie udostępniaj go w internecie.")),
+        h("li", {}, icon("check"), tr("Obce strony internetowe nie mogą wysyłać poleceń do panelu.")),
+        h("li", {}, icon("check"), tr("Polecenia są przekazywane bezpiecznie, nikt nie dopisze do nich niczego po drodze.")))
     ),
   ];
 }
 
 function guestSection(pinSet) {
   if (!pinSet) {
-    return section("Tryb gościa", "", h("div", { class: "note" }, icon("user"), h("span", { text: "Najpierw ustaw PIN administratora. Potem możesz dać domownikom lub gościom osobny PIN: zobaczą tylko wybrane strony i nie zmienią układu." })));
+    return section(tr("Tryb gościa"), "", h("div", { class: "note" }, icon("user"), h("span", { text: tr("Najpierw ustaw PIN administratora. Potem możesz dać domownikom lub gościom osobny PIN: zobaczą tylko wybrane strony i nie zmienią układu.") })));
   }
   const g = state.config.settings.guest || null;
   let chosen = g?.pages?.length ? [...g.pages] : pages()[0] ? [pages()[0].id] : [];
-  const pin = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: g ? "Bez zmian" : "••••", "aria-label": "PIN gościa" });
+  const pin = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: g ? tr("Bez zmian") : "••••", "aria-label": tr("PIN gościa") });
   pin.addEventListener("input", () => (pin.value = pin.value.replace(/\D/g, "")));
   const chips = createChips({
-    label: "Strony widoczne dla gościa",
+    label: tr("Strony widoczne dla gościa"),
     values: chosen,
     options: pages().map((p) => ({ value: p.id, label: p.name, icon: pageIconName(p) })),
     onChange: (v) => (chosen = v),
   });
-  const save = h("button", { class: "btn btn-primary", type: "button" }, icon("users"), g ? "Zapisz" : "Włącz tryb gościa");
+  const save = h("button", { class: "btn btn-primary", type: "button" }, icon("users"), g ? tr("Zapisz") : tr("Włącz tryb gościa"));
   save.addEventListener("click", async () => {
-    if (pin.value && !/^\d{4,12}$/.test(pin.value)) return toast("PIN gościa musi mieć od 4 do 12 cyfr", { type: "err" });
+    if (pin.value && !/^\d{4,12}$/.test(pin.value)) return toast(tr("PIN gościa musi mieć od 4 do 12 cyfr"), { type: "err" });
     if (!g && !pin.value) {
       pin.focus();
-      return toast("Podaj PIN gościa", { type: "err" });
+      return toast(tr("Podaj PIN gościa"), { type: "err" });
     }
-    if (!chosen.length) return toast("Wybierz co najmniej jedną stronę", { type: "err" });
+    if (!chosen.length) return toast(tr("Wybierz co najmniej jedną stronę"), { type: "err" });
     save.classList.add("is-loading");
     try {
       const res = await api("/guest", { method: "POST", body: { pin: pin.value || undefined, pages: chosen } });
       state.config.settings.guest = res.guest;
-      toast(g ? "Zapisano tryb gościa" : "Tryb gościa włączony", { type: "ok", icon: "users", detail: `Gość widzi: ${chosen.length} ${plural(chosen.length, "stronę", "strony", "stron")}. Wpisuje swój PIN zamiast Twojego.` });
+      toast(g ? tr("Zapisano tryb gościa") : tr("Tryb gościa włączony"), { type: "ok", icon: "users", detail: tr`Gość widzi: ${chosen.length} ${plural(chosen.length, "stronę", "strony", "stron")}. Wpisuje swój PIN zamiast Twojego.` });
       emit("settings-tab", "security");
     } catch (err) {
-      toast("Nie udało się zapisać", { type: "err", detail: err.message });
+      toast(tr("Nie udało się zapisać"), { type: "err", detail: err.message });
     } finally {
       save.classList.remove("is-loading");
     }
   });
   const off = g
     ? h("button", { class: "btn btn-ghost danger", type: "button", onClick: async () => {
-        const ok = await confirmDialog({ title: "Wyłączyć tryb gościa?", message: "PIN gościa przestanie działać, a otwarte panele gości się rozłączą.", confirmText: "Wyłącz", danger: true, iconName: "log-out" });
+        const ok = await confirmDialog({ title: tr("Wyłączyć tryb gościa?"), message: tr("PIN gościa przestanie działać, a otwarte panele gości się rozłączą."), confirmText: tr("Wyłącz"), danger: true, iconName: "log-out" });
         if (!ok) return;
         try {
           await api("/guest", { method: "POST", body: { remove: true } });
           delete state.config.settings.guest;
-          toast("Tryb gościa wyłączony", { type: "info", icon: "log-out" });
+          toast(tr("Tryb gościa wyłączony"), { type: "info", icon: "log-out" });
           emit("settings-tab", "security");
         } catch (err) {
-          toast("Nie udało się", { type: "err", detail: err.message });
+          toast(tr("Nie udało się"), { type: "err", detail: err.message });
         }
-      } }, icon("log-out"), "Wyłącz")
+      } }, icon("log-out"), tr("Wyłącz"))
     : null;
   return section(
-    "Tryb gościa",
-    g ? "Włączony. Gość uruchamia przyciski tylko ze swoich stron, steruje muzyką i głośnością. Nie widzi historii, monitora ani ustawień i nie edytuje panelu." : "Osobny PIN dla domowników lub gości: tylko wybrane strony, bez edycji, historii, monitora i narzędzi.",
-    h("div", { class: "field" }, h("span", { class: "field-label", text: "Strony gościa" }), chips.el),
-    h("div", { class: "field" }, h("span", { class: "field-label", text: g ? "Nowy PIN gościa (opcjonalnie)" : "PIN gościa" }), h("div", { class: "pin-setup" }, pin, h("div", { class: "btn-row" }, off, save)))
+    tr("Tryb gościa"),
+    g ? tr("Włączony. Gość uruchamia przyciski tylko ze swoich stron, steruje muzyką i głośnością. Nie widzi historii, monitora ani ustawień i nie edytuje panelu.") : tr("Osobny PIN dla domowników lub gości: tylko wybrane strony, bez edycji, historii, monitora i narzędzi."),
+    h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Strony gościa") }), chips.el),
+    h("div", { class: "field" }, h("span", { class: "field-label", text: g ? tr("Nowy PIN gościa (opcjonalnie)") : tr("PIN gościa") }), h("div", { class: "pin-setup" }, pin, h("div", { class: "btn-row" }, off, save)))
   );
 }
 
@@ -411,29 +416,29 @@ function installGuide() {
   const host = h("div", { class: "install-steps" });
   const STEPS = {
     ios: [
-      ["Otwórz adres panelu w Safari (na iPhonie i iPadzie musi to być Safari).", "globe"],
-      ["Stuknij Udostępnij, czyli kwadrat ze strzałką w górę (na iPadzie u góry, na iPhonie na dole).", "share-2"],
-      ["Wybierz Do ekranu głównego i potwierdź Dodaj.", "plus"],
-      ["Otwieraj panel ikoną z ekranu głównego. Działa wtedy na pełnym ekranie, bez paska Safari.", "smartphone"],
+      [tr("Otwórz adres panelu w Safari (na iPhonie i iPadzie musi to być Safari)."), "globe"],
+      [tr("Stuknij Udostępnij, czyli kwadrat ze strzałką w górę (na iPadzie u góry, na iPhonie na dole)."), "share-2"],
+      [tr("Wybierz Do ekranu głównego i potwierdź Dodaj."), "plus"],
+      [tr("Otwieraj panel ikoną z ekranu głównego. Działa wtedy na pełnym ekranie, bez paska Safari."), "smartphone"],
     ],
     android: [
-      ["Otwórz adres panelu w Chrome.", "globe"],
-      ["Stuknij menu ⋮ w prawym górnym rogu i wybierz Dodaj do ekranu głównego.", "ellipsis-vertical"],
-      ["Potwierdź Dodaj. Ikona panelu pojawi się na ekranie głównym.", "plus"],
-      ["W panelu stuknij Pełny ekran (ikona w górnym pasku), żeby ukryć pasek przeglądarki.", "maximize"],
+      [tr("Otwórz adres panelu w Chrome."), "globe"],
+      [tr("Stuknij menu ⋮ w prawym górnym rogu i wybierz Dodaj do ekranu głównego."), "ellipsis-vertical"],
+      [tr("Potwierdź Dodaj. Ikona panelu pojawi się na ekranie głównym."), "plus"],
+      [tr("W panelu stuknij Pełny ekran (ikona w górnym pasku), żeby ukryć pasek przeglądarki."), "maximize"],
     ],
     pc: [
-      ["W Chrome lub Edge kliknij ikonę Zainstaluj na końcu paska adresu (albo przycisk poniżej).", "download"],
-      ["Panel otworzy się w osobnym oknie, bez kart i paska adresu, jak zwykła aplikacja.", "app-window"],
-      ["Na komputerze z panelem możesz też dodać skrót na pulpicie i autostart (niżej).", "monitor"],
+      [tr("W Chrome lub Edge kliknij ikonę Zainstaluj na końcu paska adresu (albo przycisk poniżej)."), "download"],
+      [tr("Panel otworzy się w osobnym oknie, bez kart i paska adresu, jak zwykła aplikacja."), "app-window"],
+      [onWindows ? tr("Na komputerze z panelem możesz też dodać skrót na pulpicie i autostart (niżej).") : tr("Na komputerze z panelem możesz też włączyć autostart (niżej)."), "monitor"],
     ],
   };
   const tips = {
-    ios: "Tablet jako stały panel: Ustawienia > Ekran i jasność > Autoblokada: Nigdy (albo Dostęp nadzorowany, żeby zablokować tablet na panelu).",
-    android: "Chrome doda zwykły skrót do strony. Panel działa tak samo, tylko pełny ekran włączasz przyciskiem w panelu.",
+    ios: tr("Tablet jako stały panel: Ustawienia > Ekran i jasność > Autoblokada: Nigdy (albo Dostęp nadzorowany, żeby zablokować tablet na panelu)."),
+    android: tr("Chrome doda zwykły skrót do strony. Panel działa tak samo, tylko pełny ekran włączasz przyciskiem w panelu."),
     pc: "",
   };
-  const installBtn = h("button", { class: "btn btn-primary", type: "button", hidden: true }, icon("download"), "Zainstaluj panel jako aplikację");
+  const installBtn = h("button", { class: "btn btn-primary", type: "button", hidden: true }, icon("download"), tr("Zainstaluj panel jako aplikację"));
   installBtn.addEventListener("click", async () => {
     const ev = state.installPrompt;
     if (!ev) return;
@@ -455,12 +460,12 @@ function installGuide() {
   const pf = detectPlatform();
   const seg = createSegmented({
     full: true,
-    label: "Urządzenie",
+    label: tr("Urządzenie"),
     value: pf,
     options: [
       { value: "ios", label: "iPhone / iPad", icon: "tablet" },
       { value: "android", label: "Android", icon: "smartphone" },
-      { value: "pc", label: "Komputer", icon: "laptop" },
+      { value: "pc", label: tr("Komputer"), icon: "laptop" },
     ],
     onChange: paint,
   });
@@ -473,23 +478,23 @@ function installGuide() {
 }
 
 function startupSection() {
-  const body = h("div", { class: "form-stack" }, h("p", { class: "field-hint", text: "Sprawdzam…" }));
+  const body = h("div", { class: "form-stack" }, h("p", { class: "field-hint", text: tr("Sprawdzam…") }));
   (async () => {
     let st;
     try {
       st = await api("/system/startup");
     } catch {
-      body.replaceChildren(h("p", { class: "field-hint", text: "Nie udało się sprawdzić ustawień uruchamiania." }));
+      body.replaceChildren(h("p", { class: "field-hint", text: tr("Nie udało się sprawdzić ustawień uruchamiania.") }));
       return;
     }
     if (!st.local) {
-      body.replaceChildren(h("div", { class: "note" }, icon("monitor"), h("span", { text: `Autostart, skróty i zamykanie ustawisz na komputerze z panelem: kliknij ikonę Deckly w zasobniku albo otwórz tam http://localhost:${state.info?.port || 7788}.` })));
+      body.replaceChildren(h("div", { class: "note" }, icon("monitor"), h("span", { text: can("tray") ? tr`Autostart, skróty i zamykanie ustawisz na komputerze z panelem: kliknij ikonę Deckly w zasobniku albo otwórz tam http://localhost:${state.info?.port || 7788}.` : tr`Autostart i zamykanie ustawisz na komputerze z panelem: otwórz tam http://localhost:${state.info?.port || 7788}.` })));
       return;
     }
     const MSG = {
-      autostart: (on) => (on ? "Deckly uruchomi się razem z Windows" : "Autostart wyłączony"),
-      desktop: (on) => (on ? "Dodano skrót na pulpicie" : "Usunięto skrót z pulpitu"),
-      startmenu: (on) => (on ? "Deckly jest w menu Start" : "Usunięto z menu Start"),
+      autostart: (on) => (on ? onWindows ? tr("Deckly uruchomi się razem z Windows") : tr("Deckly uruchomi się razem z komputerem") : tr("Autostart wyłączony")),
+      desktop: (on) => (on ? tr("Dodano skrót na pulpicie") : tr("Usunięto skrót z pulpitu")),
+      startmenu: (on) => (onWindows ? (on ? tr("Deckly jest w menu Start") : tr("Usunięto z menu Start")) : on ? tr("Deckly jest w menu programów") : tr("Usunięto z menu programów")),
     };
     const set = async (patch, row) => {
       const [key] = Object.keys(patch);
@@ -497,25 +502,30 @@ function startupSection() {
         const res = await api("/system/startup", { method: "POST", body: patch });
         toast(MSG[key](res[key]), { type: "ok", icon: "check" });
       } catch (err) {
-        toast("Nie udało się zapisać", { type: "err", detail: err.message });
+        toast(tr("Nie udało się zapisać"), { type: "err", detail: err.message });
         row?.set?.(!patch[key]);
       }
     };
-    const auto = toggleRow({ title: "Uruchamiaj z Windows", desc: "Po zalogowaniu startuje w tle, z ikoną w zasobniku obok zegara", iconName: "power", checked: st.autostart, onChange: (v) => set({ autostart: v }, auto) });
-    const desk = toggleRow({ title: "Skrót na pulpicie", desc: "Dwuklik uruchamia Deckly i otwiera okno panelu", iconName: "monitor", checked: st.desktop, onChange: (v) => set({ desktop: v }, desk) });
-    const menu = toggleRow({ title: "Skrót w menu Start", desc: "Deckly w menu Start i wyszukiwarce Windows, jak zwykła aplikacja", iconName: "app-window", checked: Boolean(st.startmenu), onChange: (v) => set({ startmenu: v }, menu) });
-    body.replaceChildren(auto.el, desk.el, menu.el, appControls(st.tray));
+    const auto = toggleRow({ title: onWindows ? tr("Uruchamiaj z Windows") : tr("Uruchamiaj razem z komputerem"), desc: can("tray") ? tr("Po zalogowaniu startuje w tle, z ikoną w zasobniku obok zegara") : tr("Po zalogowaniu startuje w tle"), iconName: "power", checked: st.autostart, onChange: (v) => set({ autostart: v }, auto) });
+    const desk = toggleRow({ title: tr("Skrót na pulpicie"), desc: tr("Dwuklik uruchamia Deckly i otwiera okno panelu"), iconName: "monitor", checked: st.desktop, onChange: (v) => set({ desktop: v }, desk) });
+    const menu = toggleRow({ title: onWindows ? tr("Skrót w menu Start") : tr("W menu programów"), desc: onWindows ? tr("Deckly w menu Start i wyszukiwarce Windows, jak zwykła aplikacja") : tr("Deckly na liście programów, jak zwykła aplikacja"), iconName: "app-window", checked: Boolean(st.startmenu), onChange: (v) => set({ startmenu: v }, menu) });
+    body.replaceChildren(...[auto.el, offers("shortcuts", "desktop") && desk.el, offers("shortcuts", "startmenu") && menu.el, appControls(st)].filter(Boolean));
   })();
   return body;
 }
 
-function appControls(tray) {
+const runText = ({ tray, managed }) => {
+  if (can("tray")) return tray ? tr("Działa w tle z ikoną w zasobniku: kliknięcie ikony otwiera panel, prawy przycisk to menu.") : tr("Teraz działa w oknie konsoli. Ze skrótu albo z autostartu uruchomi się w tle, z ikoną w zasobniku.");
+  return managed ? tr("Działa w tle. Panel otworzysz z menu programów albo poleceniem deckly w terminalu.") : tr("Teraz działa w oknie terminala. Z autostartu uruchomi się w tle.");
+};
+
+function appControls(st) {
   const quit = async (restart) => {
     if (!restart) {
       const ok = await confirmDialog({
-        title: "Zamknąć Deckly?",
-        message: "Panel przestanie działać na wszystkich urządzeniach, dopóki nie uruchomisz go ponownie (skrótem albo razem z Windows).",
-        confirmText: "Zamknij",
+        title: tr("Zamknąć Deckly?"),
+        message: onWindows ? tr("Panel przestanie działać na wszystkich urządzeniach, dopóki nie uruchomisz go ponownie (skrótem albo razem z Windows).") : tr("Panel przestanie działać na wszystkich urządzeniach, dopóki nie uruchomisz go ponownie."),
+        confirmText: tr("Zamknij"),
         danger: true,
         iconName: "power",
       });
@@ -523,9 +533,9 @@ function appControls(tray) {
     }
     try {
       await api("/app/quit", { method: "POST", body: { restart } });
-      toast(restart ? "Uruchamiam ponownie. Panel połączy się sam za kilka sekund" : "Deckly się zamyka", { type: "ok", icon: restart ? "refresh-cw" : "power" });
+      toast(restart ? tr("Uruchamiam ponownie. Panel połączy się sam za kilka sekund") : tr("Deckly się zamyka"), { type: "ok", icon: restart ? "refresh-cw" : "power" });
     } catch (err) {
-      toast("Nie udało się", { type: "err", detail: err.message });
+      toast(tr("Nie udało się"), { type: "err", detail: err.message });
     }
   };
   return h(
@@ -534,13 +544,13 @@ function appControls(tray) {
     h(
       "p",
       { class: "field-hint" },
-      tray ? "Działa w tle z ikoną w zasobniku: kliknięcie ikony otwiera panel, prawy przycisk to menu." : "Teraz działa w oknie konsoli. Ze skrótu albo z autostartu uruchomi się w tle, z ikoną w zasobniku."
+      runText(st)
     ),
     h(
       "div",
       { class: "app-ctl-btns" },
-      h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => quit(true) }, icon("refresh-cw"), "Uruchom ponownie"),
-      h("button", { class: "btn btn-ghost btn-sm app-quit", type: "button", onClick: () => quit(false) }, icon("power"), "Zamknij Deckly")
+      h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => quit(true) }, icon("refresh-cw"), tr("Uruchom ponownie")),
+      h("button", { class: "btn btn-ghost btn-sm app-quit", type: "button", onClick: () => quit(false) }, icon("power"), tr("Zamknij Deckly"))
     )
   );
 }
@@ -549,52 +559,52 @@ function tabDevices() {
   const block = qrBlock();
   const bigBtn = h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => {
     afterSettings(openConnect);
-  } }, icon("maximize"), "Duży kod i połączone urządzenia");
+  } }, icon("maximize"), tr("Duży kod i połączone urządzenia"));
   return [
     isGuest() ? null : devicesBlock(section, lookSections),
-    section("Otwórz na telefonie lub tablecie", "Zeskanuj kod aparatem. Urządzenie musi być w tej samej sieci Wi-Fi co komputer.", h("div", { class: "qr-card" }, block.qr, block.addrs), h("div", {}, bigBtn)),
-    section(standalone() ? "Panel działa jako aplikacja" : "Zainstaluj jak aplikację", standalone() ? "To urządzenie ma już panel na ekranie głównym." : "Ikona na ekranie głównym, pełny ekran, bez paska przeglądarki.", ...(standalone() ? [] : installGuide())),
-    section("Uruchamianie na komputerze", "", startupSection()),
-    h("div", { class: "note" }, icon("info"), h("span", { text: "Telefon nie łączy się? Sprawdź, czy Zapora Windows pozwala programowi Node.js na dostęp w sieci prywatnej. Panel działa tylko w Twojej sieci domowej, nie udostępniaj go w internecie." })),
+    section(tr("Otwórz na telefonie lub tablecie"), tr("Zeskanuj kod aparatem. Urządzenie musi być w tej samej sieci Wi-Fi co komputer."), h("div", { class: "qr-card" }, block.qr, block.addrs), h("div", {}, bigBtn)),
+    section(standalone() ? tr("Panel działa jako aplikacja") : tr("Zainstaluj jak aplikację"), standalone() ? tr("To urządzenie ma już panel na ekranie głównym.") : tr("Ikona na ekranie głównym, pełny ekran, bez paska przeglądarki."), ...(standalone() ? [] : installGuide())),
+    section(tr("Uruchamianie na komputerze"), "", startupSection()),
+    h("div", { class: "note" }, icon("info"), h("span", { text: firewallText() })),
   ];
 }
 
 function tabBackup() {
-  const exportBtn = h("button", { class: "btn btn-soft", type: "button" }, icon("download"), "Pobierz kopię");
+  const exportBtn = h("button", { class: "btn btn-soft", type: "button" }, icon("download"), tr("Pobierz kopię"));
   exportBtn.addEventListener("click", async () => {
     try {
       const res = await fetch("/api/export", { headers: state.pin ? { "X-Pin": state.pin } : {} });
-      if (!res.ok) throw new Error(`Błąd ${res.status}`);
+      if (!res.ok) throw new Error(tr`Błąd ${res.status}`);
       const blob = await res.blob();
-      const a = h("a", { href: URL.createObjectURL(blob), download: `deckly-kopia-${new Date().toISOString().slice(0, 10)}.json` });
+      const a = h("a", { href: URL.createObjectURL(blob), download: tr`deckly-kopia-${new Date().toISOString().slice(0, 10)}.json` });
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      toast("Pobrano kopię", { type: "ok", icon: "download" });
+      toast(tr("Pobrano kopię"), { type: "ok", icon: "download" });
     } catch (err) {
-      toast("Nie udało się pobrać kopii", { type: "err", detail: err.message });
+      toast(tr("Nie udało się pobrać kopii"), { type: "err", detail: err.message });
     }
   });
   const file = h("input", { type: "file", accept: "application/json,.json", hidden: true });
-  const importBtn = h("button", { class: "btn btn-soft", type: "button", onClick: () => file.click() }, icon("upload"), "Wczytaj z pliku");
+  const importBtn = h("button", { class: "btn btn-soft", type: "button", onClick: () => file.click() }, icon("upload"), tr("Wczytaj z pliku"));
   file.addEventListener("change", async () => {
     const f = file.files?.[0];
     file.value = "";
     if (!f) return;
-    if (f.size > 1024 * 1024) return toast("Plik jest za duży (maks. 1 MB)", { type: "err" });
+    if (f.size > 1024 * 1024) return toast(tr("Plik jest za duży (maks. 1 MB)"), { type: "err" });
     let data;
     try {
       data = JSON.parse(await f.text());
     } catch {
-      return toast("Ten plik nie wygląda na kopię ustawień panelu", { type: "err" });
+      return toast(tr("Ten plik nie wygląda na kopię ustawień panelu"), { type: "err" });
     }
-    if (!Array.isArray(data.pages) || !data.pages.length) return toast("W pliku nie ma stron z przyciskami", { type: "err" });
+    if (!Array.isArray(data.pages) || !data.pages.length) return toast(tr("W pliku nie ma stron z przyciskami"), { type: "err" });
     const nb = data.pages.reduce((n, p) => n + (p.buttons?.length || 0), 0);
     const ok = await confirmDialog({
-      title: "Zastąpić konfigurację?",
-      message: `Plik zawiera ${data.pages.length} stron i ${nb} przycisków. Obecne strony i automatyzacje zostaną zastąpione (PIN zostaje bez zmian).`,
-      confirmText: "Wczytaj",
+      title: tr("Zastąpić konfigurację?"),
+      message: tr`Plik zawiera ${data.pages.length} stron i ${nb} przycisków. Obecne strony i automatyzacje zostaną zastąpione (PIN zostaje bez zmian).`,
+      confirmText: tr("Wczytaj"),
       danger: true,
       iconName: "upload",
     });
@@ -605,14 +615,14 @@ function tabBackup() {
       state.config = res.config;
       state.pageIndex = 0;
       emit("config", { source: "import" });
-      toast("Wczytano konfigurację", { type: "ok", icon: "upload" });
+      toast(tr("Wczytano konfigurację"), { type: "ok", icon: "upload" });
     } catch (err) {
-      toast("Plik ma błędy", { type: "err", detail: err.message });
+      toast(tr("Plik ma błędy"), { type: "err", detail: err.message });
     }
   });
   return [
-    section("Kopia zapasowa", "Plik ze stronami, przyciskami i automatyzacjami (bez PIN-u).", h("div", { class: "btn-row" }, exportBtn, importBtn, file)),
-    h("div", { class: "note" }, icon("info"), h("span", { text: "Przy każdym zapisie poprzednia wersja trafia do kopii zapasowej (plik config.bak.json obok programu)." })),
+    section(tr("Kopia zapasowa"), tr("Plik ze stronami, przyciskami i automatyzacjami (bez PIN-u)."), h("div", { class: "btn-row" }, exportBtn, importBtn, file)),
+    h("div", { class: "note" }, icon("info"), h("span", { text: tr("Przy każdym zapisie poprzednia wersja trafia do kopii zapasowej (plik config.bak.json obok programu).") })),
   ];
 }
 
@@ -620,18 +630,18 @@ function tabInfo() {
   const i = state.info || {};
   const kv = (k, v) => [h("dt", { text: k }), h("dd", { text: v })];
   const shortcuts = [
-    ["1-9", "Uruchom przycisk na stronie"],
-    ["← →  PgUp PgDn", "Poprzednia / następna strona"],
-    ["Ctrl + K  lub  /", "Szukaj (paleta poleceń)"],
-    ["E", "Tryb edycji"],
-    ["N", "Nowy przycisk (w trybie edycji)"],
-    ["Alt + strzałki", "Przesuń kafelek (w trybie edycji)"],
-    ["Shift + strzałki", "Zmień rozmiar kafelka (w trybie edycji)"],
-    ["P", "Odtwarzacz na pełnym ekranie"],
-    ["M", "Mikser głośności"],
-    ["Spacja  ← →  ↑ ↓", "W odtwarzaczu: pauza, przewijanie, głośność"],
-    ["F", "Pełny ekran"],
-    ["?", "Ta lista"],
+    ["1-9", tr("Uruchom przycisk na stronie")],
+    [tr("← →  PgUp PgDn"), tr("Poprzednia / następna strona")],
+    [tr("Ctrl + K  lub  /"), tr("Szukaj (paleta poleceń)")],
+    ["E", tr("Tryb edycji")],
+    ["N", tr("Nowy przycisk (w trybie edycji)")],
+    [tr("Alt + strzałki"), tr("Przesuń kafelek (w trybie edycji)")],
+    [tr("Shift + strzałki"), tr("Zmień rozmiar kafelka (w trybie edycji)")],
+    ["P", tr("Odtwarzacz na pełnym ekranie")],
+    ["M", tr("Mikser głośności")],
+    [tr("Spacja  ← →  ↑ ↓"), tr("W odtwarzaczu: pauza, przewijanie, głośność")],
+    ["F", tr("Pełny ekran")],
+    ["?", tr("Ta lista")],
   ];
   const tourBtn = h(
     "button",
@@ -643,13 +653,13 @@ function tabInfo() {
       },
     },
     icon("compass"),
-    "Pokaż samouczek"
+    tr("Pokaż samouczek")
   );
   return [
-    section("Samouczek", "Krótki przewodnik po panelu: kafelki, widżety, strony, monitor, edycja i skróty.", h("div", {}, tourBtn)),
-    section("Komputer", "", h("dl", { class: "kv" }, kv("Nazwa", i.hostname || "-"), kv("Wersja", i.version || "-"), kv("Adresy", (i.addresses || []).join(", ") || "-"), kv("Port", String(i.port || "-")), kv("Szybkie akcje", i.features?.worker ? "Tak" : "Nie, działają wolniej"), kv("Teraz odtwarzane", i.features?.media ? "Dostępne" : "Niedostępne"))),
-    section("Skróty klawiszowe", "", h("div", { class: "shortcut-list" }, shortcuts.flatMap(([k, d]) => [h("kbd", { class: "k", text: k }), h("span", { text: d })]))),
-    section("Licencje", "", h("p", { class: "field-hint", text: "Deckly: licencja MIT. Ikony: Lucide (ISC). Fonty: Sora, Inter, JetBrains Mono (SIL OFL). Wszystko działa lokalnie, bez internetu." })),
+    section(tr("Samouczek"), tr("Krótki przewodnik po panelu: kafelki, widżety, strony, monitor, edycja i skróty."), h("div", {}, tourBtn)),
+    section(tr("Komputer"), "", h("dl", { class: "kv" }, kv(tr("Nazwa"), i.hostname || "-"), kv(tr("Wersja"), i.version || "-"), kv(tr("Adresy"), (i.addresses || []).join(", ") || "-"), kv("Port", String(i.port || "-")), kv(tr("Szybkie akcje"), i.features?.worker ? tr("Tak") : tr("Nie, działają wolniej")), kv(tr("Teraz odtwarzane"), i.features?.media ? tr("Dostępne") : tr("Niedostępne")))),
+    section(tr("Skróty klawiszowe"), "", h("div", { class: "shortcut-list" }, shortcuts.flatMap(([k, d]) => [h("kbd", { class: "k", text: k }), h("span", { text: d })]))),
+    section(tr("Licencje"), "", h("p", { class: "field-hint", text: tr("Deckly: licencja MIT. Ikony: Lucide (ISC). Fonty: Sora, Inter, JetBrains Mono (SIL OFL). Wszystko działa lokalnie, bez internetu.") })),
   ];
 }
 
@@ -658,23 +668,23 @@ function tabPush() {
 }
 
 const TABS = [
-  { value: "look", label: "Wygląd", icon: "palette", color: "violet", desc: "Motyw, akcent, kafelki, wibracje", render: () => lookSections() },
-  { value: "panel", label: "Panel", icon: "layout-grid", color: "cyan", desc: "Nazwa panelu i kolejność stron", render: tabPanel },
-  { value: "security", label: "Bezpieczeństwo", icon: "shield", color: "green", desc: "PIN do panelu", render: tabSecurity },
-  { value: "devices", label: "Urządzenia", icon: "smartphone", color: "blue", desc: "Wygląd i strony na każdym urządzeniu, kod QR", render: tabDevices },
-  { value: "push", label: "Powiadomienia", icon: "bell-ring", color: "rose", desc: "Claude i limity na telefonie: powiadomienia i widżet", render: tabPush },
-  { value: "pc", label: "Komputer", icon: "monitor-cog", color: "cyan", desc: "Pasek zadań, tryb administratora", render: () => computerTab({ section, afterSettings }) },
-  { value: "smarthome", label: "Smarthome", icon: "lightbulb", color: "orange", desc: "Smart Life: lampki LED, gniazdka", render: tabSmarthome },
-  { value: "backup", label: "Kopia", icon: "archive", color: "gold", desc: "Eksport i import konfiguracji", render: tabBackup },
-  { value: "info", label: "Informacje", icon: "info", color: "slate", desc: "Samouczek, komputer, skróty klawiszowe", render: tabInfo },
-  { value: "support", label: "Wesprzyj", icon: "heart", color: "rose", desc: "Dobrowolne wsparcie na GitHubie", render: () => supportTab(section) },
+  { value: "look", label: tr("Wygląd"), icon: "palette", color: "violet", desc: tr("Motyw, akcent, kafelki, wibracje"), render: () => lookSections() },
+  { value: "panel", label: "Panel", icon: "layout-grid", color: "cyan", desc: tr("Język, nazwa i kolejność stron"), render: tabPanel },
+  { value: "security", label: tr("Bezpieczeństwo"), icon: "shield", color: "green", desc: tr("PIN do panelu"), render: tabSecurity },
+  { value: "devices", label: tr("Urządzenia"), icon: "smartphone", color: "blue", desc: tr("Wygląd i strony na każdym urządzeniu, kod QR"), render: tabDevices },
+  { value: "push", label: tr("Powiadomienia"), icon: "bell-ring", color: "rose", desc: tr("Claude i limity na telefonie: powiadomienia i widżet"), render: tabPush },
+  { value: "pc", label: tr("Komputer"), icon: "monitor-cog", color: "cyan", desc: onWindows ? tr("Pasek zadań, tryb administratora") : tr("Co tu działa i czego brakuje"), render: () => computerTab({ section, afterSettings }) },
+  { value: "smarthome", label: tr("Smarthome"), icon: "lightbulb", color: "orange", desc: tr("Smart Life: lampki LED, gniazdka"), render: tabSmarthome },
+  { value: "backup", label: tr("Kopia"), icon: "archive", color: "gold", desc: tr("Eksport i import konfiguracji"), render: tabBackup },
+  { value: "info", label: tr("Informacje"), icon: "info", color: "slate", desc: tr("Samouczek, komputer, skróty klawiszowe"), render: tabInfo },
+  { value: "support", label: tr("Wesprzyj"), icon: "heart", color: "rose", desc: tr("Dobrowolne wsparcie na GitHubie"), render: () => supportTab(section) },
 ];
 const tabs = () => (isGuest() ? TABS.filter((t) => t.value === "look" || t.value === "info") : TABS.filter((t) => t.value !== "support" || projectLinks().sponsor));
 
 function settingsMenu(onPick) {
   return h(
     "nav",
-    { class: "set-menu", "aria-label": "Sekcje ustawień" },
+    { class: "set-menu", "aria-label": tr("Sekcje ustawień") },
     tabs().map((t) =>
       h(
         "button",
@@ -705,7 +715,7 @@ function settingsNav(value, onPick) {
       h("span", { class: "set-nav-label", text: t.label })
     )
   );
-  const el = h("nav", { class: "set-nav", role: "tablist", "aria-orientation": "vertical", "aria-label": "Sekcje ustawień" }, ind, ...items);
+  const el = h("nav", { class: "set-nav", role: "tablist", "aria-orientation": "vertical", "aria-label": tr("Sekcje ustawień") }, ind, ...items);
   let pos = null;
   function place(anim = true) {
     const b = items.find((x) => x.dataset.value === value);
@@ -774,7 +784,7 @@ export function openSettings(tab) {
     current = v;
     const t = v ? tabs().find((x) => x.value === v) || tabs()[0] : null;
     if (nav) {
-      dlg.setTitle(t ? t.label : "Ustawienia");
+      dlg.setTitle(t ? t.label : tr("Ustawienia"));
       dlg.setBack(t ? () => show(null, -1) : null);
     } else if (seg.value !== t.value) {
       seg.set(t.value, false);
@@ -811,7 +821,7 @@ export function openSettings(tab) {
   }
 
   const dlg = openDialog({
-    title: "Ustawienia",
+    title: tr("Ustawienia"),
     icon: "settings",
     size: "xl",
     variant: nav ? "push" : "auto",

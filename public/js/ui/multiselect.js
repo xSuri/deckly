@@ -1,8 +1,9 @@
 import { h, icon, flip, plural } from "../utils.js";
 import { openPopover } from "./popover.js";
 import { buildListbox } from "./select.js";
+import { tr, forms } from "../i18n.js";
 
-export function createMultiSelect({ options, values = [], onChange, placeholder = "Wybierz…", label = "", maxChips = 4, searchable, unit = ["pozycja", "pozycje", "pozycji"] }) {
+export function createMultiSelect({ options, values = [], onChange, placeholder = tr("Wybierz…"), label = "", maxChips = 4, searchable, unit = forms("pozycja", "pozycje", "pozycji") }) {
   let sel = new Set(values);
   const chips = h("span", { class: "ms-chips" });
   const field = h(
@@ -40,7 +41,7 @@ export function createMultiSelect({ options, values = [], onChange, placeholder 
               "button",
               {
                 type: "button",
-                "aria-label": `Usuń ${o.label}`,
+                "aria-label": tr`Usuń ${o.label}`,
                 onClick: (e) => {
                   e.stopPropagation();
                   toggle(o.value);
@@ -87,7 +88,7 @@ export function createMultiSelect({ options, values = [], onChange, placeholder 
         const count = h("span", { class: "ms-count" });
         updateCount = () => {
           const n = sel.size;
-          count.textContent = n ? `${n} ${plural(n, ...unit)}` : "Nic nie wybrano";
+          count.textContent = n ? `${n} ${plural(n, ...unit)}` : tr("Nic nie wybrano");
         };
         const tools = [
           h(
@@ -103,7 +104,7 @@ export function createMultiSelect({ options, values = [], onChange, placeholder 
               },
             },
             icon("list-checks"),
-            "Wszystko"
+            tr("Wszystko")
           ),
           h(
             "button",
@@ -117,7 +118,7 @@ export function createMultiSelect({ options, values = [], onChange, placeholder 
                 updateCount();
               },
             },
-            "Wyczyść"
+            tr("Wyczyść")
           ),
           count,
         ];
@@ -125,7 +126,7 @@ export function createMultiSelect({ options, values = [], onChange, placeholder 
         updateCount();
         lb.focus({ keyboard: !ctrl.isSheet });
         const done = ctrl.isSheet
-          ? h("div", { class: "pop-foot" }, h("button", { class: "btn btn-primary btn-block", type: "button", onClick: () => ctrl.close() }, "Gotowe"))
+          ? h("div", { class: "pop-foot" }, h("button", { class: "btn btn-primary btn-block", type: "button", onClick: () => ctrl.close() }, tr("Gotowe")))
           : null;
         return h("div", { class: "lb-wrap" }, lb.node, done);
       },

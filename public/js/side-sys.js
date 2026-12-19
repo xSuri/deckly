@@ -3,14 +3,15 @@ import { api } from "./api.js";
 import { isGuest } from "./state.js";
 import { toast } from "./ui/toast.js";
 import { marquee } from "./ui/marquee.js";
+import { tr } from "./i18n.js";
 
-const LABELS = { cpu: "Procesor", ram: "Pamięć RAM", gpu: "Karta graficzna", temp: "Temperatura", net: "Sieć" };
+const LABELS = { cpu: tr("Procesor"), ram: tr("Pamięć RAM"), gpu: tr("Karta graficzna"), temp: tr("Temperatura"), net: tr("Sieć") };
 const DOTS = { cpu: "var(--cyan)", ram: "var(--violet)", gpu: "var(--pink)", temp: "var(--gold)", net: "var(--green)" };
 const TONES = { "#fb7185": "var(--rose)", "#fb923c": "var(--orange)" };
 const ROWS = 3;
 const coarse = matchMedia("(pointer: coarse)");
-const idleText = () => (coarse.matches ? "Dotknij wiersza, aby zobaczyć więcej" : "Kliknij wiersz, aby zobaczyć więcej");
-const backText = () => (coarse.matches ? "Dotknij obok, aby wrócić" : "Kliknij obok, aby wrócić");
+const idleText = () => (coarse.matches ? tr("Dotknij wiersza, aby zobaczyć więcej") : tr("Kliknij wiersz, aby zobaczyć więcej"));
+const backText = () => (coarse.matches ? tr("Dotknij obok, aby wrócić") : tr("Kliknij obok, aby wrócić"));
 
 export function mountSysFlip(card, rows, { netRows = () => null, onOpen = () => {} } = {}) {
   const front = rows.cpu.parentElement;
@@ -93,14 +94,14 @@ export function mountSysFlip(card, rows, { netRows = () => null, onOpen = () => 
     if (hoverKey) {
       const m = moreOf(hoverKey);
       if (m?.hint) return setFoot(`hint:${hoverKey}`, m.hint, DOTS[hoverKey]);
-      if (m?.more?.length) return setFoot(`hint:${hoverKey}`, "Kliknij, aby zobaczyć szczegóły", DOTS[hoverKey]);
-      if (data || hoverKey === "net") return setFoot(`hint:${hoverKey}`, "Kliknij, aby otworzyć monitor", DOTS[hoverKey]);
+      if (m?.more?.length) return setFoot(`hint:${hoverKey}`, tr("Kliknij, aby zobaczyć szczegóły"), DOTS[hoverKey]);
+      if (data || hoverKey === "net") return setFoot(`hint:${hoverKey}`, tr("Kliknij, aby otworzyć monitor"), DOTS[hoverKey]);
     }
     setFoot("idle", idleText());
   };
 
   const title = h("span", { class: "ssb-title", text: " " });
-  const closeBtn = h("button", { class: "ssb-close fx", type: "button", "aria-label": "Wróć do odczytów", "data-tip": "Wróć|Esc", onClick: (e) => (e.stopPropagation(), flip(null, { viaKeys: e.detail === 0 })) }, icon("chevron-left"), h("span", { class: "ssb-dot", "aria-hidden": "true" }), title);
+  const closeBtn = h("button", { class: "ssb-close fx", type: "button", "aria-label": tr("Wróć do odczytów"), "data-tip": tr("Wróć|Esc"), onClick: (e) => (e.stopPropagation(), flip(null, { viaKeys: e.detail === 0 })) }, icon("chevron-left"), h("span", { class: "ssb-dot", "aria-hidden": "true" }), title);
   const head = h("div", { class: "ssb-head" }, closeBtn);
   const rowEl = (r) => {
     const k = h("span", { class: "ssb-k", text: r.k });
@@ -149,9 +150,9 @@ export function mountSysFlip(card, rows, { netRows = () => null, onOpen = () => 
   const act = async (r) => {
     try {
       const res = await api("/sys/act", { method: "POST", body: { id: r.id } });
-      toast(res.result || "Gotowe");
+      toast(res.result || tr("Gotowe"));
     } catch (err) {
-      toast(err.message || "Nie udało się", { type: "err" });
+      toast(err.message || tr("Nie udało się"), { type: "err" });
     }
   };
 

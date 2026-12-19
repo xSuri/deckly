@@ -129,6 +129,7 @@ namespace DeckAdmin
             double at = Helper.Num(d, "at");
             long now = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
             if (double.IsNaN(at) || at < now - MAX_AGE_MS || at > now + SKEW_MS) return false;
+            Say.Use(Helper.Str(d, "lang"));
             string op = Helper.Str(d, "op");
             if (op == "uninstall")
             {
@@ -162,27 +163,27 @@ namespace DeckAdmin
         public static Result Run(string sid)
         {
             var r = new Result();
-            string step = "kopiowanie plików";
+            string step = Say.T("kopiowanie plików");
             try
             {
                 string target = TargetDir;
                 string exe = Path.Combine(target, "deck-admin.exe");
                 CopyFiles(target);
-                step = "rejestracja zadania";
+                step = Say.T("rejestracja zadania");
                 string output;
                 int code = Register(sid, exe, target, out output);
                 if (code != 0)
                 {
-                    r.Message = "Nie udało się zapisać zadania w harmonogramie Windows" + (output.Length > 0 ? ": " + output : "");
+                    r.Message = Say.T("Nie udało się zapisać zadania w harmonogramie Windows") + (output.Length > 0 ? ": " + output : "");
                     return r;
                 }
                 RemoveFormer();
                 r.Ok = true;
-                r.Message = "Tryb administratora będzie się włączał bez pytania";
+                r.Message = Say.T("Tryb administratora będzie się włączał bez pytania");
             }
             catch (Exception e)
             {
-                r.Message = "Nie udało się przygotować trybu administratora (" + step + "): " + Clip(e.Message, 200);
+                r.Message = Say.T("Nie udało się przygotować trybu administratora ({0}): {1}", step, Clip(e.Message, 200));
             }
             return r;
         }
@@ -270,7 +271,7 @@ namespace DeckAdmin
             {
                 try
                 {
-                    yes = ConfirmDialog.Show("Usunąć tryb administratora?", "Deckly prosi o usunięcie trybu administratora z tego komputera: zadania w Harmonogramie Windows i pomocnika z Program Files.\n\nZezwól, jeśli to Ty odinstalowujesz Deckly albo wyłączasz ten tryb na stałe.", 60);
+                    yes = ConfirmDialog.Show(Say.T("Usunąć tryb administratora?"), Say.T("Deckly prosi o usunięcie trybu administratora z tego komputera: zadania w Harmonogramie Windows i pomocnika z Program Files.") + "\n\n" + Say.T("Zezwól, jeśli to Ty odinstalowujesz Deckly albo wyłączasz ten tryb na stałe."), 60);
                 }
                 catch (Exception) { }
             });
@@ -361,7 +362,7 @@ namespace DeckAdmin
             x.Append("<Task version=\"1.3\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">\r\n");
             x.Append("  <RegistrationInfo>\r\n");
             x.Append("    <Author>Deckly</Author>\r\n");
-            x.Append("    <Description>Deckly: pomocnik administratora (wentylatory, czujniki, usługi). Deckly uruchamia go sam, bez okna UAC, gdy włączony jest tryb administratora.</Description>\r\n");
+            x.Append("    <Description>").Append(Say.T("Deckly: pomocnik administratora (wentylatory, czujniki, usługi). Deckly uruchamia go sam, bez okna UAC, gdy włączony jest tryb administratora.")).Append("</Description>\r\n");
             x.Append("  </RegistrationInfo>\r\n");
             x.Append("  <Principals>\r\n");
             x.Append("    <Principal id=\"Author\">\r\n");
@@ -457,7 +458,7 @@ namespace DeckAdmin
             int width = px(440);
 
             var form = new WF.Form();
-            form.Text = "Deckly, tryb administratora";
+            form.Text = Say.T("Deckly, tryb administratora");
             form.FormBorderStyle = WF.FormBorderStyle.FixedDialog;
             form.MaximizeBox = false;
             form.MinimizeBox = false;
@@ -484,8 +485,8 @@ namespace DeckAdmin
             var left = Text("", form.Font, width, px(18));
             left.ForeColor = SD.SystemColors.GrayText;
 
-            var no = Button("Nie zezwalaj", WF.DialogResult.No, px);
-            var yes = Button("Zezwól", WF.DialogResult.Yes, px);
+            var no = Button(Say.T("Nie zezwalaj"), WF.DialogResult.No, px);
+            var yes = Button(Say.T("Zezwól"), WF.DialogResult.Yes, px);
             var row = new WF.FlowLayoutPanel();
             row.FlowDirection = WF.FlowDirection.RightToLeft;
             row.WrapContents = false;
@@ -504,7 +505,7 @@ namespace DeckAdmin
             form.ActiveControl = no;
 
             int remaining = seconds;
-            Action paint = () => left.Text = "Jeśli nic nie wybierzesz, za " + remaining + " s okno odmówi samo.";
+            Action paint = () => left.Text = Say.T("Jeśli nic nie wybierzesz, za {0} s okno odmówi samo.", remaining);
             paint();
             var timer = new WF.Timer();
             timer.Interval = 1000;
@@ -642,7 +643,7 @@ namespace DeckAdmin
             }
             if (!IsAdmin())
             {
-                Log("Pomocnik nie ma uprawnień administratora");
+                Log(Say.T("Pomocnik nie ma uprawnień administratora"));
                 pipe.Dispose();
                 return 5;
             }
@@ -660,7 +661,7 @@ namespace DeckAdmin
                     Tick();
                     if (clock.ElapsedMilliseconds - Interlocked.Read(ref lastMsg) > SILENCE_MS)
                     {
-                        Log("Deckly nie odpowiada, wentylatory wracają do ustawień BIOS");
+                        Log(Say.T("Deckly nie odpowiada, wentylatory wracają do ustawień BIOS"));
                         break;
                     }
                     wake.WaitOne(TICK_MS);
@@ -668,7 +669,7 @@ namespace DeckAdmin
             }
             catch (Exception e)
             {
-                Log("Błąd pomocnika: " + e.Message);
+                Log(Say.T("Błąd pomocnika: {0}", e.Message));
             }
             finally
             {
@@ -776,6 +777,7 @@ namespace DeckAdmin
                     double g = Num(m, "gpu");
                     gpuPing = g > 0 && g < 150 ? (float)g : float.NaN;
                 }
+                else if (t == "lang") Say.Use(Str(m, "lang"));
                 else if (t == "policy")
                 {
                     object v;
@@ -807,7 +809,7 @@ namespace DeckAdmin
                 {
                     object raw;
                     List<float[]> pts = m.TryGetValue("pts", out raw) ? ParseCurve(raw) : null;
-                    if (pts == null) Log("Odrzucono krzywą wentylatorów: od 2 do 6 punktów, 20-95°C, 0-100%");
+                    if (pts == null) Log(Say.T("Odrzucono krzywą wentylatorów: od 2 do 6 punktów, 20-95°C, 0-100%"));
                     else curve = pts;
                 }
                 else if (t == "svc")
@@ -864,10 +866,9 @@ namespace DeckAdmin
             cpuSensor = PickCpu();
             driver = DriverInstalled();
             OpenGpu();
-            Log("Gotowy: " + (board.Length > 0 ? board : "płyta bez nazwy") + ", " + (chip.Length > 0 ? chip : "brak układu wentylatorów") +
-                ", wentylatory: " + fans.Count + ", temperatura: " + (cpuSensor != null ? cpuSensor.Name : "brak") +
-                ", karta: " + (gpuSensor != null ? gpuSensor.Hardware.Name : "bez własnego odczytu") +
-                (confirm ? ", usługi czekają na potwierdzenie na komputerze" : ""));
+            Log(Say.T("Gotowy: {0}, {1}, wentylatory: {2}, temperatura: {3}, karta: {4}", board.Length > 0 ? board : Say.T("płyta bez nazwy"),
+                chip.Length > 0 ? chip : Say.T("brak układu wentylatorów"), fans.Count, cpuSensor != null ? cpuSensor.Name : Say.T("brak"),
+                gpuSensor != null ? gpuSensor.Hardware.Name : Say.T("bez własnego odczytu")) + (confirm ? ", " + Say.T("usługi czekają na potwierdzenie na komputerze") : ""));
         }
 
         void OpenGpu()
@@ -882,7 +883,7 @@ namespace DeckAdmin
             }
             catch (Exception e)
             {
-                Log("Karta bez własnego odczytu temperatury: " + Short(e.Message));
+                Log(Say.T("Karta bez własnego odczytu temperatury: {0}", Short(e.Message)));
                 CloseGpu();
             }
         }
@@ -912,7 +913,7 @@ namespace DeckAdmin
                 try { gpuSensor.Hardware.Update(); }
                 catch (Exception e)
                 {
-                    Log("Odczyt karty przestał działać: " + Short(e.Message));
+                    Log(Say.T("Odczyt karty przestał działać: {0}", Short(e.Message)));
                     CloseGpu();
                 }
             }
@@ -965,7 +966,7 @@ namespace DeckAdmin
             if (!hot && ((cpuOk && cpu >= CPU_HOT) || (gpuOk && gpu >= GPU_HOT)))
             {
                 hot = true;
-                Log("Bezpiecznik: " + (cpuOk && cpu >= CPU_HOT ? "procesor " + Math.Round(cpu) : "karta " + Math.Round(gpu)) + "°C, pełne obroty");
+                Log(cpuOk && cpu >= CPU_HOT ? Say.T("Bezpiecznik: procesor {0}°C, pełne obroty", Math.Round(cpu)) : Say.T("Bezpiecznik: karta {0}°C, pełne obroty", Math.Round(gpu)));
             }
             else if (hot && (!cpuOk || cpu < CPU_COOL) && (!gpuOk || gpu < GPU_COOL))
             {
@@ -978,8 +979,8 @@ namespace DeckAdmin
             }
             else if (noTemp >= NO_TEMP_TICKS && profile != "full" && !hot)
             {
-                if (note.Length == 0) Log("Brak odczytu temperatury procesora, wentylatory wracają do ustawień BIOS");
-                note = "Brak odczytu temperatury procesora. Wentylatory wróciły do ustawień BIOS.";
+                if (note.Length == 0) Log(Say.T("Brak odczytu temperatury procesora, wentylatory wracają do ustawień BIOS"));
+                note = Say.T("Brak odczytu temperatury procesora. Wentylatory wróciły do ustawień BIOS.");
                 foreach (Fan f in fans) Apply(f, -1, true);
             }
             else
@@ -1082,7 +1083,7 @@ namespace DeckAdmin
             }
             catch (Exception e)
             {
-                Log("Nie udało się ustawić " + f.Name + ": " + e.Message);
+                Log(Say.T("Nie udało się ustawić {0}: {1}", f.Name, e.Message));
             }
         }
 
@@ -1155,19 +1156,19 @@ namespace DeckAdmin
         {
             string[] names;
             string what, missing;
-            if (name == "audio") { names = new[] { "Audiosrv" }; what = "Usługa dźwięku"; missing = "Usługa dźwięku nie jest dostępna"; }
-            else if (name == "docker") { names = new[] { "com.docker.service" }; what = "Usługa Docker Desktop"; missing = "Docker Desktop nie jest zainstalowany"; }
-            else if (name == "wsl") { names = new[] { "WslService", "LxssManager" }; what = "Usługa WSL"; missing = "WSL nie jest zainstalowany"; }
-            else if (name == "pg-start" || name == "pg-stop" || name == "pg-restart") { names = null; what = "PostgreSQL"; missing = "PostgreSQL nie jest zainstalowany"; }
-            else { Result(rid, false, "Nieznane polecenie"); return; }
+            if (name == "audio") { names = new[] { "Audiosrv" }; what = Say.T("Usługa dźwięku"); missing = Say.T("Usługa dźwięku nie jest dostępna"); }
+            else if (name == "docker") { names = new[] { "com.docker.service" }; what = Say.T("Usługa Docker Desktop"); missing = Say.T("Docker Desktop nie jest zainstalowany"); }
+            else if (name == "wsl") { names = new[] { "WslService", "LxssManager" }; what = Say.T("Usługa WSL"); missing = Say.T("WSL nie jest zainstalowany"); }
+            else if (name == "pg-start" || name == "pg-stop" || name == "pg-restart") { names = null; what = "PostgreSQL"; missing = Say.T("PostgreSQL nie jest zainstalowany"); }
+            else { Result(rid, false, Say.T("Nieznane polecenie")); return; }
             string op = name.StartsWith("pg-") ? name.Substring(3) : "restart";
-            if (Interlocked.CompareExchange(ref svcBusy, 1, 0) != 0) { Result(rid, false, "Poprzednie polecenie jeszcze trwa"); return; }
+            if (Interlocked.CompareExchange(ref svcBusy, 1, 0) != 0) { Result(rid, false, Say.T("Poprzednie polecenie jeszcze trwa")); return; }
             long now = clock.ElapsedMilliseconds;
             while (svcTimes.Count > 0 && now - svcTimes.Peek() > 60000) svcTimes.Dequeue();
             if (svcTimes.Count >= SVC_PER_MIN)
             {
                 Interlocked.Exchange(ref svcBusy, 0);
-                Result(rid, false, "Za dużo poleceń dla usług w krótkim czasie. Spróbuj za minutę.");
+                Result(rid, false, Say.T("Za dużo poleceń dla usług w krótkim czasie. Spróbuj za minutę."));
                 return;
             }
             svcTimes.Enqueue(now);
@@ -1176,10 +1177,10 @@ namespace DeckAdmin
             {
                 try
                 {
-                    if (confirm && !Ask("Zezwolić Deckly na tę akcję?", "Deckly prosi o " + ask + ".\n\nZezwól tylko wtedy, gdy to Ty o to prosisz, na przykład z telefonu."))
+                    if (confirm && !Ask(Say.T("Zezwolić Deckly na tę akcję?"), Say.T("Deckly prosi o {0}.", ask) + "\n\n" + Say.T("Zezwól tylko wtedy, gdy to Ty o to prosisz, na przykład z telefonu.")))
                     {
-                        Result(rid, false, "Nie potwierdzono na komputerze");
-                        Log("Odmowa na komputerze: " + ask);
+                        Result(rid, false, Say.T("Nie potwierdzono na komputerze"));
+                        Log(Say.T("Odmowa na komputerze: {0}", ask));
                         return;
                     }
                     string m;
@@ -1187,23 +1188,23 @@ namespace DeckAdmin
                     Result(rid, ok, m);
                     Log(m);
                 }
-                catch (Exception e) { Result(rid, false, "Nie udało się: " + Short(e.Message)); }
+                catch (Exception e) { Result(rid, false, Say.T("Nie udało się: {0}", Short(e.Message))); }
                 finally { Interlocked.Exchange(ref svcBusy, 0); }
             });
             th.IsBackground = true;
-            th.Name = "usługa";
+            th.Name = "service";
             th.SetApartmentState(ApartmentState.STA);
             th.Start();
         }
 
         static string SvcQuestion(string name)
         {
-            if (name == "audio") return "ponowne uruchomienie usługi dźwięku Windows";
-            if (name == "docker") return "ponowne uruchomienie usługi Docker Desktop";
-            if (name == "wsl") return "ponowne uruchomienie usługi WSL";
-            if (name == "pg-start") return "włączenie PostgreSQL";
-            if (name == "pg-stop") return "zatrzymanie PostgreSQL";
-            return "ponowne uruchomienie PostgreSQL";
+            if (name == "audio") return Say.T("ponowne uruchomienie usługi dźwięku Windows");
+            if (name == "docker") return Say.T("ponowne uruchomienie usługi Docker Desktop");
+            if (name == "wsl") return Say.T("ponowne uruchomienie usługi WSL");
+            if (name == "pg-start") return Say.T("włączenie PostgreSQL");
+            if (name == "pg-stop") return Say.T("zatrzymanie PostgreSQL");
+            return Say.T("ponowne uruchomienie PostgreSQL");
         }
 
         internal static bool LoadConfirm()
@@ -1229,7 +1230,7 @@ namespace DeckAdmin
             }
             catch (Exception e)
             {
-                Log("Nie udało się zapisać ustawienia potwierdzania: " + Short(e.Message));
+                Log(Say.T("Nie udało się zapisać ustawienia potwierdzania: {0}", Short(e.Message)));
                 return false;
             }
         }
@@ -1242,25 +1243,25 @@ namespace DeckAdmin
                 if (SaveConfirm(true))
                 {
                     confirm = true;
-                    Log("Usługi czekają teraz na potwierdzenie na komputerze");
+                    Log(Say.T("Usługi czekają teraz na potwierdzenie na komputerze"));
                 }
                 return;
             }
             var th = new Thread(() =>
             {
-                if (!Ask("Wyłączyć potwierdzanie na komputerze?", "Deckly prosi o wyłączenie potwierdzania usług. Potem Docker, WSL, dźwięk i PostgreSQL będzie można uruchamiać ponownie z telefonu bez kliknięcia tutaj."))
+                if (!Ask(Say.T("Wyłączyć potwierdzanie na komputerze?"), Say.T("Deckly prosi o wyłączenie potwierdzania usług. Potem Docker, WSL, dźwięk i PostgreSQL będzie można uruchamiać ponownie z telefonu bez kliknięcia tutaj.")))
                 {
-                    Log("Potwierdzanie usług zostaje włączone, bo nikt go nie wyłączył na komputerze");
+                    Log(Say.T("Potwierdzanie usług zostaje włączone, bo nikt go nie wyłączył na komputerze"));
                     return;
                 }
                 if (SaveConfirm(false))
                 {
                     confirm = false;
-                    Log("Potwierdzanie usług na komputerze wyłączone");
+                    Log(Say.T("Potwierdzanie usług na komputerze wyłączone"));
                 }
             });
             th.IsBackground = true;
-            th.Name = "pytanie";
+            th.Name = "question";
             th.SetApartmentState(ApartmentState.STA);
             th.Start();
         }
@@ -1271,7 +1272,7 @@ namespace DeckAdmin
             try { return ConfirmDialog.Show(title, text, ASK_SECONDS); }
             catch (Exception e)
             {
-                Log("Nie udało się pokazać pytania na komputerze: " + Short(e.Message));
+                Log(Say.T("Nie udało się pokazać pytania na komputerze: {0}", Short(e.Message)));
                 return false;
             }
             finally { Interlocked.Exchange(ref askBusy, 0); }
@@ -1314,24 +1315,24 @@ namespace DeckAdmin
                     sc.Refresh();
                     if (op == "start")
                     {
-                        if (sc.StartType == ServiceStartMode.Disabled) { message = what + " jest wyłączony w systemie"; return false; }
-                        if (sc.Status == ServiceControllerStatus.Running) { message = what + " już działa"; return true; }
+                        if (sc.StartType == ServiceStartMode.Disabled) { message = Say.T("{0} jest wyłączony w systemie", what); return false; }
+                        if (sc.Status == ServiceControllerStatus.Running) { message = Say.T("{0} już działa", what); return true; }
                         if (sc.Status != ServiceControllerStatus.StartPending) sc.Start();
                         try { sc.WaitForStatus(ServiceControllerStatus.Running, wait); }
-                        catch (System.ServiceProcess.TimeoutException) { message = what + " nie uruchomił się w 20 s"; return false; }
-                        message = what + " działa";
+                        catch (System.ServiceProcess.TimeoutException) { message = Say.T("{0} nie uruchomił się w 20 s", what); return false; }
+                        message = Say.T("{0} działa", what);
                         return true;
                     }
-                    if (sc.Status == ServiceControllerStatus.Stopped) { message = what + " już jest zatrzymany"; return true; }
+                    if (sc.Status == ServiceControllerStatus.Stopped) { message = Say.T("{0} już jest zatrzymany", what); return true; }
                     if (sc.Status != ServiceControllerStatus.StopPending) sc.Stop();
                     try { sc.WaitForStatus(ServiceControllerStatus.Stopped, wait); }
-                    catch (System.ServiceProcess.TimeoutException) { message = what + " nie zatrzymał się w 20 s"; return false; }
-                    message = what + " zatrzymany";
+                    catch (System.ServiceProcess.TimeoutException) { message = Say.T("{0} nie zatrzymał się w 20 s", what); return false; }
+                    message = Say.T("{0} zatrzymany", what);
                     return true;
                 }
                 catch (InvalidOperationException e)
                 {
-                    message = "Nie udało się: " + Short(e.InnerException != null ? e.InnerException.Message : e.Message);
+                    message = Say.T("Nie udało się: {0}", Short(e.InnerException != null ? e.InnerException.Message : e.Message));
                     return false;
                 }
             }
@@ -1353,7 +1354,7 @@ namespace DeckAdmin
             {
                 try
                 {
-                    if (sc.StartType == ServiceStartMode.Disabled) { message = what + " jest wyłączona w systemie"; return false; }
+                    if (sc.StartType == ServiceStartMode.Disabled) { message = Say.T("{0} jest wyłączona w systemie", what); return false; }
                     var dependents = new List<string>();
                     foreach (ServiceController d in sc.DependentServices)
                     {
@@ -1365,11 +1366,11 @@ namespace DeckAdmin
                     {
                         if (sc.Status != ServiceControllerStatus.StopPending) sc.Stop();
                         try { sc.WaitForStatus(ServiceControllerStatus.Stopped, wait); }
-                        catch (System.ServiceProcess.TimeoutException) { message = what + " nie zatrzymała się w 20 s"; return false; }
+                        catch (System.ServiceProcess.TimeoutException) { message = Say.T("{0} nie zatrzymała się w 20 s", what); return false; }
                     }
                     sc.Start();
                     try { sc.WaitForStatus(ServiceControllerStatus.Running, wait); }
-                    catch (System.ServiceProcess.TimeoutException) { message = what + " nie uruchomiła się w 20 s"; return false; }
+                    catch (System.ServiceProcess.TimeoutException) { message = Say.T("{0} nie uruchomiła się w 20 s", what); return false; }
                     foreach (string n in dependents)
                     {
                         try
@@ -1379,12 +1380,12 @@ namespace DeckAdmin
                         }
                         catch (Exception) { }
                     }
-                    message = what + " uruchomiona ponownie";
+                    message = Say.T("{0} uruchomiona ponownie", what);
                     return true;
                 }
                 catch (InvalidOperationException e)
                 {
-                    message = "Nie udało się: " + Short(e.InnerException != null ? e.InnerException.Message : e.Message);
+                    message = Say.T("Nie udało się: {0}", Short(e.InnerException != null ? e.InnerException.Message : e.Message));
                     return false;
                 }
             }

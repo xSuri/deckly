@@ -1,5 +1,6 @@
 import { h, icon, fuzzy, fold, uid, finePointer, haptic } from "../utils.js";
 import { openPopover } from "./popover.js";
+import { tr } from "../i18n.js";
 
 export function buildListbox({
   options,
@@ -7,8 +8,8 @@ export function buildListbox({
   isSelected,
   onPick,
   searchable = options.length > 8,
-  searchPlaceholder = "Szukaj…",
-  emptyText = "Brak wyników",
+  searchPlaceholder = tr("Szukaj…"),
+  emptyText = tr("Brak wyników"),
   tools = null,
   label = "",
 }) {
@@ -179,7 +180,7 @@ export function buildListbox({
   };
 }
 
-export function createSelect({ options, value, onChange, placeholder = "Wybierz…", label = "", searchable, showLead, disabled = false, id }) {
+export function createSelect({ options, value, onChange, placeholder = tr("Wybierz…"), label = "", searchable, showLead, disabled = false, id }) {
   const hasLead = showLead ?? options.some((o) => o.icon || o.emoji);
   const lead = hasLead ? h("span", { class: "select-lead", "aria-hidden": "true" }) : null;
   const lbl = h("span", { class: "select-label" });

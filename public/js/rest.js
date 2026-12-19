@@ -8,6 +8,7 @@ import { mediaView } from "./media.js";
 import { timerList, remaining, clockText } from "./timers.js";
 import { playerOpen } from "./player.js";
 import { pinOpen } from "./pin.js";
+import { tr } from "./i18n.js";
 
 let open = null;
 
@@ -18,7 +19,7 @@ function nextSchedule() {
     const at = nextRun(s.when);
     if (!at || (best && at >= best.at)) continue;
     const b = findButton(s.buttons?.[0])?.button;
-    best = { at, label: s.name || (b ? b.label || describeAction(b.action) : "Automatyzacja") };
+    best = { at, label: s.name || (b ? b.label || describeAction(b.action) : tr("Automatyzacja")) };
   }
   return best;
 }
@@ -35,7 +36,7 @@ export function openRest() {
   const stats = h("div", { class: "rest-line rest-stats", hidden: true });
   const stage = h("div", { class: "rest-stage" }, time, date, h("div", { class: "rest-info" }, sched, timers, music, stats));
   const bg = h("div", { class: "rest-bg", "aria-hidden": "true" });
-  const root = h("div", { class: "rest", role: "button", tabindex: "0", "aria-label": "Ekran spoczynku. Dotknij, aby wrócić do panelu" }, bg, stage, h("p", { class: "rest-hint", text: "Dotknij, aby wrócić" }));
+  const root = h("div", { class: "rest", role: "button", tabindex: "0", "aria-label": tr("Ekran spoczynku. Dotknij, aby wrócić do panelu") }, bg, stage, h("p", { class: "rest-hint", text: tr("Dotknij, aby wrócić") }));
 
   const line = (el, iconName, text) => {
     if (!text) {
@@ -56,9 +57,9 @@ export function openRest() {
     rollText(mm, pad2(d.getMinutes()));
     setText(date, capFirst(formatDateLong(d)));
     const n = nextSchedule();
-    line(sched, "calendar-clock", n && n.at - d < 864e5 ? `${n.label} o ${pad2(n.at.getHours())}:${pad2(n.at.getMinutes())}` : "");
+    line(sched, "calendar-clock", n && n.at - d < 864e5 ? tr`${n.label} o ${pad2(n.at.getHours())}:${pad2(n.at.getMinutes())}` : "");
     const ts = timerList();
-    line(timers, "timer", ts.length ? ts.slice(0, 2).map((t) => `${t.label || "Minutnik"} ${clockText(remaining(t))}`).join("  ·  ") : "");
+    line(timers, "timer", ts.length ? ts.slice(0, 2).map((t) => `${t.label || tr("Minutnik")} ${clockText(remaining(t))}`).join("  ·  ") : "");
     const v = mediaView();
     line(music, v?.playing ? "audio-lines" : "pause", v?.active && v.title ? [v.title, v.artist].filter(Boolean).join(" · ") : "");
     const s = state.live.stats;
@@ -96,7 +97,7 @@ export function openRest() {
   };
 
   const ctrl = openDialog({
-    ariaLabel: "Ekran spoczynku",
+    ariaLabel: tr("Ekran spoczynku"),
     variant: "center",
     flush: true,
     instant: true,

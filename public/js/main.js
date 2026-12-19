@@ -39,6 +39,7 @@ import { smartOptimistic } from "./live-tiles.js";
 import { minutesText } from "./action-types.js";
 import { runButton } from "./run.js";
 import { openConnect } from "./connect.js";
+import { staleLang } from "./lang-choice.js";
 import { mountPresets } from "./presets.js";
 import { mountAutoPage } from "./autopage.js";
 import { createQuickPanel } from "./quick.js";
@@ -47,6 +48,8 @@ import { openClaude } from "./claude.js";
 import { noticeButton, addNotice, setNotices } from "./notices.js";
 import { supportButton, refreshLinks, openSponsor, projectLinks } from "./support.js";
 import { createPhoneStrip } from "./phone-strip.js";
+import { tr, comma, locale } from "./i18n.js";
+import { can, onWindows } from "./platform.js";
 
 applyPrefs();
 
@@ -56,7 +59,7 @@ function loaderText(text, retry) {
   loader?.classList.toggle("busy", !retry);
   if (!loaderMsg) return;
   loaderMsg.replaceChildren(h("span", { text }));
-  if (retry) loaderMsg.append(h("div", {}, h("button", { class: "btn btn-primary", type: "button", onClick: () => location.reload() }, icon("refresh-cw"), "Spróbuj ponownie")));
+  if (retry) loaderMsg.append(h("div", {}, h("button", { class: "btn btn-primary", type: "button", onClick: () => location.reload() }, icon("refresh-cw"), tr("Spróbuj ponownie"))));
 }
 function hideLoader() {
   loader?.classList.add("hide");
@@ -146,7 +149,7 @@ function sideNet() {
   const down = h("b", { class: "ss-rate" });
   const up = h("b", { class: "ss-rate" });
   const dir = (name, cls, val) => h("span", { class: `ss-dir ${cls}` }, icon(name), val, h("span", { class: "ss-unit", text: "/s" }));
-  const el = h("button", { class: "meter meter-net", type: "button" }, h("small", { text: "SIEĆ" }), h("span", { class: "ss-net" }, dir("arrow-down", "is-down", down), dir("arrow-up", "is-up", up)));
+  const el = h("button", { class: "meter meter-net", type: "button" }, h("small", { text: tr("SIEĆ") }), h("span", { class: "ss-net" }, dir("arrow-down", "is-down", down), dir("arrow-up", "is-up", up)));
   const rate = (b) => (Number.isFinite(b) ? fmtBytes(b) : "-");
   const hist = { rx: [], tx: [] };
   const paint = (d) => {
@@ -162,7 +165,7 @@ function sideNet() {
     const kb = Math.max(0, b) / 1024;
     if (kb < 999.5) return `${Math.round(kb)} kB/s`;
     const mb = kb / 1024;
-    return `${(mb < 99.95 ? mb.toFixed(1) : String(Math.round(mb))).replace(".", ",")} MB/s`;
+    return `${(mb < 99.95 ? mb.toFixed(1) : String(Math.round(mb))).replace(".", comma())} MB/s`;
   };
   const rows = () => {
     if (hist.rx.length < 3 || hist.tx.length < 3) return null;
@@ -171,11 +174,11 @@ function sideNet() {
     const avg = hist.rx.reduce((a, b) => a + b, 0) / hist.rx.length;
     return {
       more: [
-        { k: "Szczyt ↓", v: long(maxRx) },
-        { k: "Szczyt ↑", v: long(maxTx) },
-        { k: "Średnio ↓", v: long(avg) },
+        { k: tr("Szczyt ↓"), v: long(maxRx) },
+        { k: tr("Szczyt ↑"), v: long(maxTx) },
+        { k: tr("Średnio ↓"), v: long(avg) },
       ],
-      hint: `Ostatnia minuta: szczyt ↓ ${long(maxRx)}, ↑ ${long(maxTx)}`,
+      hint: tr`Ostatnia minuta: szczyt ↓ ${long(maxRx)}, ↑ ${long(maxTx)}`,
     };
   };
   const mq = matchMedia("(min-width: 1000px)");
@@ -199,12 +202,12 @@ const both = (...items) => ({
 
 function brandEl() {
   const dot = h("span", { class: "conn-dot is-wait", "aria-hidden": "true" });
-  const text = h("span", { class: "conn-text", text: "Łączenie…" });
+  const text = h("span", { class: "conn-text", text: tr("Łączenie…") });
   const name = h("span", { class: "brand-name" });
   ui.connDots.push(dot);
   ui.connTexts.push(text);
   ui.brandNames.push(name);
-  return h("button", { class: "brand", type: "button", "aria-label": "Połączenie i urządzenia", "data-tip": "Połącz telefon lub tablet (kod QR)", onClick: () => (isGuest() ? openSettings("devices") : openConnect()) }, logo(), h("span", { class: "brand-text" }, name, h("span", { class: "brand-sub" }, dot, text)));
+  return h("button", { class: "brand", type: "button", "aria-label": tr("Połączenie i urządzenia"), "data-tip": tr("Połącz telefon lub tablet (kod QR)"), onClick: () => (isGuest() ? openSettings("devices") : openConnect()) }, logo(), h("span", { class: "brand-text" }, name, h("span", { class: "brand-sub" }, dot, text)));
 }
 
 function buildShell() {
@@ -212,8 +215,8 @@ function buildShell() {
   const guest = isGuest();
   Object.assign(ui, { connDots: [], connTexts: [], brandNames: [] });
 
-  ui.tabsDock = h("div", { class: "tabs", role: "tablist", "aria-label": "Strony", id: "tabs-dock" });
-  ui.tabsSide = h("div", { class: "tabs tabs--v", role: "tablist", "aria-label": "Strony", "aria-orientation": "vertical", id: "tabs-side" });
+  ui.tabsDock = h("div", { class: "tabs", role: "tablist", "aria-label": tr("Strony"), id: "tabs-dock" });
+  ui.tabsSide = h("div", { class: "tabs tabs--v", role: "tablist", "aria-label": tr("Strony"), "aria-orientation": "vertical", id: "tabs-side" });
 
   const ring = { cpu: gauge("CPU", "gauge-cpu"), ram: gauge("RAM", "gauge-ram"), gpu: gauge("GPU", "gauge-gpu") };
   const bars = { cpu: meter("CPU", "meter-cpu"), ram: meter("RAM", "meter-ram"), gpu: meter("GPU", "meter-gpu") };
@@ -227,14 +230,14 @@ function buildShell() {
   ui.sideClock = h("b", { class: "side-clock" });
   ui.sideDate = h("span", { class: "side-date" });
   const openMon = (from) => morphOpen(from, "sys-morph", ({ instant }) => openSysMonitor("live", { instant }), (ctrl) => ctrl.panel);
-  const sysChip = h("button", { class: "sys-chip", type: "button", "aria-label": "Monitor komputera", "data-tip": "Monitor komputera: procesy, karta graficzna, dyski, podzespoły", hidden: guest, onClick: () => openMon(sysChip), onPointerenter: prewarmSys, onPointerdown: prewarmSys }, ring.cpu.el, ring.ram.el, ring.gpu.el, ui.clock);
+  const sysChip = h("button", { class: "sys-chip", type: "button", "aria-label": tr("Monitor komputera"), "data-tip": tr("Monitor komputera: procesy, karta graficzna, dyski, podzespoły"), hidden: guest, onClick: () => openMon(sysChip), onPointerenter: prewarmSys, onPointerdown: prewarmSys }, ring.cpu.el, ring.ram.el, ring.gpu.el, ui.clock);
   const sysCard = h(
     "div",
     { class: "side-sys fx-card", hidden: guest, onPointerenter: prewarmSys, onPointerdown: prewarmSys },
     h(
       "button",
-      { class: "side-sys-head", type: "button", "aria-label": "Monitor komputera", "data-tip": "Monitor komputera: procesy, karta graficzna, dyski, podzespoły", onClick: () => openMon(sysCard) },
-      h("span", { class: "side-label" }, icon("activity"), "Komputer"),
+      { class: "side-sys-head", type: "button", "aria-label": tr("Monitor komputera"), "data-tip": tr("Monitor komputera: procesy, karta graficzna, dyski, podzespoły"), onClick: () => openMon(sysCard) },
+      h("span", { class: "side-label" }, icon("activity"), tr("Komputer")),
       h("span", { class: "side-time" }, ui.sideClock, ui.sideDate)
     ),
     h("div", { class: "ss-body" }, h("div", { class: "ss-front" }, bars.cpu.el, bars.ram.el, bars.gpu.el, ui.temp.el, ui.net.el))
@@ -242,15 +245,15 @@ function buildShell() {
   if (!guest) mountSysFlip(sysCard, { cpu: bars.cpu.el, ram: bars.ram.el, gpu: bars.gpu.el, temp: ui.temp.el, net: ui.net.el }, { netRows: ui.net.rows, onOpen: () => openMon(sysCard) });
 
   const btn = (iconName, label, onClick, extra = {}, tip = label) => h("button", { class: "icon-btn", type: "button", "aria-label": label, "data-tip": tip, onClick, ...extra }, icon(iconName));
-  ui.editBtn = h("button", { class: "icon-btn edit-btn", type: "button", "aria-label": "Tryb edycji", "data-tip": "Układaj, zmieniaj rozmiar i dodawaj kafelki|E", onClick: () => setEditing(!state.editing) }, icon("pencil"), h("span", { class: "btn-text", text: "Edytuj" }));
-  ui.fsBtn = btn("maximize", "Pełny ekran", toggleFullscreen, { class: "icon-btn hide-sm hide-md" }, "Pełny ekran|F");
-  ui.playerBtn = btn("disc-3", "Odtwarzacz", () => openPlayer(), { class: "icon-btn player-btn" }, "Odtwarzacz na pełnym ekranie|P");
+  ui.editBtn = h("button", { class: "icon-btn edit-btn", type: "button", "aria-label": tr("Tryb edycji"), "data-tip": tr("Układaj, zmieniaj rozmiar i dodawaj kafelki|E"), onClick: () => setEditing(!state.editing) }, icon("pencil"), h("span", { class: "btn-text", text: tr("Edytuj") }));
+  ui.fsBtn = btn("maximize", tr("Pełny ekran"), toggleFullscreen, { class: "icon-btn hide-sm hide-md" }, tr("Pełny ekran|F"));
+  ui.playerBtn = btn("disc-3", tr("Odtwarzacz"), () => openPlayer(), { class: "icon-btn player-btn" }, tr("Odtwarzacz na pełnym ekranie|P"));
   const search = h(
     "button",
-    { class: "icon-btn search-btn", type: "button", "aria-label": "Szukaj przycisków i poleceń", "data-tip": "Szukaj i polecenia|Ctrl+K", onClick: () => openPalette() },
+    { class: "icon-btn search-btn act-search", type: "button", "aria-label": tr("Szukaj przycisków i poleceń"), "data-tip": tr("Szukaj i polecenia|Ctrl+K"), onClick: () => openPalette() },
     icon("search"),
-    h("span", { class: "search-text", text: guest ? "Szukaj przycisków…" : "Szukaj przycisków i poleceń…" }),
-    h("kbd", { class: "search-kbd", text: "Ctrl K" })
+    h("span", { class: "search-text", text: guest ? tr("Szukaj przycisków…") : tr("Szukaj przycisków i poleceń…") }),
+    h("kbd", { class: "search-kbd", text: tr("Ctrl K") })
   );
   const actions = h(
     "div",
@@ -258,14 +261,14 @@ function buildShell() {
     sysChip,
     ui.playerBtn,
     search,
-    guest ? null : btn("workflow", "Automatyzacje", () => openSchedules(), { class: "icon-btn hide-sm hide-md" }, "Automatyzacje: o godzinie, po starcie, przy programie, gdy gorąco"),
-    guest ? null : btn("history", "Historia", () => openHistory(), { class: "icon-btn hide-sm hide-md" }),
-    guest ? h("span", { class: "guest-badge", "data-tip": "Tryb gościa: tylko wybrane strony, bez edycji" }, icon("user"), h("span", { class: "btn-text", text: "Gość" })) : ui.editBtn,
+    guest ? null : btn("workflow", tr("Automatyzacje"), () => openSchedules(), { class: "icon-btn hide-sm hide-md" }, tr("Automatyzacje: o godzinie, po starcie, przy programie, gdy gorąco")),
+    guest ? null : btn("history", tr("Historia"), () => openHistory(), { class: "icon-btn hide-sm hide-md" }),
+    guest ? h("span", { class: "guest-badge", "data-tip": tr("Tryb gościa: tylko wybrane strony, bez edycji") }, icon("user"), h("span", { class: "btn-text", text: tr("Gość") })) : ui.editBtn,
     document.fullscreenEnabled ? ui.fsBtn : null,
     guest ? null : moreSupport(supportButton()),
     guest ? null : moreButton(),
     guest ? null : noticeButton(),
-    btn("settings", "Ustawienia", () => openSettings())
+    btn("settings", tr("Ustawienia"), () => openSettings(), { class: "icon-btn act-settings" })
   );
 
   ui.miniSide = createMiniPlayer("side");
@@ -273,9 +276,9 @@ function buildShell() {
   ui.quick = createQuickPanel();
   const side = h(
     "aside",
-    { class: "side", "aria-label": "Nawigacja" },
+    { class: "side", "aria-label": tr("Nawigacja") },
     brandEl(),
-    h("div", { class: "side-pages" }, h("span", { class: "side-label" }, icon("layers"), "Strony"), ui.tabsSide),
+    h("div", { class: "side-pages" }, h("span", { class: "side-label" }, icon("layers"), tr("Strony")), ui.tabsSide),
     ui.quick.el,
     h("div", { class: "side-foot" }, ui.miniSide.el, sysCard)
   );
@@ -286,7 +289,7 @@ function buildShell() {
   ui.grid = h("div", { class: "grid", role: "region" });
   const strip = guest ? null : createPhoneStrip({ openClaude: () => document.querySelector("dialog[open] .cl-host") || openClaude(), openMonitor: () => openSysMonitor("live") });
   const main = h("main", { class: "app-main", id: "main" }, strip?.el, h("div", { class: "page-head" }, ui.pageTitle, ui.pageCount), h("div", { class: "grid-wrap" }, ui.grid));
-  const dock = h("nav", { class: "dock", "aria-label": "Strony" }, ui.tabsDock);
+  const dock = h("nav", { class: "dock", "aria-label": tr("Strony") }, ui.tabsDock);
   app.replaceChildren(side, topbar, main, ui.miniFloat.el, dock);
   paintName();
 }
@@ -299,10 +302,10 @@ function paintName() {
 
 function tickClock() {
   const d = new Date();
-  const time = d.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+  const time = d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   if (ui.clock) rollText(ui.clock, time);
   if (ui.sideClock) rollText(ui.sideClock, time);
-  if (ui.sideDate) ui.sideDate.textContent = d.toLocaleDateString("pl-PL", { day: "numeric", month: "short" });
+  if (ui.sideDate) ui.sideDate.textContent = d.toLocaleDateString(locale(), { day: "numeric", month: "short" });
   setTimeout(tickClock, 60000 - (Date.now() % 60000) + 20);
 }
 
@@ -315,8 +318,8 @@ let latency = null;
 function paintConn() {
   const s = connStatus;
   const slow = s === "online" && latency > 150;
-  const text = s === "online" ? (slow ? "Wolne połączenie" : "Połączono") : s === "offline" ? "Brak połączenia" : "Łączenie…";
-  const tip = s === "online" && latency !== null ? `Komputer odpowiada w ${Math.max(1, Math.round(latency))} ms` : "";
+  const text = s === "online" ? (slow ? tr("Wolne połączenie") : tr("Połączono")) : s === "offline" ? tr("Brak połączenia") : tr("Łączenie…");
+  const tip = s === "online" && latency !== null ? tr`Komputer odpowiada w ${Math.max(1, Math.round(latency))} ms` : "";
   const cls = `conn-dot${s === "online" ? "" : s === "offline" ? " is-off" : " is-wait"}${slow ? " is-slow" : ""}`;
   for (const d of ui.connDots || []) if (d.className !== cls) d.className = cls;
   for (const t of ui.connTexts || []) {
@@ -354,13 +357,13 @@ document.addEventListener("visibilitychange", () => document.visibilityState ===
 
 function showOffline() {
   if (offlineBar) return;
-  const text = h("span", { text: "Sprawdź, czy Deckly działa na komputerze." });
+  const text = h("span", { text: tr("Sprawdź, czy Deckly działa na komputerze.") });
   offlineBar = h(
     "div",
     { class: "offline", role: "alert" },
     h("div", { class: "offline-icon" }, icon("wifi-off")),
-    h("div", { class: "offline-text" }, h("b", { text: "Brak połączenia z komputerem" }), text),
-    h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => reconnectNow() }, icon("refresh-cw"), "Połącz")
+    h("div", { class: "offline-text" }, h("b", { text: tr("Brak połączenia z komputerem") }), text),
+    h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => reconnectNow() }, icon("refresh-cw"), tr("Połącz"))
   );
   offlineBar._text = text;
   document.body.append(offlineBar);
@@ -374,7 +377,7 @@ function hideOffline() {
   offlineBar = null;
   const a = animate(bar, [{ opacity: 1 }, { opacity: 0, transform: "translate(-50%, -10px)" }], { duration: 200, easing: "ease-in" });
   Promise.resolve(a.finished).catch(() => {}).then(() => bar.remove());
-  toast("Połączono ponownie", { type: "ok", icon: "wifi", duration: 1800 });
+  toast(tr("Połączono ponownie"), { type: "ok", icon: "wifi", duration: 1800 });
 }
 
 on("retry-in", (ms) => {
@@ -382,7 +385,7 @@ on("retry-in", (ms) => {
   clearInterval(retryTimer);
   retryTimer = setInterval(() => {
     retryIn -= 1;
-    if (offlineBar?._text) offlineBar._text.textContent = retryIn > 0 ? `Ponowna próba za ${retryIn} s…` : "Łączenie…";
+    if (offlineBar?._text) offlineBar._text.textContent = retryIn > 0 ? tr`Ponowna próba za ${retryIn} s…` : tr("Łączenie…");
     if (retryIn <= 0) clearInterval(retryTimer);
   }, 1000);
 });
@@ -452,7 +455,7 @@ function noteBuild(next) {
   else if (next !== build) queueReload();
 }
 
-function queueReload() {
+function queueReload(flag = "1") {
   clearTimeout(reloadTimer);
   const go = () => {
     const quiet = Date.now() - lastInput;
@@ -463,7 +466,7 @@ function queueReload() {
       return;
     }
     try {
-      sessionStorage.setItem("deckly-updated", "1");
+      if (flag) sessionStorage.setItem("deckly-updated", flag);
     } catch {
     }
     location.reload();
@@ -475,8 +478,10 @@ function wireLive() {
   on("conn", setConn);
   on("ws:hello", (msg) => {
     noteBuild(msg.build);
+    if (staleLang(msg.lang)) queueReload("");
     refreshLinks();
   });
+  on("ws:lang", (msg) => staleLang(msg.lang) && queueReload(""));
   on("ws:reload", (msg) => noteBuild(msg.build));
   for (const ev of ["pointerdown", "keydown", "wheel"]) document.addEventListener(ev, () => (lastInput = Date.now()), { capture: true, passive: true });
   on("ws:hello", (msg) => {
@@ -558,7 +563,7 @@ function wireLive() {
     if (isGuest()) return;
     if (what === "connect") openConnect();
     if (what === "monitor" && !document.querySelector("dialog[open] .sm-host")) openSysMonitor();
-    if (what === "fans") openSysMonitor("fans");
+    if (what === "fans" && can("fans")) openSysMonitor("fans");
     if (what === "claude" && !document.querySelector("dialog[open] .cl-host")) openClaude();
   });
   on("ws:claude", (msg) => {
@@ -573,14 +578,14 @@ function wireLive() {
   });
   on("save-error", (err) => {
     if (err.pin) return;
-    toast("Nie udało się zapisać zmian", { type: "err", detail: err.message, action: { label: "Ponów", onClick: () => flushPendingSave() } });
+    toast(tr("Nie udało się zapisać zmian"), { type: "err", detail: err.message, action: { label: tr("Ponów"), onClick: () => flushPendingSave() } });
   });
   on("panel-name", paintName);
 
   const TOOL_OPEN = { touchpad: openTouchpad, clipboard: openClipboard, timer: () => openTimers(), mixer: openMixer, scene: openSceneDialog };
   on("open-tool", ({ tool }) => {
     if (isGuest()) {
-      toast("Tryb gościa: to narzędzie jest niedostępne", { type: "err", icon: "user" });
+      toast(tr("Tryb gościa: to narzędzie jest niedostępne"), { type: "err", icon: "user" });
       return;
     }
     TOOL_OPEN[tool]?.();
@@ -590,7 +595,7 @@ function wireLive() {
 let authing = null;
 on("auth-required", async () => {
   if (authing || pinOpen()) return;
-  authing = askPin({ message: state.pin ? "PIN się zmienił lub wygasł" : "" });
+  authing = askPin({ message: state.pin ? tr("PIN się zmienił lub wygasł") : "" });
   await authing;
   authing = null;
   if (state.config) reconnectNow();
@@ -602,14 +607,14 @@ function moreSupport(el) {
 }
 
 function moreButton() {
-  const more = h("button", { class: "icon-btn more-btn", type: "button", "aria-label": "Więcej", "aria-haspopup": "menu", "data-tip": "Więcej" }, icon("ellipsis"));
+  const more = h("button", { class: "icon-btn more-btn", type: "button", "aria-label": tr("Więcej"), "aria-haspopup": "menu", "data-tip": tr("Więcej") }, icon("ellipsis"));
   more.addEventListener("click", () =>
     openMenu(more, [
-      { label: "Automatyzacje", iconNode: icon("workflow"), onClick: () => openSchedules() },
-      { label: "Historia", iconNode: icon("history"), onClick: () => openHistory() },
-      document.fullscreenEnabled ? { label: document.fullscreenElement ? "Zamknij pełny ekran" : "Pełny ekran", iconNode: icon("maximize"), onClick: toggleFullscreen } : null,
+      { label: tr("Automatyzacje"), iconNode: icon("workflow"), onClick: () => openSchedules() },
+      { label: tr("Historia"), iconNode: icon("history"), onClick: () => openHistory() },
+      document.fullscreenEnabled ? { label: document.fullscreenElement ? tr("Zamknij pełny ekran") : tr("Pełny ekran"), iconNode: icon("maximize"), onClick: toggleFullscreen } : null,
       projectLinks().sponsor ? "sep" : null,
-      projectLinks().sponsor ? { label: "Wesprzyj Deckly", iconNode: icon("heart"), onClick: () => openSponsor() } : null,
+      projectLinks().sponsor ? { label: tr("Wesprzyj Deckly"), iconNode: icon("heart"), onClick: () => openSponsor() } : null,
     ])
   );
   return more;
@@ -620,7 +625,7 @@ async function toggleFullscreen() {
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen({ navigationUI: "hide" });
   } catch {
-    toast("Pełny ekran niedostępny w tej przeglądarce", { type: "err" });
+    toast(tr("Pełny ekran niedostępny w tej przeglądarce"), { type: "err" });
   }
 }
 document.addEventListener("fullscreenchange", () => {
@@ -665,7 +670,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 });
 window.addEventListener("appinstalled", () => {
   state.installPrompt = null;
-  toast("Panel zainstalowany jako aplikacja", { type: "ok", icon: "check" });
+  toast(tr("Panel zainstalowany jako aplikacja"), { type: "ok", icon: "check" });
 });
 
 function onGlobalKey(e) {
@@ -692,10 +697,10 @@ function onGlobalKey(e) {
 const NUM = (s, max) => clamp(Math.round(Number(s)), 0, max);
 
 function quickVolume(fq) {
-  const m = fq.match(/^(glosnosc|glos|vol|volume|dzwiek)\s*(\d{1,3})\s*%?$/);
+  const m = fq.match(/^(glosnosc|glos|vol|volume|dzwiek|sound|lautstarke|ton)\s*(\d{1,3})\s*%?$/);
   if (!m) return null;
   const v = NUM(m[2], 100);
-  return { label: `Głośność ${v}%`, sub: "Ustaw głośność komputera", icon: v ? "volume-2" : "volume-x", run: () => setVolume(v) };
+  return { label: tr`Głośność ${v}%`, sub: tr("Ustaw głośność komputera"), icon: v ? "volume-2" : "volume-x", run: () => setVolume(v) };
 }
 
 function quickTerminal(fq, raw) {
@@ -705,50 +710,50 @@ function quickTerminal(fq, raw) {
   const action = { type: "terminal", shell: "auto", window: "tab", command, run: false };
   return {
     label: command ? `Terminal: ${command}` : "Terminal",
-    sub: command ? "Otworzy okno na komputerze z wpisanym poleceniem, zatwierdzasz je Enterem" : "Nowa karta PowerShell na komputerze",
+    sub: command ? tr("Otworzy okno na komputerze z wpisanym poleceniem, zatwierdzasz je Enterem") : onWindows ? tr("Nowa karta PowerShell na komputerze") : tr("Nowy terminal na komputerze"),
     icon: "terminal",
     run: () => runButton({ id: "", label: "Terminal", icon: "terminal", color: "green", action }, { source: "palette" }),
   };
 }
 
 function quickTimer(fq, raw) {
-  const m = fq.match(/^(minutnik|timer|odlicz)\s+(\d{1,4})\s*(s|sek|min|m|h|godz)?\b\s*(.*)$/);
+  const m = fq.match(/^(minutnik|timer|odlicz|countdown)\s+(\d{1,4})\s*(s|sek|sekunden|sec|seconds?|minuten?|minutes?|min|m|h|godz|hours?|std|stunden?)?\b\s*(.*)$/);
   if (!m) return null;
   const n = Number(m[2]);
   const unit = m[3] || "min";
-  const secs = unit.startsWith("s") ? n : unit.startsWith("h") || unit === "godz" ? n * 3600 : n * 60;
+  const secs = /^(h|godz|st)/.test(unit) ? n * 3600 : unit.startsWith("s") ? n : n * 60;
   if (secs < 5 || secs > 24 * 3600) return null;
   const label = m[4] ? raw.slice(fq.length - m[4].length).trim().slice(0, 40) : "";
   const text = secs < 60 ? `${secs} s` : minutesText(Math.round(secs / 60));
   return {
-    label: `Minutnik ${text}${label ? ` - ${label}` : ""}`,
-    sub: "Odliczanie z dzwonkiem na tym i innych urządzeniach",
+    label: [tr`Minutnik ${text}`, label].filter(Boolean).join(": "),
+    sub: tr("Odliczanie z dzwonkiem na tym i innych urządzeniach"),
     icon: "timer",
     run: async () => {
       const t = await startTimer({ seconds: secs, label });
-      if (t) toast(`Minutnik: ${text}`, { type: "ok", icon: "timer", duration: 2000 });
+      if (t) toast(tr`Minutnik: ${text}`, { type: "ok", icon: "timer", duration: 2000 });
     },
   };
 }
 
 function quickSleep(fq) {
-  const m = fq.match(/^(wylacznik|sleep|usypiacz)\s+(\d{1,3})\s*(min|m)?$/);
+  const m = fq.match(/^(wylacznik|sleep|usypiacz|schlaf|schlafen)\s+(\d{1,3})\s*(min|m)?$/);
   if (!m) return null;
   const mins = NUM(m[2], 600);
   if (mins < 1) return null;
   return {
-    label: `Zatrzymaj muzykę za ${minutesText(mins)}`,
-    sub: "Wyłącznik czasowy (pauza na komputerze)",
+    label: tr`Zatrzymaj muzykę za ${minutesText(mins)}`,
+    sub: tr("Wyłącznik czasowy (pauza na komputerze)"),
     icon: "moon-star",
     run: async () => {
-      const t = await startTimer({ minutes: mins, then: "pause", label: "Wyłącznik" });
-      if (t) toast(`Muzyka zatrzyma się za ${minutesText(mins)}`, { type: "ok", icon: "moon-star", duration: 2400 });
+      const t = await startTimer({ minutes: mins, then: "pause", label: tr("Wyłącznik") });
+      if (t) toast(tr`Muzyka zatrzyma się za ${minutesText(mins)}`, { type: "ok", icon: "moon-star", duration: 2400 });
     },
   };
 }
 
 function quickBright(fq) {
-  const m = fq.match(/^(jasnosc|swiatlo|lampa)\s+(\d{1,3})\s*%?\s*(.*)$/);
+  const m = fq.match(/^(jasnosc|swiatlo|lampa|brightness|light|lamp|helligkeit|licht|lampe)\s+(\d{1,3})\s*%?\s*(.*)$/);
   if (!m) return null;
   const level = clamp(Math.round(Number(m[2])), 1, 100);
   const name = m[3].trim();
@@ -758,17 +763,17 @@ function quickBright(fq) {
   if (!hit) return null;
   const device = hit.button.action.device;
   return {
-    label: `Jasność ${level}%${hit.button.label ? ` - ${hit.button.label}` : ""}`,
-    sub: "Smarthome",
+    label: [tr`Jasność ${level}%`, hit.button.label].filter(Boolean).join(": "),
+    sub: tr("Smarthome"),
     icon: "sun",
     run: async () => {
       const action = { type: "smart", device, op: "brightness", level };
       try {
-        await api("/action", { method: "POST", body: { action, label: `Jasność ${level}%`, icon: "sun", client: CLIENT_ID, device: DEVICE } });
+        await api("/action", { method: "POST", body: { action, label: tr`Jasność ${level}%`, icon: "sun", client: CLIENT_ID, device: DEVICE } });
         smartOptimistic(action);
         haptic(10);
       } catch (err) {
-        if (!err.pin) toast("Nie udało się zmienić jasności", { type: "err", detail: err.message });
+        if (!err.pin) toast(tr("Nie udało się zmienić jasności"), { type: "err", detail: err.message });
       }
     },
   };
@@ -779,12 +784,12 @@ function registerCommands() {
     setCommands([
       { id: "goto", hidden: true, run: (i) => goToPage(i) },
       { parse: quickVolume },
-      { label: "Odtwarzacz na pełnym ekranie", icon: "disc-3", keywords: "muzyka spotify teraz odtwarzane utwór", kbd: "P", run: () => openPlayer() },
-      { label: "Wycisz dźwięk", icon: "volume-x", keywords: "mute cisza głośność", run: () => toggleMute() },
-      { label: "Ekran spoczynku", icon: "moon", keywords: "zegar wygaszacz bezczynność", run: () => openRest() },
-      { label: "Wygląd i motyw", icon: "palette", keywords: "kolor ciemny jasny", run: () => openSettings("look") },
-      { label: "Przełącz motyw", icon: "sun", keywords: "ciemny jasny dark light", run: () => setPref("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark") },
-      { label: "Pełny ekran", icon: "maximize", kbd: "F", run: toggleFullscreen, hidden: !document.fullscreenEnabled },
+      { label: tr("Odtwarzacz na pełnym ekranie"), icon: "disc-3", keywords: tr("muzyka spotify teraz odtwarzane utwór"), kbd: "P", run: () => openPlayer() },
+      { label: tr("Wycisz dźwięk"), icon: "volume-x", keywords: tr("mute cisza głośność"), run: () => toggleMute() },
+      { label: tr("Ekran spoczynku"), icon: "moon", keywords: tr("zegar wygaszacz bezczynność"), run: () => openRest() },
+      { label: tr("Wygląd i motyw"), icon: "palette", keywords: tr("kolor ciemny jasny"), run: () => openSettings("look") },
+    { label: tr("Przełącz motyw"), icon: "sun", keywords: tr("ciemny jasny dark light"), run: () => setPref("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark") },
+      { label: tr("Pełny ekran"), icon: "maximize", kbd: "F", run: toggleFullscreen, hidden: !document.fullscreenEnabled },
     ]);
     return;
   }
@@ -795,39 +800,40 @@ function registerCommands() {
     { parse: quickSleep },
     { parse: quickBright },
     { parse: quickTerminal },
-    { label: "Mikser głośności", icon: "audio-lines", keywords: "aplikacje dźwięk wyjście słuchawki głośniki urządzenie", kbd: "M", run: () => openMixer() },
-    { label: "Wycisz dźwięk", icon: "volume-x", keywords: "mute cisza głośność", run: () => toggleMute() },
-    { label: "Mikrofon: włącz lub wycisz", icon: "mic", keywords: "mute mikrofon rozmowa", run: () => setMic("toggle") },
-    { label: "Touchpad i klawiatura", icon: "mouse-pointer-2", keywords: "myszka kursor pisanie sterowanie pilot", run: () => openTouchpad() },
-    { label: "Schowek", icon: "clipboard", keywords: "kopiuj wklej tekst link telefon", run: () => openClipboard() },
-    { label: "Minutniki", icon: "timer", keywords: "odliczanie stoper alarm czas", run: () => openTimers() },
-    { label: "Wyłącznik czasowy muzyki", icon: "moon-star", keywords: "sen zasypianie pauza stop", run: () => openTimers({ then: "pause", minutes: 30, label: "Wyłącznik" }) },
-    { label: "Preset z obecnego stanu", icon: "clapperboard", keywords: "scena stan makro preset głośność lampy zapamiętaj", run: () => openSceneDialog() },
-    { label: "Ekran spoczynku", icon: "moon", keywords: "zegar wygaszacz bezczynność", run: () => openRest() },
-    { label: "Nowy przycisk", icon: "plus", keywords: "dodaj utwórz", kbd: "N", run: () => openButtonEditor({}) },
-    { label: "Nowa strona", icon: "layers", keywords: "dodaj zakładka", run: () => openNewPageDialog() },
-    { label: "Dodaj aplikacje z komputera", icon: "app-window", keywords: "programy ikony menu start zainstalowane", run: () => openAppPicker() },
-    { label: "Połącz telefon (kod QR)", icon: "qr-code", keywords: "adres tablet urządzenia sieć wifi skanuj połączone", run: () => openConnect() },
-    { label: "Odtwarzacz na pełnym ekranie", icon: "disc-3", keywords: "muzyka spotify teraz odtwarzane utwór", kbd: "P", run: () => openPlayer() },
-    { label: "Monitor komputera", icon: "activity", keywords: "wydajność cpu ram gpu vram dysk sieć", run: () => openSysMonitor("live") },
-    { label: "Procesy", icon: "list-ordered", keywords: "menedżer zadań programy obciążenie", run: () => openSysMonitor("procs") },
-    { label: "Podzespoły komputera", icon: "circuit-board", keywords: "sprzęt procesor karta graficzna płyta pamięć dyski specyfikacja", run: () => openSysMonitor("hw") },
-    { label: "Wentylatory", icon: "fan", keywords: "obroty chłodzenie temperatura tryb administratora cichy pełne", run: () => openSysMonitor("fans") },
-    { label: "Tryb edycji", icon: "pencil", keywords: "edytuj układ przeciągnij", kbd: "E", run: () => setEditing(!state.editing) },
-    { label: "Automatyzacje", icon: "workflow", keywords: "harmonogram plan godzina automatycznie wyzwalacz start program bezczynność temperatura gorąco", run: () => openSchedules() },
-    { label: "Pasek zadań: parametry", icon: "chart-line", keywords: "cpu gpu sieć temperatura wykres zasobnik windows", run: () => openSettings("taskbar") },
-    { label: "Tryb administratora", icon: "shield-check", keywords: "admin uac wentylatory usługi zawsze", run: () => openSettings("admin") },
-    { label: "Historia", icon: "history", keywords: "ostatnie akcje", run: () => openHistory() },
-    { label: "Ustawienia", icon: "settings", keywords: "opcje konfiguracja", run: () => openSettings() },
-    { label: "Wygląd i motyw", icon: "palette", keywords: "kolor ciemny jasny", run: () => openSettings("look") },
-    { label: "Przełącz motyw", icon: "sun", keywords: "ciemny jasny dark light", run: () => setPref("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark") },
-    { label: "Ustawienia: urządzenia", icon: "smartphone", keywords: "telefon tablet adres instalacja autostart", run: () => openSettings("devices") },
-    { label: "PIN i bezpieczeństwo", icon: "shield", keywords: "hasło zabezpieczenie", run: () => openSettings("security") },
-    { label: "Kopia zapasowa", icon: "archive", keywords: "eksport import plik", run: () => openSettings("backup") },
-    { label: "Pełny ekran", icon: "maximize", kbd: "F", run: toggleFullscreen, hidden: !document.fullscreenEnabled },
-    { label: "Skróty klawiszowe", icon: "keyboard", kbd: "?", run: () => openSettings("info") },
-    { label: "Samouczek", icon: "compass", keywords: "pomoc przewodnik instrukcja jak działa wprowadzenie tutorial", run: () => openTour() },
-    { label: "Wesprzyj Deckly na GitHubie", icon: "heart", keywords: "wsparcie wpłata darowizna sponsor donate kawa", run: openSponsor, get hidden() { return !projectLinks().sponsor; } },
+    { label: tr("Mikser głośności"), icon: "audio-lines", keywords: tr("aplikacje dźwięk wyjście słuchawki głośniki urządzenie"), kbd: "M", run: () => openMixer() },
+    { label: tr("Wycisz dźwięk"), icon: "volume-x", keywords: tr("mute cisza głośność"), run: () => toggleMute() },
+    { label: tr("Mikrofon: włącz lub wycisz"), icon: "mic", keywords: tr("mute mikrofon rozmowa"), run: () => setMic("toggle") },
+    { label: tr("Touchpad i klawiatura"), icon: "mouse-pointer-2", keywords: tr("myszka kursor pisanie sterowanie pilot"), run: () => openTouchpad() },
+    { label: tr("Schowek"), icon: "clipboard", keywords: tr("kopiuj wklej tekst link telefon"), run: () => openClipboard() },
+    { label: tr("Minutniki"), icon: "timer", keywords: tr("odliczanie stoper alarm czas"), run: () => openTimers() },
+    { label: tr("Wyłącznik czasowy muzyki"), icon: "moon-star", keywords: tr("sen zasypianie pauza stop"), run: () => openTimers({ then: "pause", minutes: 30, label: tr("Wyłącznik") }) },
+    { label: tr("Preset z obecnego stanu"), icon: "clapperboard", keywords: tr("scena stan makro preset głośność lampy zapamiętaj"), run: () => openSceneDialog() },
+    { label: tr("Ekran spoczynku"), icon: "moon", keywords: tr("zegar wygaszacz bezczynność"), run: () => openRest() },
+    { label: tr("Nowy przycisk"), icon: "plus", keywords: tr("dodaj utwórz"), kbd: "N", run: () => openButtonEditor({}) },
+    { label: tr("Nowa strona"), icon: "layers", keywords: tr("dodaj zakładka"), run: () => openNewPageDialog() },
+    { label: tr("Dodaj aplikacje z komputera"), icon: "app-window", keywords: tr("programy ikony menu start zainstalowane"), run: () => openAppPicker() },
+    { label: tr("Połącz telefon (kod QR)"), icon: "qr-code", keywords: tr("adres tablet urządzenia sieć wifi skanuj połączone"), run: () => openConnect() },
+    { label: tr("Odtwarzacz na pełnym ekranie"), icon: "disc-3", keywords: tr("muzyka spotify teraz odtwarzane utwór"), kbd: "P", run: () => openPlayer() },
+    { label: tr("Monitor komputera"), icon: "activity", keywords: tr("wydajność cpu ram gpu vram dysk sieć"), run: () => openSysMonitor("live") },
+    { label: tr("Procesy"), icon: "list-ordered", keywords: tr("menedżer zadań programy obciążenie"), run: () => openSysMonitor("procs") },
+    { label: tr("Podzespoły komputera"), icon: "circuit-board", keywords: tr("sprzęt procesor karta graficzna płyta pamięć dyski specyfikacja"), run: () => openSysMonitor("hw") },
+    can("fans") && { label: tr("Wentylatory"), icon: "fan", keywords: tr("obroty chłodzenie temperatura tryb administratora cichy pełne"), run: () => openSysMonitor("fans") },
+    { label: tr("Tryb edycji"), icon: "pencil", keywords: tr("edytuj układ przeciągnij"), kbd: "E", run: () => setEditing(!state.editing) },
+    { label: tr("Automatyzacje"), icon: "workflow", keywords: tr("harmonogram plan godzina automatycznie wyzwalacz start program bezczynność temperatura gorąco"), run: () => openSchedules() },
+    can("taskbar") && { label: tr("Pasek zadań: parametry"), icon: "chart-line", keywords: tr("cpu gpu sieć temperatura wykres zasobnik windows"), run: () => openSettings("taskbar") },
+    can("admin") && { label: tr("Tryb administratora"), icon: "shield-check", keywords: tr("admin uac wentylatory usługi zawsze"), run: () => openSettings("admin") },
+    { label: tr("Historia"), icon: "history", keywords: tr("ostatnie akcje"), run: () => openHistory() },
+    { label: tr("Ustawienia"), icon: "settings", keywords: tr("opcje konfiguracja"), run: () => openSettings() },
+    { label: tr("Wygląd i motyw"), icon: "palette", keywords: tr("kolor ciemny jasny"), run: () => openSettings("look") },
+    { label: tr("Język"), icon: "globe", keywords: "język language sprache english deutsch polski angielski niemiecki", run: () => openSettings("panel") },
+    { label: tr("Przełącz motyw"), icon: "sun", keywords: tr("ciemny jasny dark light"), run: () => setPref("theme", document.documentElement.dataset.theme === "dark" ? "light" : "dark") },
+    { label: tr("Ustawienia: urządzenia"), icon: "smartphone", keywords: tr("telefon tablet adres instalacja autostart"), run: () => openSettings("devices") },
+    { label: tr("PIN i bezpieczeństwo"), icon: "shield", keywords: tr("hasło zabezpieczenie"), run: () => openSettings("security") },
+    { label: tr("Kopia zapasowa"), icon: "archive", keywords: tr("eksport import plik"), run: () => openSettings("backup") },
+    { label: tr("Pełny ekran"), icon: "maximize", kbd: "F", run: toggleFullscreen, hidden: !document.fullscreenEnabled },
+    { label: tr("Skróty klawiszowe"), icon: "keyboard", kbd: "?", run: () => openSettings("info") },
+    { label: tr("Samouczek"), icon: "compass", keywords: tr("pomoc przewodnik instrukcja jak działa wprowadzenie tutorial"), run: () => openTour() },
+    { label: tr("Wesprzyj Deckly na GitHubie"), icon: "heart", keywords: tr("wsparcie wpłata darowizna sponsor donate kawa"), run: openSponsor, get hidden() { return !projectLinks().sponsor; } },
   ]);
 }
 
@@ -841,7 +847,7 @@ async function loadConfig() {
     } catch (err) {
       if (err.pin) {
         hideLoader();
-        await askPin({ message: state.pin ? "Zapisany PIN jest nieaktualny" : "" });
+        await askPin({ message: state.pin ? tr("Zapisany PIN jest nieaktualny") : "" });
         continue;
       }
       throw err;
@@ -851,7 +857,7 @@ async function loadConfig() {
 
 async function boot() {
   try {
-    loaderText("Łączenie z komputerem…");
+    loaderText(tr("Łączenie z komputerem…"));
     state.info = await api("/info");
     if (state.info.pinRequired && !state.pin) {
       hideLoader();
@@ -859,7 +865,7 @@ async function boot() {
     }
     state.config = await loadConfig();
   } catch (err) {
-    loaderText(err.status === 0 ? "Nie mogę połączyć się z komputerem. Czy Deckly jest na nim włączony?" : err.message, true);
+    loaderText(err.status === 0 ? tr("Nie mogę połączyć się z komputerem. Czy Deckly jest na nim włączony?") : err.message, true);
     return;
   }
 
@@ -903,11 +909,11 @@ async function boot() {
   } else if (!isGuest()) {
     setTimeout(() => maybeOnboard() || setTimeout(() => maybeTour(), 500), 450);
   }
-  if (!pages().length) toast("Konfiguracja jest pusta", { type: "err" });
+  if (!pages().length) toast(tr("Konfiguracja jest pusta"), { type: "err" });
   try {
     if (sessionStorage.getItem("deckly-updated")) {
       sessionStorage.removeItem("deckly-updated");
-      setTimeout(() => toast("Panel jest w nowej wersji", { type: "ok", icon: "refresh-cw", duration: 2400 }), 500);
+      setTimeout(() => toast(tr("Panel jest w nowej wersji"), { type: "ok", icon: "refresh-cw", duration: 2400 }), 500);
     }
   } catch {
   }
@@ -927,7 +933,7 @@ function shortcutRun(what) {
   const shortcuts = isGuest() ? { player: () => openPlayer() } : {
     player: () => openPlayer(),
     monitor: () => openSysMonitor(),
-    fans: () => openSysMonitor("fans"),
+    ...(can("fans") ? { fans: () => openSysMonitor("fans") } : {}),
     apps: () => openAppPicker(),
     mixer: () => openMixer(),
     touchpad: () => openTouchpad(),

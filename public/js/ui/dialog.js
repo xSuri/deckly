@@ -1,4 +1,5 @@
 import { h, icon, animate, EASE, isNarrow, finePointer, reduceMotion } from "../utils.js";
+import { tr } from "../i18n.js";
 
 const stack = [];
 
@@ -74,7 +75,7 @@ export function openDialog(opts = {}) {
   const foot = h("footer", { class: "dlg-foot", hidden: true });
   const closeBtn = hideClose || push
     ? null
-    : h("button", { class: "icon-btn plain dlg-x", type: "button", "aria-label": "Zamknij", onClick: () => ctrl.close() }, icon("x"));
+    : h("button", { class: "icon-btn plain dlg-x", type: "button", "aria-label": tr("Zamknij"), onClick: () => ctrl.close() }, icon("x"));
 
   const headIcon = opts.icon || opts.emoji ? h("div", { class: "dlg-icon", "aria-hidden": "true" }, opts.icon ? icon(opts.icon) : opts.emoji) : null;
   const titleId = `dlg-t-${Math.random().toString(36).slice(2, 8)}`;
@@ -99,7 +100,7 @@ export function openDialog(opts = {}) {
     {
       class: `dlg ${sheet ? "dlg--sheet" : "dlg--center"}${page ? " dlg--page" : ""}${push ? " dlg--push" : ""} dlg--${size} ${className}`,
       "aria-labelledby": title ? titleId : null,
-      "aria-label": title ? null : opts.ariaLabel || "Okno",
+      "aria-label": title ? null : opts.ariaLabel || tr("Okno"),
     },
     scrim,
     panel
@@ -185,13 +186,13 @@ export function openDialog(opts = {}) {
       userBack = fn || null;
       if (push) fn = fn || (() => ctrl.close());
       if (fn && !backBtn) {
-        backBtn = h("button", { class: "icon-btn plain dlg-back", type: "button", "aria-label": "Wstecz", onClick: () => backBtn.onBack?.() }, icon("chevron-left"));
+        backBtn = h("button", { class: "icon-btn plain dlg-back", type: "button", "aria-label": tr("Wstecz"), onClick: () => backBtn.onBack?.() }, icon("chevron-left"));
         head.insertBefore(backBtn, titles);
       }
       if (backBtn) {
         backBtn.onBack = fn || null;
         backBtn.hidden = !fn;
-        backBtn.setAttribute("aria-label", push && !userBack ? "Zamknij" : "Wstecz");
+        backBtn.setAttribute("aria-label", push && !userBack ? tr("Zamknij") : tr("Wstecz"));
       }
       if (headIcon) headIcon.hidden = Boolean(fn);
     },
@@ -378,7 +379,7 @@ function enableSheetDrag(ctrl, handles) {
   }
 }
 
-export function confirmDialog({ title = "Na pewno?", message = "", confirmText = "Tak", cancelText = "Anuluj", danger = false, emoji, iconName } = {}) {
+export function confirmDialog({ title = tr("Na pewno?"), message = "", confirmText = tr("Tak"), cancelText = tr("Anuluj"), danger = false, emoji, iconName } = {}) {
   let answer = false;
   const yes = h(
     "button",

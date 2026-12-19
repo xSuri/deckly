@@ -1,5 +1,6 @@
 import { h, icon, clamp, haptic, animate, EASE } from "../utils.js";
 import { rollText } from "./roll.js";
+import { tr } from "../i18n.js";
 
 const HOLD_DELAY = 380;
 
@@ -25,12 +26,12 @@ export function holdRepeat(btn, onStep) {
   return stop;
 }
 
-export function numberStepper({ value = 1, min = 1, max = 1440, step = 1, unit = "", label = "Wartość", onChange } = {}) {
+export function numberStepper({ value = 1, min = 1, max = 1440, step = 1, unit = "", label = tr("Wartość"), onChange } = {}) {
   let v = clamp(Math.round(value), min, max);
   const shown = h("span", { class: "nstep-val", "aria-hidden": "true" });
   const input = h("input", { class: "nstep-input", type: "number", inputmode: "numeric", min: String(min), max: String(max), step: String(step), value: String(v), "aria-label": label });
   const field = h("label", { class: "nstep-field" }, shown, input);
-  const btn = (d) => h("button", { class: "icon-btn nstep-btn", type: "button", "aria-label": d > 0 ? "Więcej" : "Mniej", dataset: { d: String(d) } }, icon(d > 0 ? "plus" : "minus"));
+  const btn = (d) => h("button", { class: "icon-btn nstep-btn", type: "button", "aria-label": d > 0 ? tr("Więcej") : tr("Mniej"), dataset: { d: String(d) } }, icon(d > 0 ? "plus" : "minus"));
   const minus = btn(-1);
   const plus = btn(1);
   const el = h("div", { class: "nstep" }, minus, field, unit ? h("span", { class: "nstep-unit", text: unit }) : null, plus);

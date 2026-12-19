@@ -1,5 +1,6 @@
 import { hasIcon } from "./utils.js";
 import { actionIcon } from "./action-types.js";
+import { tr } from "./i18n.js";
 
 const MAP = {
   "💻": "laptop", "🖥": "monitor", "⌨": "keyboard", "🖱": "mouse", "🖲": "mouse", "🖨": "printer", "📱": "smartphone", "📲": "smartphone",
@@ -53,23 +54,23 @@ export function glyphFor(emoji) {
 }
 
 const NAME_ICONS = [
-  [/\b(dev|kod|code|git|terminal|programow)/, "code"],
-  [/\b(muzyk|media|audio|dzwiek|spotify|music)/, "music"],
-  [/\b(aplikac|apps?\b|program)/, "app-window"],
-  [/\b(system|komputer|pc\b|windows)/, "monitor-cog"],
-  [/\b(gr[ay]\b|gry|granie|gaming|game|steam)/, "gamepad-2"],
-  [/\b(prac|biur|office|work)/, "briefcase"],
-  [/\b(dom|home|smart|swiatl|lamp)/, "house"],
-  [/\b(stream|nagryw|obs\b|podcast)/, "mic-vocal"],
+  [/\b(dev|kod|code|git|terminal|programow|programmier|coding)/, "code"],
+  [/\b(muzyk|media|medien|audio|dzwiek|spotify|music|musik|sound)/, "music"],
+  [/\b(aplikac|apps?\b|anwendung|program)/, "app-window"],
+  [/\b(system|komputer|computer|rechner|pc\b|windows)/, "monitor-cog"],
+  [/\b(gr[ay]\b|gry|granie|gaming|game|steam|spiel)/, "gamepad-2"],
+  [/\b(prac|biur|office|work|arbeit|buro)/, "briefcase"],
+  [/\b(dom\b|domow|home|smart|swiatl|light|licht|lamp|zuhause)/, "house"],
+  [/\b(stream|nagryw|record|aufnahm|obs\b|podcast)/, "mic-vocal"],
   [/\b(kino|film|netflix|youtube|serial)/, "clapperboard"],
   [/\b(czat|chat|discord|komunik)/, "message-circle"],
-  [/\b(spotkan|meet|teams|zoom)/, "users"],
-  [/\b(skrot|klawisz|hotkey)/, "keyboard"],
-  [/\b(narzedz|tools?\b)/, "wrench"],
-  [/\b(www|web|stron|przegladar)/, "globe"],
-  [/\b(preset|tryb|scen)/, "workflow"],
-  [/\b(glown|start)/, "layout-grid"],
-  [/\b(now[ea]|new)/, "star"],
+  [/\b(spotkan|meet|teams|zoom|besprech)/, "users"],
+  [/\b(skrot|klawisz|hotkey|shortcut|keyboard|tast)/, "keyboard"],
+  [/\b(narzedz|tools?\b|werkzeug)/, "wrench"],
+  [/\b(www|web|stron|przegladar|browser)/, "globe"],
+  [/\b(preset|tryb|mode|modus|scen|szen|aktion|action)/, "workflow"],
+  [/\b(glown|start|main|haupt)/, "layout-grid"],
+  [/\b(now[ea]|new|neu)/, "star"],
 ];
 const fold = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ł/g, "l");
 

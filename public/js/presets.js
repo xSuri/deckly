@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { openDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { buttonIconName } from "./glyphs.js";
+import { tr } from "./i18n.js";
 
 const list = () => state.live.presets || [];
 export const presetEntry = (id) => list().find((p) => p.buttonId === id) || null;
@@ -34,12 +35,12 @@ export async function restorePreset(buttonId, { tile = null } = {}) {
     const res = await api("/presets", { method: "POST", body: { buttonId, op: "restore" } });
     drop(buttonId);
     sound.ok();
-    toast(`${label}: wrócono`, { type: res.failed?.length ? "info" : "ok", icon: "undo-2", detail: res.failed?.length ? `Nie wszystko się udało: ${res.failed[0]}` : "Stan sprzed presetu jest z powrotem." });
+    toast(tr`${label}: wrócono`, { type: res.failed?.length ? "info" : "ok", icon: "undo-2", detail: res.failed?.length ? tr`Nie wszystko się udało: ${res.failed[0]}` : tr("Stan sprzed presetu jest z powrotem.") });
     return true;
   } catch (err) {
     sound.err();
     if (err.status === 404) drop(buttonId);
-    if (!err.pin) toast("Nie udało się wrócić", { type: "err", detail: err.message });
+    if (!err.pin) toast(tr("Nie udało się wrócić"), { type: "err", detail: err.message });
     return false;
   } finally {
     tile?.classList.remove("is-running");
@@ -62,20 +63,20 @@ export function presetRestoreDialog(button, { tile = null } = {}) {
     choice = c;
     ctrl.close(c);
   };
-  const back = h("button", { class: "btn btn-primary btn-block", type: "button", onClick: () => pick("restore") }, icon("undo-2"), "Wróć");
+  const back = h("button", { class: "btn btn-primary btn-block", type: "button", onClick: () => pick("restore") }, icon("undo-2"), tr("Wróć"));
   const items = (entry.summary || []).slice(0, 8).map((t) => h("li", {}, icon("check"), h("span", { text: t })));
   const ctrl = openDialog({
     size: "sm",
-    ariaLabel: "Wrócić do stanu sprzed presetu?",
+    ariaLabel: tr("Wrócić do stanu sprzed presetu?"),
     body: h(
       "div",
       { class: "confirm-box preset-back", role: "alertdialog" },
       h("div", { class: "confirm-icon", "aria-hidden": "true" }, icon(buttonIconName(button) || "workflow")),
-      h("h3", { text: "Wrócić do stanu sprzed presetu?" }),
-      h("p", { text: `${button.label || entry.label || "Preset"} działa od ${timeText(entry.at)}. Po powrocie:` }),
+      h("h3", { text: tr("Wrócić do stanu sprzed presetu?") }),
+      h("p", { text: tr`${button.label || entry.label || "Preset"} działa od ${timeText(entry.at)}. Po powrocie:` }),
       items.length ? h("ul", { class: "preset-back-list" }, ...items) : null
     ),
-    footer: [h("button", { class: "btn btn-ghost btn-block", type: "button", onClick: () => pick("keep") }, "Zostaw tak"), back],
+    footer: [h("button", { class: "btn btn-ghost btn-block", type: "button", onClick: () => pick("keep") }, tr("Zostaw tak")), back],
   });
   ctrl.foot.style.flexWrap = "nowrap";
   requestAnimationFrame(() => back.focus({ preventScroll: true }));

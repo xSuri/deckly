@@ -5,13 +5,14 @@ import { createSlider } from "./ui/controls.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { state, setPref } from "./state.js";
+import { tr } from "./i18n.js";
 
 const PROFILES = [
-  { value: "auto", label: "Ustawienia BIOS", desc: "Płyta główna sama dobiera obroty", icon: "cpu", color: "slate" },
-  { value: "quiet", label: "Cichy", desc: "Wolno do 50°C, pełne obroty od 85°C", icon: "leaf", color: "green" },
-  { value: "balanced", label: "Zrównoważony", desc: "Od 40%, pełne obroty od 80°C", icon: "gauge", color: "cyan" },
-  { value: "full", label: "Pełne obroty", desc: "Wszystkie wentylatory na 100%", icon: "zap", color: "orange" },
-  { value: "custom", label: "Własna krzywa", desc: "Twoje punkty: temperatura i obroty", icon: "chart-line", color: "violet" },
+  { value: "auto", label: tr("Ustawienia BIOS"), desc: tr("Płyta główna sama dobiera obroty"), icon: "cpu", color: "slate" },
+  { value: "quiet", label: tr("Cichy"), desc: tr("Wolno do 50°C, pełne obroty od 85°C"), icon: "leaf", color: "green" },
+  { value: "balanced", label: tr("Zrównoważony"), desc: tr("Od 40%, pełne obroty od 80°C"), icon: "gauge", color: "cyan" },
+  { value: "full", label: tr("Pełne obroty"), desc: tr("Wszystkie wentylatory na 100%"), icon: "zap", color: "orange" },
+  { value: "custom", label: tr("Własna krzywa"), desc: tr("Twoje punkty: temperatura i obroty"), icon: "chart-line", color: "violet" },
 ];
 
 const CURVE_DEFAULT = [[30, 30], [50, 40], [70, 70], [85, 100]];
@@ -26,7 +27,7 @@ const svgEl = (tag, attrs = {}) => {
 
 const boardName = (f) => {
   const m = /^Fan #(\d+)$/.exec(f.name || "");
-  return m ? `Złącze ${m[1]}` : f.name || "Wentylator";
+  return m ? tr`Złącze ${m[1]}` : f.name || tr("Wentylator");
 };
 const fanName = (f) => f.label || boardName(f);
 
@@ -42,7 +43,7 @@ function curveEditor({ onSave }) {
   let dirty = false;
   let saveTimer = 0;
 
-  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "curve-svg", role: "group", "aria-label": "Krzywa wentylatorów" });
+  const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "curve-svg", role: "group", "aria-label": tr("Krzywa wentylatorów") });
   const grid = svgEl("g", { class: "curve-grid" });
   for (let p = 0; p <= 100; p += 25) {
     grid.append(svgEl("line", { x1: P.l, x2: W - P.r, y1: y(p), y2: y(p) }));
@@ -68,16 +69,16 @@ function curveEditor({ onSave }) {
   svg.append(grid, floor, area, tail, line, now, dots);
 
   const readout = h("span", { class: "curve-readout" });
-  const addBtn = h("button", { class: "btn btn-soft btn-sm", type: "button" }, icon("plus"), "Dodaj punkt");
-  const delBtn = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("minus"), "Usuń punkt");
-  const resetBtn = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("rotate-ccw"), "Domyślna");
+  const addBtn = h("button", { class: "btn btn-soft btn-sm", type: "button" }, icon("plus"), tr("Dodaj punkt"));
+  const delBtn = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("minus"), tr("Usuń punkt"));
+  const resetBtn = h("button", { class: "btn btn-ghost btn-sm", type: "button" }, icon("rotate-ccw"), tr("Domyślna"));
   const el = h(
     "div",
     { class: "curve-edit" },
-    h("div", { class: "curve-head" }, h("b", { text: "Własna krzywa" }), readout),
+    h("div", { class: "curve-head" }, h("b", { text: tr("Własna krzywa") }), readout),
     svg,
     h("div", { class: "curve-tools" }, addBtn, delBtn, resetBtn),
-    h("p", { class: "field-hint", text: "Przeciągnij punkty. Krzywa liczy się z cieplejszego: procesora albo karty. Poniżej minimum wentylatora (pasek na dole) Deckly i tak nie zejdzie, a od 85°C zawsze daje pełne obroty." })
+    h("p", { class: "field-hint", text: tr("Przeciągnij punkty. Krzywa liczy się z cieplejszego: procesora albo karty. Poniżej minimum wentylatora (pasek na dole) Deckly i tak nie zejdzie, a od 85°C zawsze daje pełne obroty.") })
   );
 
   function draw() {
@@ -95,7 +96,7 @@ function curveEditor({ onSave }) {
       const g = dots.children[i];
       g.setAttribute("transform", `translate(${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)})`);
       g.classList.toggle("is-sel", i === sel);
-      g.setAttribute("aria-label", `Punkt ${i + 1}: ${p[0]}°C, ${p[1]}%`);
+      g.setAttribute("aria-label", tr`Punkt ${i + 1}: ${p[0]}°C, ${p[1]}%`);
     });
     const s = pts[sel];
     setText(readout, s ? `${s[0]}°C · ${s[1]}%` : "");
@@ -177,7 +178,7 @@ function curveEditor({ onSave }) {
     for (let i = 1; i < pts.length; i++) if (pts[i][0] - pts[i - 1][0] > pts[best + 1][0] - pts[best][0]) best = i - 1;
     const a = pts[best];
     const b = pts[best + 1];
-    if (b[0] - a[0] < 2) return toast("Rozsuń punkty, żeby zrobić miejsce na nowy", { icon: "chart-line" });
+    if (b[0] - a[0] < 2) return toast(tr("Rozsuń punkty, żeby zrobić miejsce na nowy"), { icon: "chart-line" });
     pts.splice(best + 1, 0, [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)]);
     sel = best + 1;
     draw();
@@ -231,7 +232,7 @@ function head(sub) {
     "header",
     { class: "sm-card-head" },
     h("span", { class: "sm-card-icon", "aria-hidden": "true" }, icon("fan")),
-    h("div", { class: "sm-card-titles" }, h("h3", { text: "Wentylatory" }), subEl)
+    h("div", { class: "sm-card-titles" }, h("h3", { text: tr("Wentylatory") }), subEl)
   );
   return { el, subEl };
 }
@@ -251,7 +252,7 @@ export function fansTab() {
       paint();
       return data;
     } catch (err) {
-      if (!quiet) toast(err.message || "Nie udało się", { type: "err", icon: "fan" });
+      if (!quiet) toast(err.message || tr("Nie udało się"), { type: "err", icon: "fan" });
       return null;
     }
   };
@@ -270,7 +271,7 @@ export function fansTab() {
   };
 
   function buildOff() {
-    const start = h("button", { class: "btn btn-primary", type: "button" }, icon("shield-check"), "Włącz tryb administratora");
+    const start = h("button", { class: "btn btn-primary", type: "button" }, icon("shield-check"), tr("Włącz tryb administratora"));
     start.addEventListener("click", async () => {
       start.disabled = true;
       haptic(10);
@@ -282,30 +283,30 @@ export function fansTab() {
     return h(
       "section",
       { class: "sm-card fan-card" },
-      head("Sterowanie obrotami wymaga trybu administratora").el,
-      h("p", { class: "fan-lead", text: data?.task === "ready" ? "Zgoda Windows jest już zapamiętana, więc tryb włączy się od razu, bez pytania. Telefon i panel nie dostają przy tym żadnych uprawnień administratora, tylko wybierają obroty." : "Za pierwszym razem Windows zapyta na komputerze o zgodę. Potem tryb włącza się sam, także po restarcie komputera. Telefon i panel nie dostają przy tym żadnych uprawnień administratora, tylko wybierają obroty." }),
-      h("div", { class: "note warn" }, icon("triangle-alert"), h("span", { text: "Zbyt wolne wentylatory mogą przegrzać komputer. Deckly nie zejdzie poniżej bezpiecznego minimum, przy 85°C procesora sam włącza pełne obroty, a po wyłączeniu trybu oddaje wentylatory ustawieniom BIOS." })),
+      head(tr("Sterowanie obrotami wymaga trybu administratora")).el,
+      h("p", { class: "fan-lead", text: data?.task === "ready" ? tr("Zgoda Windows jest już zapamiętana, więc tryb włączy się od razu, bez pytania. Telefon i panel nie dostają przy tym żadnych uprawnień administratora, tylko wybierają obroty.") : tr("Za pierwszym razem Windows zapyta na komputerze o zgodę. Potem tryb włącza się sam, także po restarcie komputera. Telefon i panel nie dostają przy tym żadnych uprawnień administratora, tylko wybierają obroty.") }),
+      h("div", { class: "note warn" }, icon("triangle-alert"), h("span", { text: tr("Zbyt wolne wentylatory mogą przegrzać komputer. Deckly nie zejdzie poniżej bezpiecznego minimum, przy 85°C procesora sam włącza pełne obroty, a po wyłączeniu trybu oddaje wentylatory ustawieniom BIOS.") })),
       data?.error ? h("div", { class: "note danger" }, icon("circle-alert"), h("span", { text: data.error })) : null,
-      missing ? h("div", { class: "note danger" }, icon("circle-alert"), h("span", { text: "Brakuje pomocnika administratora. Zbuduj go na komputerze poleceniem npm run build:admin." })) : null,
+      missing ? h("div", { class: "note danger" }, icon("circle-alert"), h("span", { text: tr("Brakuje pomocnika administratora. Zbuduj go na komputerze poleceniem npm run build:admin.") })) : null,
       h("div", { class: "fan-actions" }, start)
     );
   }
 
   function buildStarting() {
-    const cancel = h("button", { class: "btn btn-ghost", type: "button" }, "Anuluj");
+    const cancel = h("button", { class: "btn btn-ghost", type: "button" }, tr("Anuluj"));
     cancel.addEventListener("click", () => post({ op: "stop" }));
     const silent = data?.mode === "task";
     return h(
       "section",
       { class: "sm-card fan-card" },
-      head("Włączam tryb administratora").el,
+      head(tr("Włączam tryb administratora")).el,
       h(
         "div",
         { class: "fan-wait", role: "status" },
         icon("loader-circle"),
         silent
-          ? h("div", {}, h("b", { text: "Chwilę" }), h("span", { text: "Zgoda jest zapamiętana, tryb administratora startuje bez pytania." }))
-          : h("div", {}, h("b", { text: "Potwierdź na komputerze" }), h("span", { text: "Windows pokazuje okno „Kontrola konta użytkownika”. Kliknij w nim Tak. To jednorazowe, potem tryb włącza się sam." }))
+          ? h("div", {}, h("b", { text: tr("Chwilę") }), h("span", { text: tr("Zgoda jest zapamiętana, tryb administratora startuje bez pytania.") }))
+          : h("div", {}, h("b", { text: tr("Potwierdź na komputerze") }), h("span", { text: tr("Windows pokazuje okno „Kontrola konta użytkownika”. Kliknij w nim Tak. To jednorazowe, potem tryb włącza się sam.") }))
       ),
       h("div", { class: "fan-actions" }, cancel)
     );
@@ -315,11 +316,11 @@ export function fansTab() {
     const { el: headEl, subEl } = head("");
     const cpuVal = h("b");
     const gpuVal = h("b");
-    const cpuChip = h("span", { class: "fan-temp" }, "Procesor", cpuVal);
-    const gpuChip = h("span", { class: "fan-temp" }, "Karta", gpuVal);
+    const cpuChip = h("span", { class: "fan-temp" }, tr("Procesor"), cpuVal);
+    const gpuChip = h("span", { class: "fan-temp" }, tr("Karta"), gpuVal);
     const hotNote = h("div", { class: "note danger", hidden: true }, icon("flame"), h("span"));
     const infoNote = h("div", { class: "note warn", hidden: true }, icon("triangle-alert"), h("span"));
-    const manualTag = h("span", { class: "tag brand", text: "Ręcznie", hidden: true });
+    const manualTag = h("span", { class: "tag brand", text: tr("Ręcznie"), hidden: true });
 
     const cards = PROFILES.map((p) => {
       const b = h(
@@ -342,7 +343,7 @@ export function fansTab() {
     const curve = curveEditor({
       onSave: async (pts) => {
         const r = await post({ op: "curve", points: pts }, { quiet: true });
-        if (!r) toast("Nie udało się zapisać krzywej", { type: "err", icon: "fan" });
+        if (!r) toast(tr("Nie udało się zapisać krzywej"), { type: "err", icon: "fan" });
       },
     });
     const curveWrap = h("div", { class: "fan-curve", hidden: true }, curve.el);
@@ -351,7 +352,7 @@ export function fansTab() {
     const rows = new Map();
     let sig = "";
 
-    const stop = h("button", { class: "btn btn-ghost", type: "button" }, icon("power"), "Wyłącz tryb administratora");
+    const stop = h("button", { class: "btn btn-ghost", type: "button" }, icon("power"), tr("Wyłącz tryb administratora"));
     stop.addEventListener("click", () => post({ op: "stop" }));
 
     const el = h(
@@ -361,19 +362,19 @@ export function fansTab() {
       h("div", { class: "fan-temps" }, cpuChip, gpuChip, manualTag),
       hotNote,
       infoNote,
-      h("div", { class: "tcards fan-profiles", role: "radiogroup", "aria-label": "Profil wentylatorów" }, ...cards),
+      h("div", { class: "tcards fan-profiles", role: "radiogroup", "aria-label": tr("Profil wentylatorów") }, ...cards),
       curveWrap,
       list,
       empty,
-      h("div", { class: "fan-actions" }, h("p", { class: "field-hint", text: "Po wyłączeniu wentylatory wracają do ustawień BIOS." }), stop)
+      h("div", { class: "fan-actions" }, h("p", { class: "field-hint", text: tr("Po wyłączeniu wentylatory wracają do ustawień BIOS.") }), stop)
     );
 
     function nameEdit(f) {
       const label = h("b", { class: "fan-name", text: fanName(f) });
-      const btn = h("button", { class: "fan-rename fx", type: "button", "aria-label": `Zmień nazwę: ${fanName(f)}`, "data-tip": "Zmień nazwę" }, label, icon("pencil"));
+      const btn = h("button", { class: "fan-rename fx", type: "button", "aria-label": tr`Zmień nazwę: ${fanName(f)}`, "data-tip": tr("Zmień nazwę") }, label, icon("pencil"));
       let cur = f;
       btn.addEventListener("click", () => {
-        const input = h("input", { class: "input fan-name-input", type: "text", maxLength: 40, value: cur.label || "", placeholder: boardName(cur), "aria-label": "Nazwa wentylatora" });
+        const input = h("input", { class: "input fan-name-input", type: "text", maxLength: 40, value: cur.label || "", placeholder: boardName(cur), "aria-label": tr("Nazwa wentylatora") });
         let done = false;
         const finish = async (save) => {
           if (done) return;
@@ -416,7 +417,7 @@ export function fansTab() {
         min: f.min,
         max: 100,
         value: Math.max(f.min, last),
-        label: `Obroty: ${name}`,
+        label: tr`Obroty: ${name}`,
         format: (v) => `${v}%`,
         onInput: (v) => rollText(pct, `${v}%`),
         onChange: (v) => setFan(v),
@@ -424,9 +425,9 @@ export function fansTab() {
       async function setFan(v) {
         if (!state.prefs.fanManualOk) {
           const ok = await confirmDialog({
-            title: "Ręczne obroty",
-            message: "Wentylator będzie kręcił się stale z wybraną prędkością, także pod obciążeniem. Przy 85°C procesora Deckly i tak włączy pełne obroty.",
-            confirmText: "Ustaw obroty",
+            title: tr("Ręczne obroty"),
+            message: tr("Wentylator będzie kręcił się stale z wybraną prędkością, także pod obciążeniem. Przy 85°C procesora Deckly i tak włączy pełne obroty."),
+            confirmText: tr("Ustaw obroty"),
             iconName: "fan",
           });
           if (!ok) {
@@ -438,7 +439,7 @@ export function fansTab() {
         last = v;
         post({ op: "set", id: f.id, pct: v });
       }
-      const hint = f.pump ? "BIOS trzyma to złącze na pełnych obrotach (zwykle pompa), więc profile go nie zmieniają. Ręcznie najmniej 60%." : `Najmniej ${f.min}%`;
+      const hint = f.pump ? tr("BIOS trzyma to złącze na pełnych obrotach (zwykle pompa), więc profile go nie zmieniają. Ręcznie najmniej 60%.") : tr`Najmniej ${f.min}%`;
       const rowEl = h(
         "div",
         { class: "fan-row" },
@@ -451,7 +452,7 @@ export function fansTab() {
         el: rowEl,
         update(f2, profile) {
           title.update(f2);
-          rollText(rpm, f2.rpm != null ? `${Math.round(f2.rpm)} obr/min` : "");
+          rollText(rpm, f2.rpm != null ? tr`${Math.round(f2.rpm)} obr/min` : "");
           const v = profile === "manual" && f2.manual != null ? f2.manual : f2.pct != null ? Math.round(f2.pct) : null;
           if (v != null && !slider.dragging) {
             rollText(pct, `${v}%`);
@@ -480,8 +481,8 @@ export function fansTab() {
       gpuChip.hidden = !Number.isFinite(d.gpu);
       manualTag.hidden = d.profile !== "manual";
       hotNote.hidden = !d.hot;
-      if (d.hot) setText(hotNote.lastChild, "Jest za gorąco. Wentylatory pracują na pełnych obrotach, dopóki procesor nie zejdzie poniżej 75°C.");
-      const info = !d.driver ? "Brak sterownika PawnIO. Bez niego Deckly nie widzi wentylatorów płyty. Zainstaluj go ze strony pawnio.eu." : d.note || (!d.fans.length ? "Nie znaleziono wentylatorów, którymi da się sterować." : "");
+      if (d.hot) setText(hotNote.lastChild, tr("Jest za gorąco. Wentylatory pracują na pełnych obrotach, dopóki procesor nie zejdzie poniżej 75°C."));
+      const info = !d.driver ? tr("Brak sterownika PawnIO. Bez niego Deckly nie widzi wentylatorów płyty. Zainstaluj go ze strony pawnio.eu.") : d.note || (!d.fans.length ? tr("Nie znaleziono wentylatorów, którymi da się sterować.") : "");
       infoNote.hidden = !info;
       if (info) setText(infoNote.lastChild, info);
       cards.forEach((c, i) => c.setAttribute("aria-checked", String(PROFILES[i].value === d.profile)));
@@ -501,7 +502,7 @@ export function fansTab() {
         for (const f of d.fans) rows.set(f.id, row(f));
         list.replaceChildren(...on.map((f) => rows.get(f.id).el));
         empty.lastChild.replaceChildren(...off.map((f) => rows.get(f.id).el));
-        setText(empty.firstChild, off.length === 1 ? "Puste złącze (bez odczytu obrotów)" : `Puste złącza bez odczytu obrotów: ${off.length}`);
+        setText(empty.firstChild, off.length === 1 ? tr("Puste złącze (bez odczytu obrotów)") : tr`Puste złącza bez odczytu obrotów: ${off.length}`);
         empty.hidden = !off.length;
       }
       for (const f of d.fans) rows.get(f.id)?.update(f, d.profile);

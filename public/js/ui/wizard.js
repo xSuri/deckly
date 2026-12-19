@@ -1,9 +1,10 @@
 import { h, icon, animate, EASE, haptic, isTyping } from "../utils.js";
 import { openDialog } from "./dialog.js";
 import { toast } from "./toast.js";
+import { tr } from "../i18n.js";
 
 export function openWizard(opts) {
-  const { steps, free = false, finishText = "Zapisz", finishIcon = "check", onFinish } = opts;
+  const { steps, free = false, finishText = tr("Zapisz"), finishIcon = "check", onFinish } = opts;
   let index = 0;
   const panes = new Map();
   const stepBtns = [];
@@ -11,7 +12,7 @@ export function openWizard(opts) {
   const done = new Set();
 
   const view = h("div", { class: "wiz-view" });
-  const stepper = h("nav", { class: "wiz-steps", "aria-label": "Kroki" });
+  const stepper = h("nav", { class: "wiz-steps", "aria-label": tr("Kroki") });
   steps.forEach((s, i) => {
     if (i > 0) {
       const line = h("span", { class: "wiz-line", "aria-hidden": "true" }, h("i"));
@@ -29,8 +30,8 @@ export function openWizard(opts) {
   });
   const root = h("div", { class: "wiz" }, stepper, view);
 
-  const backBtn = h("button", { class: "btn btn-ghost", type: "button", "aria-label": "Wstecz", onClick: () => back() }, icon("chevron-left"), h("span", { class: "btn-text", text: "Wstecz" }));
-  const nextBtn = h("button", { class: "btn btn-primary", type: "button", "aria-label": "Dalej", onClick: () => next() }, h("span", { class: "btn-text", text: "Dalej" }), icon("chevron-right"));
+  const backBtn = h("button", { class: "btn btn-ghost", type: "button", "aria-label": tr("Wstecz"), onClick: () => back() }, icon("chevron-left"), h("span", { class: "btn-text", text: tr("Wstecz") }));
+  const nextBtn = h("button", { class: "btn btn-primary", type: "button", "aria-label": tr("Dalej"), onClick: () => next() }, h("span", { class: "btn-text", text: tr("Dalej") }), icon("chevron-right"));
   const finishBtn = h("button", { class: "btn btn-primary", type: "button", onClick: () => finish() }, icon(finishIcon), h("span", { text: finishText }));
   const extraSlot = h("div", { class: "wiz-extra" });
   const spacer = h("span", { class: "wiz-spacer" });
@@ -203,7 +204,7 @@ export function openWizard(opts) {
       const ok = await onFinish?.(ctx);
       if (ok !== false) dlg.close(true);
     } catch (err) {
-      toast(err.message || "Nie udało się zapisać", { type: "err" });
+      toast(err.message || tr("Nie udało się zapisać"), { type: "err" });
       shake(finishBtn);
     } finally {
       busy = false;

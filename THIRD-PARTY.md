@@ -9,7 +9,7 @@ components, each under its own license.
 | [Sora](https://github.com/sora-xor/sora-font), [Inter](https://github.com/rsms/inter), [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) fonts | `public/fonts/` | SIL Open Font License 1.1, [`public/fonts/OFL.txt`](public/fonts/OFL.txt) |
 | [Express](https://expressjs.com), [ws](https://github.com/websockets/ws), [qrcode](https://github.com/soldair/node-qrcode) and their dependencies | installed by `npm install` into `node_modules/` | MIT and compatible, see each package |
 | [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 0.9.6 and its libraries | `admin/lib/` | MPL-2.0, Apache-2.0, MIT, [`admin/THIRD-PARTY.md`](admin/THIRD-PARTY.md) |
-| [Node.js](https://nodejs.org) runtime | `runtime/node.exe` in the installer only | MIT and others, [Node.js license](https://github.com/nodejs/node/blob/main/LICENSE) |
+| [Node.js](https://nodejs.org) runtime | `runtime/` of installed copies only | MIT and others, [Node.js license](https://github.com/nodejs/node/blob/main/LICENSE) |
 | [Microsoft Edge WebView2 SDK](https://www.nuget.org/packages/Microsoft.Web.WebView2) | downloaded into `launcher/webview2/` | BSD-3-Clause, [`launcher/THIRD-PARTY.md`](launcher/THIRD-PARTY.md) |
 
 The PawnIO driver used for fan control and the WebView2 Runtime are not included; they are installed separately.

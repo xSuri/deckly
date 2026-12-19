@@ -8,6 +8,8 @@ import { toast } from "./ui/toast.js";
 import { WIDGETS } from "./action-types.js";
 import { maybeTour } from "./tour.js";
 import { loadQr } from "./connect.js";
+import { langChoice } from "./lang-choice.js";
+import { tr, forms, trx } from "./i18n.js";
 
 function logo() {
   return h("div", { class: "logo", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"));
@@ -33,21 +35,22 @@ export function openOnboarding() {
     h(
       "div",
       { class: "form-stack" },
-      h("div", { class: "onb-hero" }, h("div", { class: "onb-art", "aria-hidden": "true" }, h("img", { src: "/img/onboarding.jpg", alt: "", decoding: "async" })), logo(), h("h2", {}, "Twój ", h("span", { class: "grad-text", text: "Deckly" })), h("p", { text: "Steruj komputerem z telefonu lub tabletu: muzyka, głośność, aplikacje, skróty, presety i automatyzacje. Wszystko w Twojej sieci, bez chmury." })),
+      langChoice(),
+      h("div", { class: "onb-hero" }, h("div", { class: "onb-art", "aria-hidden": "true" }, h("img", { src: "/img/onboarding.jpg", alt: "", decoding: "async" })), logo(), h("h2", {}, ...trx("Twój {0}", h("span", { class: "grad-text", text: "Deckly" }))), h("p", { text: tr("Steruj komputerem z telefonu lub tabletu: muzyka, głośność, aplikacje, skróty, presety i automatyzacje. Wszystko w Twojej sieci, bez chmury.") })),
       h(
         "div",
         { class: "feature-list" },
-        [["zap", "Akcje w ułamku sekundy"], ["disc-3", "Teraz odtwarzane z okładką"], ["workflow", "Presety i automatyzacje"], ["shield-check", "PIN i ochrona sieci"]].map(([i, t]) => h("div", { class: "feature" }, icon(i), h("span", { text: t })))
+        [["zap", tr("Akcje w ułamku sekundy")], ["disc-3", tr("Teraz odtwarzane z okładką")], ["workflow", tr("Presety i automatyzacje")], ["shield-check", tr("PIN i ochrona sieci")]].map(([i, t]) => h("div", { class: "feature" }, icon(i), h("span", { text: t })))
       )
     );
 
   const stepName = () => {
-    const input = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", value: draft.name, placeholder: "Np. Komputer w salonie" });
+    const input = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", value: draft.name, placeholder: tr("Np. Komputer w salonie") });
     input.addEventListener("input", () => (draft.name = input.value));
     return h(
       "div",
       { class: "form-stack" },
-      h("div", { class: "field" }, h("label", { class: "field-label", text: "Nazwa panelu" }), input, h("p", { class: "field-hint", text: "Przyda się, jeśli sterujesz kilkoma komputerami." }))
+      h("div", { class: "field" }, h("label", { class: "field-label", text: tr("Nazwa panelu") }), input, h("p", { class: "field-hint", text: tr("Przyda się, jeśli sterujesz kilkoma komputerami.") }))
     );
   };
 
@@ -63,25 +66,25 @@ export function openOnboarding() {
     return h(
       "div",
       { class: "form-stack" },
-      h("div", { class: "note warn" }, icon("shield-alert"), h("span", { text: "Bez PIN-u każdy w Twojej sieci Wi-Fi może sterować komputerem. Zalecamy ustawić PIN (4-12 cyfr)." })),
-      h("div", { class: "pin-setup" }, mk("pin", "PIN"), mk("pin2", "Powtórz PIN")),
-      h("p", { class: "field-hint center", text: "Możesz zostawić puste i ustawić później w Ustawieniach." })
+      h("div", { class: "note warn" }, icon("shield-alert"), h("span", { text: tr("Bez PIN-u każdy w Twojej sieci Wi-Fi może sterować komputerem. Zalecamy ustawić PIN (4-12 cyfr).") })),
+      h("div", { class: "pin-setup" }, mk("pin", "PIN"), mk("pin2", tr("Powtórz PIN"))),
+      h("p", { class: "field-hint center", text: tr("Możesz zostawić puste i ustawić później w Ustawieniach.") })
     );
   };
 
   const stepWidgets = () => {
     const ms = createMultiSelect({
-      label: "Widżety",
-      placeholder: "Bez widżetów",
+      label: tr("Widżety"),
+      placeholder: tr("Bez widżetów"),
       values: draft.widgets,
-      unit: ["widżet", "widżety", "widżetów"],
-      options: WIDGETS.map((w) => ({ value: w.value, label: w.label, desc: present.has(w.value) ? "Już jest na panelu" : w.desc, icon: w.icon, disabled: present.has(w.value) })),
+      unit: forms("widżet", "widżety", "widżetów"),
+      options: WIDGETS.map((w) => ({ value: w.value, label: w.label, desc: present.has(w.value) ? tr("Już jest na panelu") : w.desc, icon: w.icon, disabled: present.has(w.value) })),
       onChange: (v) => (draft.widgets = v),
     });
     return h(
       "div",
       { class: "form-stack" },
-      h("div", { class: "field" }, h("span", { class: "field-label", text: `Dodaj na stronę „${first?.name || ""}”` }), ms.el, h("p", { class: "field-hint", text: "Widżety pokazują dane na żywo: muzykę z okładką, głośność, zegar i obciążenie komputera." }))
+      h("div", { class: "field" }, h("span", { class: "field-label", text: tr`Dodaj na stronę „${first?.name || ""}”` }), ms.el, h("p", { class: "field-hint", text: tr("Widżety pokazują dane na żywo: muzykę z okładką, głośność, zegar i obciążenie komputera.") }))
     );
   };
 
@@ -89,37 +92,37 @@ export function openOnboarding() {
     const port = state.info?.port || location.port;
     const addr = (state.info?.addresses || [])[0];
     const url = addr ? `http://${addr}:${port}` : location.origin;
-    const img = h("img", { alt: "Kod QR z adresem panelu", width: "180", height: "180" });
-    loadQr(img, url).catch(() => img.replaceWith(h("div", { class: "field-hint", text: "Nie udało się wygenerować kodu" })));
+    const img = h("img", { alt: tr("Kod QR z adresem panelu"), width: "180", height: "180" });
+    loadQr(img, url).catch(() => img.replaceWith(h("div", { class: "field-hint", text: tr("Nie udało się wygenerować kodu") })));
     return h(
       "div",
       { class: "form-stack" },
-      h("div", { class: "qr-card" }, h("div", { class: "qr-img" }, img), h("div", { class: "addr-list" }, h("div", { class: "addr" }, h("span", { text: url })), h("p", { class: "field-hint", text: "Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi). Potem dodaj stronę do ekranu głównego." })))
+      h("div", { class: "qr-card" }, h("div", { class: "qr-img" }, img), h("div", { class: "addr-list" }, h("div", { class: "addr" }, h("span", { text: url })), h("p", { class: "field-hint", text: tr("Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi). Potem dodaj stronę do ekranu głównego.") })))
     );
   };
 
   openWizard({
-    title: "Witaj!",
-    subtitle: "Kilka kroków i gotowe",
+    title: tr("Witaj!"),
+    subtitle: tr("Kilka kroków i gotowe"),
     icon: "hand",
     size: "lg",
-    finishText: "Zaczynamy",
+    finishText: tr("Zaczynamy"),
     finishIcon: "rocket",
     steps: [
       { id: "hi", title: "Start", render: stepWelcome },
-      { id: "name", title: "Nazwa", render: stepName, validate: () => (draft.name.trim() ? true : "Podaj nazwę panelu") },
+      { id: "name", title: tr("Nazwa"), render: stepName, validate: () => (draft.name.trim() ? true : tr("Podaj nazwę panelu")) },
       {
         id: "pin",
         title: "PIN",
         render: stepPin,
         validate: () => {
           if (!draft.pin && !draft.pin2) return true;
-          if (!/^\d{4,12}$/.test(draft.pin)) return "PIN musi mieć od 4 do 12 cyfr";
-          return draft.pin === draft.pin2 ? true : "PIN-y się różnią";
+          if (!/^\d{4,12}$/.test(draft.pin)) return tr("PIN musi mieć od 4 do 12 cyfr");
+          return draft.pin === draft.pin2 ? true : tr("PIN-y się różnią");
         },
       },
-      { id: "widgets", title: "Widżety", render: stepWidgets },
-      { id: "phone", title: "Telefon", render: stepPhone },
+      { id: "widgets", title: tr("Widżety"), render: stepWidgets },
+      { id: "phone", title: tr("Telefon"), render: stepPhone },
     ],
     onFinish: async () => {
       if (draft.pin) {
@@ -141,7 +144,7 @@ export function openOnboarding() {
         return true;
       }
       setTimeout(() => confetti(), 200);
-      toast("Gotowe! Miłego klikania", { type: "ok", icon: "party-popper", detail: "Przytrzymaj kafelek, aby go edytować." });
+      toast(tr("Gotowe! Miłego klikania"), { type: "ok", icon: "party-popper", detail: tr("Przytrzymaj kafelek, aby go edytować.") });
       return true;
     },
     onClose: (done) => {

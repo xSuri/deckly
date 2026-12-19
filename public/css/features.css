@@ -163,7 +163,7 @@
 .gal-emoji svg.i { width: 18px; height: 18px; }
 .gal-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .gal-name { font-family: var(--font-head); font-weight: 700; font-size: 14px; }
-.gal-desc { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gal-desc { font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; hyphens: auto; }
 .gal-count {
   position: absolute; top: 14px; right: 14px; display: inline-flex; align-items: center; gap: 1px;
   padding: 2px 7px 2px 4px; border-radius: 99px; font-size: 11px; font-weight: 700; color: var(--text-2);
@@ -1006,6 +1006,20 @@
 .adm-list li { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; line-height: 1.45; color: var(--text-3); }
 .adm-list li svg.i { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 1px; color: var(--cyan); }
 .adm-list li b { color: var(--text); font-weight: 600; }
+.sys-parts { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.sys-part { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.sys-part:last-child { border-bottom: 0; }
+.sys-part-ico { display: grid; place-items: center; flex: 0 0 auto; width: 34px; height: 34px; border-radius: 10px; color: var(--gold); background: color-mix(in srgb, currentColor 12%, transparent); }
+.sys-part.is-ok .sys-part-ico { color: var(--cyan); }
+.sys-part-ico svg.i { width: 18px; height: 18px; }
+.sys-part-text { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; font-size: 14px; }
+.sys-part-text b { font-weight: 600; }
+.sys-part-text small { font-size: 12.5px; line-height: 1.45; color: var(--text-3); }
+.sys-part-mark { flex: 0 0 auto; color: var(--gold); }
+.sys-part.is-ok .sys-part-mark { color: var(--green); }
+.sys-part-mark svg.i { width: 18px; height: 18px; }
+.sys-cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface-2); }
+.sys-cmd code { flex: 1 1 220px; min-width: 0; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 
 .fan-rename {
   display: inline-flex; align-items: center; gap: 6px; flex: 1; min-width: 0; padding: 2px 6px; margin: -2px -6px;
@@ -1045,7 +1059,7 @@
 :root:not([data-theme="light"]) .page-empty-art { display: block; }
 :root:not([data-theme="light"]) .page-empty .empty-icon { display: none; }
 
-.onb-art { display: none; width: calc(100% + 24px); margin: -22px -12px -46px; aspect-ratio: 16 / 5.4; pointer-events: none; }
+.onb-art { display: none; width: calc(100% + 24px); margin: -14px -12px -46px; aspect-ratio: 16 / 5.4; pointer-events: none; }
 .onb-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; mix-blend-mode: screen;
   -webkit-mask-image: radial-gradient(ellipse 52% 56% at 50% 45%, black 55%, transparent 100%); mask-image: radial-gradient(ellipse 52% 56% at 50% 45%, black 55%, transparent 100%);
   animation: art-in 1100ms var(--ease-out) both; }

@@ -4,6 +4,8 @@ import { wsSend } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { openDialog } from "./ui/dialog.js";
 import { createSlider } from "./ui/controls.js";
+import { byOs, onMac } from "./platform.js";
+import { tr } from "./i18n.js";
 
 const TAP_MS = 220;
 const TAP_MOVE = 9;
@@ -16,30 +18,40 @@ const QUICK_KEYS = [
   ["Tab", ["TAB"]],
   ["⌫", ["BACKSPACE"], "Backspace"],
   ["Enter", ["ENTER"]],
-  ["←", ["LEFT"], "Strzałka w lewo"],
-  ["↑", ["UP"], "Strzałka w górę"],
-  ["↓", ["DOWN"], "Strzałka w dół"],
-  ["→", ["RIGHT"], "Strzałka w prawo"],
-  ["Win", ["WIN"], "Menu Start"],
-  ["Alt+Tab", ["ALT", "TAB"]],
-  ["Ctrl+C", ["CTRL", "C"], "Kopiuj"],
-  ["Ctrl+V", ["CTRL", "V"], "Wklej"],
-  ["Ctrl+Z", ["CTRL", "Z"], "Cofnij"],
-  ["Spacja", ["SPACE"]],
+  ["←", ["LEFT"], tr("Strzałka w lewo")],
+  ["↑", ["UP"], tr("Strzałka w górę")],
+  ["↓", ["DOWN"], tr("Strzałka w dół")],
+  ["→", ["RIGHT"], tr("Strzałka w prawo")],
+  ...byOs({
+    macos: [
+      ["Spotlight", ["WIN", "SPACE"]],
+      ["Cmd+Tab", ["WIN", "TAB"]],
+    ],
+    windows: [
+      ["Win", ["WIN"], tr("Menu Start")],
+      ["Alt+Tab", ["ALT", "TAB"]],
+    ],
+    other: [
+      ["Super", ["WIN"], tr("Przegląd okien")],
+      ["Alt+Tab", ["ALT", "TAB"]],
+    ],
+  }),
+  ...[["C", tr("Kopiuj")], ["V", tr("Wklej")], ["Z", tr("Cofnij")]].map(([k, name]) => [`${onMac ? "Cmd" : "Ctrl"}+${k}`, [onMac ? "WIN" : "CTRL", k], name]),
+  [tr("Spacja"), ["SPACE"]],
 ];
 
 export function openTouchpad() {
   if (!send({ k: "warm" })) {
-    toast("Brak połączenia z komputerem", { type: "err", detail: "Touchpad potrzebuje połączenia z komputerem. Poczekaj chwilę, aż panel się połączy." });
+    toast(tr("Brak połączenia z komputerem"), { type: "err", detail: tr("Touchpad potrzebuje połączenia z komputerem. Poczekaj chwilę, aż panel się połączy.") });
     return null;
   }
 
-  const hint = h("div", { class: "tp-hint" }, h("span", {}, icon("hand"), "Przesuń palcem, aby ruszać kursorem"), h("small", { text: "Dotknij = klik · 2 palce = przewijanie · dotknij 2 palcami = prawy · przytrzymaj = przeciągnij" }));
+  const hint = h("div", { class: "tp-hint" }, h("span", {}, icon("hand"), tr("Przesuń palcem, aby ruszać kursorem")), h("small", { text: tr("Dotknij = klik · 2 palce = przewijanie · dotknij 2 palcami = prawy · przytrzymaj = przeciągnij") }));
   const dot = h("span", { class: "tp-dot", "aria-hidden": "true" });
-  const pad = h("div", { class: "tp-pad", role: "application", "aria-label": "Touchpad, steruj kursorem komputera" }, hint, dot);
+  const pad = h("div", { class: "tp-pad", role: "application", "aria-label": tr("Touchpad, steruj kursorem komputera") }, hint, dot);
 
   const mouseBtn = (b, label) => {
-    const el = h("button", { class: "tp-mbtn", type: "button", "aria-label": `${label} przycisk myszy` }, label);
+    const el = h("button", { class: "tp-mbtn", type: "button", "aria-label": tr`${label} przycisk myszy` }, label);
     el.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       el.setPointerCapture(e.pointerId);
@@ -63,9 +75,9 @@ export function openTouchpad() {
     });
     return el;
   };
-  const buttons = h("div", { class: "tp-mbtns" }, mouseBtn(0, "Lewy"), mouseBtn(2, "Środek"), mouseBtn(1, "Prawy"));
+  const buttons = h("div", { class: "tp-mbtns" }, mouseBtn(0, tr("Lewy")), mouseBtn(2, tr("Środek")), mouseBtn(1, tr("Prawy")));
 
-  const text = h("input", { class: "input tp-text", type: "text", placeholder: "Wpisz tekst i wyślij…", autocomplete: "off", autocapitalize: "sentences", enterkeyhint: "send", maxlength: "500" });
+  const text = h("input", { class: "input tp-text", type: "text", placeholder: tr("Wpisz tekst i wyślij…"), autocomplete: "off", autocapitalize: "sentences", enterkeyhint: "send", maxlength: "500" });
   const sendText = () => {
     const v = text.value;
     if (!v) {
@@ -84,7 +96,7 @@ export function openTouchpad() {
       sendText();
     }
   });
-  const sendBtn = h("button", { class: "btn btn-primary tp-send", type: "button", "aria-label": "Wyślij tekst (pusty = Enter)", onClick: sendText }, icon("send"));
+  const sendBtn = h("button", { class: "btn btn-primary tp-send", type: "button", "aria-label": tr("Wyślij tekst (pusty = Enter)"), onClick: sendText }, icon("send"));
   const keys = h(
     "div",
     { class: "tp-keys" },
@@ -98,7 +110,7 @@ export function openTouchpad() {
     min: 6,
     max: 40,
     value: Math.round(state.prefs.padSpeed * 10),
-    label: "Czułość touchpada",
+    label: tr("Czułość touchpada"),
     format: (v) => `${(v / 10).toFixed(1)}×`,
     onInput: (v) => (speedVal.textContent = `${(v / 10).toFixed(1)}×`),
     onChange: (v) => setPref("padSpeed", v / 10),
@@ -282,7 +294,7 @@ export function openTouchpad() {
   );
   return openDialog({
     title: "Touchpad",
-    subtitle: "Kursor i klawiatura komputera",
+    subtitle: tr("Kursor i klawiatura komputera"),
     icon: "mouse-pointer-2",
     size: "lg",
     className: "dlg-touchpad",
