@@ -5,7 +5,7 @@
 # Deckly
 
 **Panel sterowania komputerem, który działa w przeglądarce telefonu albo tabletu w Twojej sieci domowej.**
-Uruchamiasz programy i terminale, sterujesz muzyką i głośnością, widzisz stan komputera i sesje Claude Code.
+Uruchamiasz programy i terminale, sterujesz muzyką i głośnością, widzisz stan komputera oraz sesje Claude Code i Codexa.
 Bez chmury, bez konta, bez budowania.
 
 [![Licencja: MIT](https://img.shields.io/badge/licencja-MIT-22d3ee)](LICENSE)
@@ -25,7 +25,7 @@ Bez chmury, bez konta, bez budowania.
 
 Serwer działa na Twoim komputerze i wykonuje akcje, a panel otwierasz na dowolnym urządzeniu w tym samym Wi-Fi.
 Deckly powstał dla wygody pracy programisty: kafelki z terminalem, serwerami na portach, projektami z VS Code
-i sesjami Claude Code stoją obok muzyki, głośności i skrótów.
+i sesjami Claude Code albo Codexa stoją obok muzyki, głośności i skrótów.
 
 Deckly mówi po **polsku**, **angielsku** i **niemiecku**. Bierze język systemu, a zmienisz go w Ustawienia > Panel.
 
@@ -48,7 +48,7 @@ Maca pod ręką, więc coś może nie działać. [Zgłoś](https://github.com/xS
 | Skróty, pisanie, touchpad | tak | tak (`xdotool`, a na Waylandzie `ydotool`) | tak, po zgodzie w Dostępności |
 | Strona podążająca za programem | tak | X11, Sway, Hyprland | tak |
 | Monitor komputera | tak | tak | tak |
-| Serwery, projekty VS Code, Claude Code | tak | tak | tak |
+| Serwery, projekty VS Code, Claude Code, Codex | tak | tak | tak |
 | Ikona obok zegara, wskaźniki na pasku, wentylatory, paski dźwięku | tak | nie | nie |
 
 Panel pokazuje tylko to, co działa na Twoim komputerze. **Ustawienia > Komputer** mówią, czego brakuje, i dają jedno polecenie,
@@ -250,7 +250,8 @@ uruchamia Deckly jak zwykłą aplikację:
 - obok zegara wiersze **CPU** i **GPU**: wykres, obciążenie i temperatura; najechanie myszą otwiera okienko ze
   szczegółami (kliknięcie kafelka odwraca go na szczegóły, kółko myszy pokazuje ostatnią godzinę). Do 4 parametrów,
   wykres, animacja i kolory w Ustawienia > Komputer,
-- osobne wskaźniki **Claude** (limit i liczniki sesji) z własnym okienkiem,
+- osobne wskaźniki **Claude** albo **Codexa** (limit i liczniki sesji) z własnym okienkiem; gdy masz włączone oba, **podwójne
+  kliknięcie** przełącza między nimi,
 - druga kopia nie startuje, tylko pokazuje okno pierwszej; po awarii Deckly wstaje sam.
 
 <div align="center">
@@ -291,6 +292,7 @@ Każdy widżet sam dobiera układ do rozmiaru kafelka.
 - **Projekty:** ostatnie foldery z VS Code z gałęzią i liczbą zmian; otwórz w VS Code, terminalu, Claude Code albo Eksploratorze.
 - **Claude:** sesje Claude Code na komputerze (czeka na Ciebie, pracuje, zadania w tle, gotowe), limity 5 godzin
   i tygodnia, tokeny z podziałem na modele i miejsca.
+- **Codex (ChatGPT):** to samo dla Codexa od OpenAI, po włączeniu w oknie Claude i Codexa.
 
 ### Monitor komputera
 Na żywo (wątki procesora, pamięć, karta graficzna, dyski, sieć, ostatnia godzina), procesy, podzespoły (bez numerów
@@ -360,7 +362,18 @@ Deckly czyta to, co Claude Code i tak trzyma na komputerze:
   tylko do odczytu. To nieopisany publicznie adres i może przestać działać. Token nie wychodzi poza moduł serwera.
   Na Macu Claude Code trzyma logowanie w Pęku kluczy, którego Deckly nie rusza, więc ta opcja działa w Windows i na Linuksie.
 
-Deckly to niezależny projekt, niezwiązany z Anthropic ani z Elgato Stream Deck.
+## Codex (ChatGPT)
+
+Domyślnie wyłączony. Włączysz go w panelu (paleta poleceń > Codex) albo w Ustawienia > Komputer. Działa z Codexem w terminalu,
+w aplikacji i w edytorze, bo wszystkie zapisują sesje w `~/.codex`.
+
+- **Sesje, limity i tokeny** pochodzą z plików sesji na komputerze. Deckly bierze nazwę i folder sesji, jej stan, nazwy modeli,
+  liczby tokenów, limity i czasy. Treści rozmów nie zapisuje i nigdzie nie wysyła.
+- **Bez logowania i bez zapytań.** Deckly nie otwiera Twojego logowania do ChatGPT i nie pyta żadnego serwera. Limity są takie, jak
+  Codex zapisał je ostatnio, więc praca na innym komputerze będzie widoczna po następnej wiadomości do Codexa na tym.
+- **Wyłączenie** kończy odczyt i usuwa to, co Deckly policzył.
+
+Deckly to niezależny projekt, niezwiązany z Anthropic, OpenAI ani z Elgato Stream Deck.
 
 ## Skróty klawiszowe
 
@@ -418,7 +431,7 @@ Nie każdy potrzebuje wszystkiego. Sam Deckly ma zostać mały, a resztę doło�
 wyłączasz (także tylko na jednym telefonie czy tablecie), usuwasz. Na razie to plan, dodatków jeszcze nie ma.
 
 1. **Najpierw przełączniki.** To, co dziś jest wbudowane, ale nie dla każdego, dostanie przełącznik w Ustawienia > Dodatki: Claude
-   Code, smarthome, serwery, projekty, ekran spoczynku.
+   Code, Codex, smarthome, serwery, projekty, ekran spoczynku.
 2. **Mniejsza paczka.** Wentylatory i paski dźwięku w Windows będą do pobrania osobno.
 3. **Dodatki od każdego.** Dodatek może przynieść widżet, typ przycisku, polecenie albo całą stronę. Taki, który uruchamia coś na
    komputerze, musi wypisać, co chce robić, a zgodę daje człowiek przy tym komputerze.
@@ -429,7 +442,7 @@ Pomysły na start:
 
 | | |
 | --- | --- |
-| **Programowanie** | GitHub (PR-y czekające na Ciebie, przebiegi Actions), Docker (kontenery, dzienniki, start i stop), inni agenci obok Claude Code, modele lokalne w Ollama i pamięć, którą zajmują |
+| **Programowanie** | GitHub (PR-y czekające na Ciebie, przebiegi Actions), Docker (kontenery, dzienniki, start i stop), kolejni agenci obok Claude Code i Codexa, modele lokalne w Ollama i pamięć, którą zajmują |
 | **Dzień pracy** | Kalendarz (następne spotkanie i przycisk dołączenia), minutnik skupienia z podsumowaniem tygodnia, mikrofon i kamera w Discordzie, Teams i Zoomie |
 | **Dom** | Home Assistant, Philips Hue bez chmury, pogoda, budzenie innych komputerów w sieci |
 | **Multimedia** | Spotify (playlisty, polubione, kolejka), OBS (sceny, nagrywanie, mikrofon) |
