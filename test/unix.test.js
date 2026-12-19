@@ -205,6 +205,21 @@ test("macOS: argumenty poleceń bez pułapek BSD i osascript", async () => {
   }
 });
 
+test("macOS: autostart czytany z odpowiedzi launchctl", async (t) => {
+  const { createLogin, MacLogin, LABEL } = require("../lib/login");
+  assert.equal(typeof createLogin, "function");
+  const home = tempDir(t);
+  let answer = "";
+  const login = new MacLogin({ env: { HOME: home }, node: "/n", root: "/r", uid: 501, run: async () => ({ ok: true, out: answer }) });
+  assert.equal((await login.status()).autostart, false);
+  login.write();
+  assert.equal((await login.status()).autostart, true);
+  for (const [state, on] of [["disabled", false], ["true", false], ["enabled", true], ["false", true]]) {
+    answer = `disabled services = {\n\t\t"com.apple.x" => disabled\n\t\t"${LABEL}" => ${state}\n\t}`;
+    assert.equal((await login.status()).autostart, on, state);
+  }
+});
+
 test("strony na start dopasowane do systemu", () => {
   const { adaptPages, STARTER_TEXTS } = require("../lib/starter");
   const { validateAction } = require("../lib/validate");
