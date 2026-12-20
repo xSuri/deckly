@@ -3035,6 +3035,42 @@ test("wszystkie pliki JS mają poprawną składnię, znane nazwy, a importy pane
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
 });
 
+test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", async () => {
+  const path = require("path");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ base }) => {
+    const call = async (method, body, rev) => {
+      const r = await fetch(`${base}/api/config`, { method, headers: { "content-type": "application/json", ...(rev ? { "x-config-rev": rev } : {}) }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const first = await call("GET");
+    assert.match(first.rev, /^[0-9a-f]{16}$/);
+    const renamed = (name) => ({ ...first.config, pages: first.config.pages.map((p, i) => (i ? p : { ...p, name })) });
+    const pc = await call("PUT", renamed("Z komputera"), first.rev);
+    assert.equal(pc.status, 200);
+    assert.notEqual(pc.rev, first.rev);
+    const phone = await call("PUT", renamed("Z telefonu"), first.rev);
+    assert.equal(phone.status, 409);
+    assert.equal(phone.config.pages[0].name, "Z komputera");
+    assert.equal(phone.rev, pc.rev);
+    const again = await call("PUT", renamed("Z komputera"), first.rev);
+    assert.equal(again.status, 200, "powtórka tego samego zapisu po zerwanej odpowiedzi");
+    assert.equal((await call("PUT", renamed("Bez numeru"))).status, 409);
+    const now = await call("GET");
+    assert.equal(now.config.pages[0].name, "Z komputera");
+    assert.equal(now.rev, pc.rev);
+  });
+});
+
+test("wersja układu nie zależy od czasu ostatniego uruchomienia automatyzacji ani ustawień serwera", () => {
+  const { revision } = require("../lib/config");
+  const cfg = { settings: { name: "A" }, pages: [{ id: "p", name: "P", buttons: [] }], schedules: [{ id: "s", enabled: true, buttons: [], notify: "x" }] };
+  const same = { settings: { name: "A", taskbar: { on: true }, pinHash: "x" }, pages: cfg.pages, schedules: [{ id: "s", enabled: true, buttons: [], notify: "x", lastRun: 5, lastKey: "k", since: 1 }] };
+  assert.equal(revision(cfg), revision(same));
+  assert.notEqual(revision(cfg), revision({ ...cfg, schedules: [{ ...cfg.schedules[0], enabled: false }] }));
+  assert.notEqual(revision(cfg), revision({ ...cfg, settings: { name: "B" } }));
+});
+
 test("serwer startuje na czystych danych, podaje panel i powitanie na żywo, zamyka się sam", async () => {
   const path = require("path");
   const { smoke } = require("../scripts/smoke");

@@ -378,14 +378,19 @@ api.use((req, res, next) => {
 });
 
 api.get("/config", (req, res) => {
-  const cfg = req.role === "guest" ? store.guestConfig(config) : store.publicConfig(config);
-  res.json({ ok: true, role: req.role, config: cfg });
+  res.json({ ok: true, role: req.role, ...configFor(req.role) });
 });
 
 api.put("/config", (req, res) => {
+  const base = req.get("x-config-rev");
+  if (!base) return res.status(409).json({ ok: false, error: tr("Ten panel jest w starej wersji. Zamknij go, otwórz jeszcze raz i powtórz zmianę.") });
   const next = validateConfig(req.body, config);
-  saveConfig(next);
-  res.json({ ok: true, config: store.publicConfig(config) });
+  const now = store.revision(config);
+  if (store.revision(next) !== now) {
+    if (base !== now) return res.status(409).json({ ok: false, error: tr("Panel zmienił się w tym czasie na innym urządzeniu"), ...configFor("admin") });
+    saveConfig(next);
+  }
+  res.json({ ok: true, ...configFor("admin") });
 });
 
 api.post("/pin", (req, res) => {
@@ -1147,7 +1152,7 @@ wss.on("connection", (ws, req) => {
     delete snap.services;
   }
   const device = ws.deviceId ? devices.view(devices.get(ws.deviceId), true) : null;
-  ws.send(JSON.stringify({ type: "hello", ...snap, timers: timers.list(), role, device, version: pkg.version, build: updater?.build || "", lang: lang() }));
+  ws.send(JSON.stringify({ type: "hello", ...snap, ...configFor(role), timers: timers.list(), role, device, version: pkg.version, build: updater?.build || pkg.version, lang: lang() }));
 });
 
 function sendAdmins(msg) {
@@ -1449,13 +1454,15 @@ function startTray() {
   }
 }
 
+function configFor(role) {
+  return { config: role === "guest" ? store.guestConfig(config) : store.publicConfig(config), rev: store.revision(config, role) };
+}
+
 function broadcastConfig() {
-  let admin;
-  let guest;
+  const byRole = {};
   for (const client of wss.clients) {
     if (client.readyState !== 1) continue;
-    if (client.role === "guest") client.send((guest ??= JSON.stringify({ type: "config", config: store.guestConfig(config) })));
-    else client.send((admin ??= JSON.stringify({ type: "config", config: store.publicConfig(config) })));
+    client.send((byRole[client.role] ??= JSON.stringify({ type: "config", ...configFor(client.role) })));
   }
 }
 

@@ -1,7 +1,7 @@
 import { h, icon, animate, EASE, debounce, haptic, isNarrow, stretchMove, plural, reduceMotion } from "./utils.js";
 import { sortable, settle } from "./ui/reorder.js";
 import { state, setPref, setPin, pages, emit, on, isGuest, DEVICE } from "./state.js";
-import { api, flushPendingSave } from "./api.js";
+import { api, flushPendingSave, replaceConfig } from "./api.js";
 import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { createSegmented, createSwatches, createChips, toggleRow } from "./ui/controls.js";
@@ -612,8 +612,7 @@ function tabBackup() {
     if (!ok) return;
     try {
       const body = { ...state.config, pages: data.pages, schedules: Array.isArray(data.schedules) ? data.schedules : [] };
-      const res = await api("/config", { method: "PUT", body });
-      state.config = res.config;
+      await replaceConfig(body);
       state.pageIndex = 0;
       emit("config", { source: "import" });
       toast(tr("Wczytano konfigurację"), { type: "ok", icon: "upload" });

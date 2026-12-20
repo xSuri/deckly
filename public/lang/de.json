@@ -2345,5 +2345,7 @@
  "Na samym pasku przełącza dwuklik albo 5 sekund z myszą na wskaźniku. Okienko pokazuje to, co widać na pasku.": "In der Leiste wechselst du mit einem Doppelklick oder wenn die Maus 5 Sekunden auf der Anzeige bleibt. Das Infofenster zeigt, was gerade in der Leiste steht.",
  "Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera": "Auf dem Handy über dem Seitentitel: Limits, Sitzungen und Auslastung des Computers",
  "Panel nie otworzył się poprawnie. Spróbuj ponownie, a jeśli to nie pomoże, uruchom Deckly jeszcze raz.": "Das Panel wurde nicht richtig geöffnet. Versuch es noch einmal. Wenn das nicht hilft, starte Deckly neu.",
- "Ten widżet nie działa": "Dieses Widget funktioniert nicht"
+ "Ten widżet nie działa": "Dieses Widget funktioniert nicht",
+ "Twoja ostatnia zmiana się nie zapisała": "Deine letzte Änderung wurde nicht gespeichert",
+ "Panel zmienił się na innym urządzeniu. Zrób swoją zmianę jeszcze raz.": "Das Panel hat sich auf einem anderen Gerät geändert. Mach deine Änderung noch einmal."
 }
