@@ -220,6 +220,7 @@ namespace AppHost
         public string FlyArt = "";
         public string[] Command, Args, WatchIgnore, Backup;
         public string[] UninstallArgs = new string[0];
+        public bool StablePath;
         public string[] FormerIds = new string[0];
         public readonly Dictionary<string, string> Env = new Dictionary<string, string>();
         public int Width = 1280, Height = 860, StartTimeout = 30, UpdateHours = 6;
@@ -242,6 +243,7 @@ namespace AppHost
             m.Command = J.Strs(run, "command") ?? (J.Str(run, "command") != null ? new[] { J.Str(run, "command") } : new[] { "node.exe" });
             m.Args = J.Strs(run, "args") ?? new string[0];
             m.UninstallArgs = J.Strs(run, "uninstall") ?? new string[0];
+            m.StablePath = J.Bool(run, "stablePath") == true;
             var env = J.Obj(run, "env");
             if (env != null)
                 foreach (var kv in env)
@@ -429,6 +431,41 @@ namespace AppHost
             Root = root;
             M = m;
             Version = v;
+        }
+    }
+
+    static class StableProgram
+    {
+        public static string For(Layout L, string source)
+        {
+            if (!L.Installed || !L.M.StablePath || !source.StartsWith(L.Root.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return source;
+            var dir = Path.Combine(L.ExeDir, "runtime");
+            var target = Path.Combine(dir, Path.GetFileName(source));
+            try
+            {
+                if (Same(source, target)) return target;
+                Directory.CreateDirectory(dir);
+                foreach (var f in Directory.GetFiles(dir, "*.old")) try { File.Delete(f); } catch { }
+                var fresh = target + ".new";
+                File.Copy(source, fresh, true);
+                if (File.Exists(target)) File.Move(target, target + "." + DateTime.UtcNow.Ticks + ".old");
+                File.Move(fresh, target);
+                foreach (var f in Directory.GetFiles(dir, "*.old")) try { File.Delete(f); } catch { }
+                Log.Host("Copied " + Path.GetFileName(source) + " from version " + L.Version + " to " + dir);
+                return target;
+            }
+            catch (Exception e)
+            {
+                Log.Host("Running " + Path.GetFileName(source) + " from the version folder: " + e.Message);
+                return source;
+            }
+        }
+
+        static bool Same(string a, string b)
+        {
+            var x = new FileInfo(a);
+            var y = new FileInfo(b);
+            return y.Exists && x.Length == y.Length && x.LastWriteTimeUtc == y.LastWriteTimeUtc;
         }
     }
 
@@ -1030,6 +1067,7 @@ namespace AppHost
             intent = "";
             var cmd = ResolveCommand();
             if (cmd == null) { Fail(Lang.T("Nie znaleziono programu {0}. Zainstaluj Node.js albo użyj wersji z wbudowanym Node.", L.M.Command.Last())); return; }
+            cmd = StableProgram.For(L, cmd);
 
             var l = new AppLink();
             l.OnMessage = m => Ui(() => { if (link == l) OnMessage(m); });

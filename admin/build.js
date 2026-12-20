@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
+const crypto = require("crypto");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -13,8 +14,16 @@ const MANIFEST = path.join(HERE, "admin.manifest");
 const OUT = path.join(HERE, "deck-admin.exe");
 const LIB = path.join(HERE, "lib", "LibreHardwareMonitorLib.dll");
 const REFS = ["System.dll", "System.Core.dll", "System.ServiceProcess.dll", "System.Web.Extensions.dll", "System.Windows.Forms.dll", "System.Drawing.dll", LIB];
+const FLAGS = ["/target:winexe", "/optimize+", "/platform:anycpu"];
 
-function build() {
+function codeId() {
+  const hash = crypto.createHash("sha256");
+  for (const file of [...SOURCES, MANIFEST]) hash.update(`${path.basename(file)}\n${fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n")}\n`);
+  hash.update([...FLAGS, ...REFS.map((r) => path.basename(r))].join("\n"));
+  return hash.digest("hex");
+}
+
+function build({ out = OUT } = {}) {
   if (process.platform !== "win32") throw new Error("The administrator helper works only on Windows");
   const csc = findCsc();
   if (!csc) throw new Error("The C# compiler was not found (.NET Framework 4.8)");
@@ -32,6 +41,7 @@ function build() {
         '[assembly: System.Reflection.AssemblyDescription("Fan control with administrator rights")]',
         `[assembly: System.Reflection.AssemblyVersion("${v4}")]`,
         `[assembly: System.Reflection.AssemblyFileVersion("${v4}")]`,
+        `[assembly: System.Reflection.AssemblyMetadata("Code", "deckly-admin-code:${codeId()}")]`,
         "",
       ].join("\n"),
       "utf8"
@@ -40,9 +50,7 @@ function build() {
     const icon = path.join(HERE, "..", "public", "icons", "app.ico");
     const args = [
       "/nologo",
-      "/target:winexe",
-      "/optimize+",
-      "/platform:anycpu",
+      ...FLAGS,
       "/codepage:65001",
       "/utf8output",
       `/out:${built}`,
@@ -55,15 +63,15 @@ function build() {
     const r = spawnSync(csc, args, { encoding: "utf8", windowsHide: true });
     if (r.status !== 0) throw new Error(`Compilation failed:\n${`${r.stdout || ""}${r.stderr || ""}`.trim()}`);
     try {
-      fs.copyFileSync(built, OUT);
+      fs.copyFileSync(built, out);
     } catch (err) {
       if (err.code !== "EBUSY" && err.code !== "EPERM") throw err;
-      const old = OUT.replace(/\.exe$/i, ".old.exe");
+      const old = out.replace(/\.exe$/i, ".old.exe");
       fs.rmSync(old, { force: true });
-      fs.renameSync(OUT, old);
-      fs.copyFileSync(built, OUT);
+      fs.renameSync(out, old);
+      fs.copyFileSync(built, out);
     }
-    return OUT;
+    return out;
   } finally {
     fs.rmSync(obj, { recursive: true, force: true });
   }
@@ -95,4 +103,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { build, stale, OUT };
+module.exports = { build, stale, codeId, OUT };

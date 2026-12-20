@@ -156,7 +156,7 @@ test("migracja v1 -> v2 hashuje PIN i chowa go przed panelem", () => {
 });
 
 const { filterApps, prettyAppName } = require("../lib/apps");
-const { parseSmiLine } = require("../lib/gpu");
+const { GpuMonitor, parseSmiLine } = require("../lib/gpu");
 const { parseProcLines, groupProcesses, pickNetwork } = require("../lib/sysinfo");
 
 test("filterApps odrzuca deinstalatory, dokumenty i duplikaty oraz sortuje po polsku", () => {
@@ -558,6 +558,41 @@ test("Timers: start, przedłużenie, anulowanie, limity", async () => {
   assert.deepEqual(t2.list(), []);
 });
 
+test("Timers: minutnik, którego czas minął podczas uśpienia komputera, jest spóźniony", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  const done = [];
+  const timers = new Timers({ onDone: (x) => done.push(x), now: () => now });
+  const pass = (seconds) => {
+    for (let i = 0; i < seconds; i++) {
+      now += 1000;
+      t.mock.timers.tick(1000);
+    }
+  };
+  timers.start({ minutes: 2, then: "sleep" });
+  pass(119);
+  assert.equal(done.length, 0);
+  pass(1);
+  assert.equal(done.length, 1, "kończy się co do sekundy");
+  assert.equal(done[0].late, undefined);
+
+  timers.start({ minutes: 30, then: "sleep" });
+  pass(60);
+  now += 8 * 3600e3;
+  pass(30);
+  assert.equal(done.length, 2, "zegar stał podczas uśpienia, minutnik i tak widzi, że czas minął");
+  assert.equal(done[1].late, true);
+
+  const longer = timers.start({ minutes: 30 });
+  pass(60);
+  now += 10 * 60e3;
+  pass(30);
+  assert.equal(timers.list()[0].id, longer.id, "krótkie uśpienie w trakcie odliczania niczego nie kończy");
+  pass(18.5 * 60);
+  assert.equal(done.length, 3);
+  assert.equal(done[2].late, undefined);
+});
+
 test("Tryb gościa: role, osobny PIN, okrojona konfiguracja", () => {
   const settings = { ...sec.hashPin("1234"), guest: { ...sec.hashPin("5555"), pages: ["p2"] } };
   assert.equal(sec.roleFor("1234", settings), "admin");
@@ -878,6 +913,111 @@ test("wydania: podpis RSA-SHA384, porównanie wersji, pliki nigdy w paczce", () 
   assert.equal(rel.compareVersions("1.9.9", "2.0.0"), -1);
   for (const f of ["config.json", "config.smarthome.json", "config.bak.json", "deck.log", ".env", "klucz.pem"]) assert.ok(rel.blocked(f), f);
   for (const f of ["config.default.json", "server.js", "app.json"]) assert.ok(!rel.blocked(f), f);
+});
+
+test("GpuMonitor: po awarii nvidia-smi próbuje dalej i wraca po aktualizacji sterownika", () => {
+  const { EventEmitter } = require("events");
+  let clock = 1_000_000;
+  let mode = "ok";
+  let exe = "stary.exe";
+  const runs = [];
+  const run = (file) => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), killed: false, file });
+    child.kill = () => {
+      child.killed = true;
+      child.emit("exit", null);
+    };
+    runs.push(child);
+    if (mode === "throw") throw new Error("brak pliku");
+    return child;
+  };
+  const line = "NVIDIA GeForce RTX 4070, 37, 12, 2048, 12282, 55, 41.5, 200.00, 30, 2520, 10501, 3105\n";
+  const lost = "NVIDIA GeForce RTX 4070, [Unknown Error], [Unknown Error], [Unknown Error], [Unknown Error], [Unknown Error], [N/A], [N/A], [N/A], [N/A], [N/A], [N/A]\n";
+  const said = [];
+  const gpu = new GpuMonitor({ log: (m) => said.push(m), find: () => exe, run, now: () => clock });
+  const last = () => runs.at(-1);
+  const tick = (ms = 2000) => {
+    clock += ms;
+    gpu.start();
+  };
+
+  tick();
+  last().stdout.emit("data", Buffer.from(line));
+  assert.equal(gpu.read().temp, 55);
+  tick();
+  assert.equal(runs.length, 1, "działający odczyt nie jest uruchamiany drugi raz");
+
+  for (let i = 0; i < 5; i++) {
+    last().emit("exit", 9);
+    tick();
+  }
+  assert.equal(gpu.available, false);
+  assert.equal(said.length, 1, "jeden wpis w dzienniku");
+  const stopped = runs.length;
+  for (let i = 0; i < 10; i++) tick();
+  assert.equal(runs.length, stopped, "po serii błędów nie pyta co dwie sekundy");
+  exe = "nowy.exe";
+  tick(30_000);
+  assert.equal(runs.length, stopped + 1, "po przerwie próbuje jeszcze raz");
+  assert.equal(last().file, "nowy.exe", "szuka programu od nowa");
+  last().emit("exit", 9);
+  tick(30_000);
+  assert.equal(runs.length, stopped + 1, "kolejna przerwa jest dłuższa");
+  tick(31_000);
+  assert.equal(runs.length, stopped + 2);
+  last().stdout.emit("data", Buffer.from(line));
+  assert.equal(gpu.available, true);
+  assert.equal(gpu.read().util, 37, "karta wraca bez ponownego uruchomienia");
+
+  const before = runs.length;
+  last().stdout.emit("data", Buffer.from(lost));
+  tick(21_000);
+  assert.equal(runs[before - 1].killed, true, "proces, który zamilkł albo podaje same błędy, jest zamykany");
+  assert.equal(runs.length, before + 1);
+  runs[before - 1].stdout.emit("data", Buffer.from(line));
+  assert.equal(gpu.read(), null, "spóźniona linia starego procesu nic nie znaczy");
+
+  gpu.stop();
+  const fails = gpu.fails;
+  assert.equal(last().killed, true);
+  assert.equal(gpu.fails, fails, "zamknięcie przez nas to nie błąd");
+
+  mode = "throw";
+  for (let i = 0; i < 12; i++) tick(400_000);
+  assert.ok(runs.length >= before + 12, "próbuje bez końca, najwyżej co 5 minut");
+});
+
+test("kolorowy tekst bierze odcień z --text-*, żeby był czytelny w jasnym motywie", () => {
+  const dir = path.join(__dirname, "..", "public", "css");
+  const PALETTE = "cyan|blue|violet|pink|rose|orange|claude|codex|gold|lime|green|slate|danger|success|warning|brand-1|accent|sc|agent|row-c|page-c|ps-c|dial-c|cc";
+  const bare = new RegExp(`^var\\(--(${PALETTE})\\b`);
+  const DARK_SURFACE = /\.pl\b|\.pl-|\.scrub-tip|\.rest\b|\.rest-|\.tip\b|\.mx-mic\.is-off/;
+  const found = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".css") && x !== "tokens.css")) {
+    const css = fs.readFileSync(path.join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sel = m[1].trim();
+      if (DARK_SURFACE.test(sel)) continue;
+      for (const d of m[2].matchAll(/(?:^|[;\s])color:\s*([^;]+)/g)) if (bare.test(d[1].trim())) found.push(`${f}: ${sel.slice(-60)} { color: ${d[1].trim()} }`);
+    }
+  }
+  assert.deepEqual(found, []);
+  const tokens = fs.readFileSync(path.join(dir, "tokens.css"), "utf8");
+  const light = tokens.slice(tokens.indexOf(':root[data-theme="light"] {'));
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const shades = [...light.matchAll(/--text-([a-z]+): (#[0-9a-f]{6});/g)];
+  assert.ok(shades.length >= 15, "jasny motyw ma własne odcienie tekstu");
+  for (const [, name, hex] of shades) assert.ok(ratio(hex, "#d7dbe6") >= 4.5, `--text-${name} ${hex} na ciemniejszej karcie`);
+});
+
+test("zainstalowany Deckly uruchamia Node zawsze z tego samego miejsca", () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  const { run } = JSON.parse(read("app.json"));
+  assert.equal(run.stablePath, true);
+  assert.equal(run.command[0], "runtime\\node.exe");
+  assert.match(read("launcher/AppHost.cs"), /cmd = StableProgram\.For\(L, cmd\);/);
+  assert.match(read("installer/setup.iss"), /Type: filesandordirs; Name: "\{app\}\\runtime"/, "odinstalowanie zabiera też wspólny Node");
 });
 
 const devsrv = require("../lib/devservers");
@@ -1602,6 +1742,38 @@ test("fans: krzywa i nazwy (czyszczenie), zadanie bez UAC i zapas przez okno Win
   assert.match(fc3.public().error, /Windows raz poprosi/);
   assert.equal(launched, 0, "bez człowieka przy komputerze nie ma okna UAC");
   for (const s of helpers) s.destroy();
+});
+
+test("tryb administratora: nowa wersja Deckly nie prosi o zgodę, dopóki kod pomocnika jest ten sam", async (t) => {
+  const { systemTask, helperCode } = require("../lib/fans");
+  const admin = require("../admin/build.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deck-code-"));
+  const place = (name, exe, { config = "<a>\n</a>\n", lib = "dll" } = {}) => {
+    const to = path.join(dir, name);
+    fs.mkdirSync(path.join(to, "lib"), { recursive: true });
+    fs.writeFileSync(path.join(to, "deck-admin.exe"), exe);
+    fs.writeFileSync(path.join(to, "deck-admin.exe.config"), config);
+    fs.writeFileSync(path.join(to, "lib", "a.dll"), lib);
+    return to;
+  };
+  const state = (mine, installed) => systemTask({ exe: path.join(mine, "deck-admin.exe"), installDir: installed, exec: async () => ({ code: 0, out: "" }) }).status();
+  const code = (c, build) => Buffer.from(`MZ ${build} \u0000deckly-admin-code:${c.repeat(64)}\u0000`, "latin1");
+  try {
+    const installed = place("installed", code("a", "2.2.2"));
+    assert.equal(await state(place("same", code("a", "2.3.0"), { config: "<a>\r\n</a>\r\n" }), installed), "ready", "inna kompilacja, ten sam kod");
+    assert.equal(await state(place("changed", code("b", "2.3.0")), installed), "outdated", "zmieniony kod");
+    assert.equal(await state(place("lib", code("a", "2.3.0"), { lib: "inna dll" }), installed), "outdated", "zmieniona biblioteka");
+    assert.equal(await state(place("config", code("a", "2.3.0"), { config: "<b/>" }), installed), "outdated", "zmieniony plik config");
+    assert.equal(await state(installed, path.join(dir, "brak")), "outdated");
+    const old = place("old", "MZ bez znacznika");
+    assert.equal(await state(old, place("old2", "MZ bez znacznika")), "ready", "stary plik bez znacznika po staremu, cały");
+    assert.equal(await state(old, place("old3", "MZ inny plik bez znacznika")), "outdated");
+    if (process.platform !== "win32" || !require("../launcher/build.js").findCsc()) return t.diagnostic("bez kompilatora C#");
+    const exe = admin.build({ out: path.join(dir, "deck-admin.exe") });
+    assert.equal(await helperCode(exe), admin.codeId(), "znacznik trafia do programu");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("tryb administratora: usunięcie z komputera przez zadanie, ponowienie, odmowa, brak zadania", async () => {
@@ -3025,6 +3197,8 @@ test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer 
   const settings = fs.readFileSync(path.join(__dirname, "..", "public", "js", "settings.js"), "utf8");
   const accents = [...settings.matchAll(/\{ value: "(\w+)", label: tr\("[^"]+"\), c1:/g)].map((m) => m[1]);
   assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
+  const look = settings.slice(settings.indexOf("export function lookSections("), settings.indexOf("async function unifyIcons("));
+  assert.equal(look.split("state.prefs").length - 1, 1, "wygląd innego urządzenia czyta tylko przez get()");
 });
 
 test("wszystkie pliki JS mają poprawną składnię, znane nazwy, a importy panelu prowadzą do istniejących eksportów", () => {
