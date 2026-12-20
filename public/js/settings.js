@@ -1,6 +1,6 @@
 import { h, icon, animate, EASE, debounce, haptic, isNarrow, stretchMove, plural, reduceMotion } from "./utils.js";
 import { sortable, settle } from "./ui/reorder.js";
-import { state, setPref, setPin, pages, emit, on, isGuest, DEVICE } from "./state.js";
+import { state, setPref, pages, emit, on, isGuest, DEVICE } from "./state.js";
 import { api, flushPendingSave, replaceConfig } from "./api.js";
 import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
@@ -12,7 +12,8 @@ import { appIconEl } from "./app-icons.js";
 import { openTour } from "./tour.js";
 import { tabSmarthome } from "./smarthome.js";
 import { pageIconName } from "./glyphs.js";
-import { qrBlock, openConnect } from "./connect.js";
+import { qrBlock, openConnect, pinFirst } from "./connect.js";
+import { hasPin, savePin, pinForm, pinInput } from "./pin-form.js";
 import { pushTab } from "./push.js";
 import { widgetTab } from "./lockwidget.js";
 import { computerTab, prefetchComputer } from "./settings-computer.js";
@@ -282,42 +283,16 @@ function tabPanel() {
 }
 
 function tabSecurity() {
-  const pinSet = Boolean(state.config.settings.pinSet);
-  const p1 = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": tr("Nowy PIN") });
-  const p2 = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": tr("Powtórz PIN") });
-  for (const el of [p1, p2]) el.addEventListener("input", () => (el.value = el.value.replace(/\D/g, "")));
-  const save = h("button", { class: "btn btn-primary", type: "button" }, icon("shield-check"), pinSet ? tr("Zmień PIN") : tr("Ustaw PIN"));
-  save.addEventListener("click", async () => {
-    if (!/^\d{4,12}$/.test(p1.value)) return toast(tr("PIN musi mieć od 4 do 12 cyfr"), { type: "err" });
-    if (p1.value !== p2.value) {
-      animate(p2, [{ transform: "translateX(-6px)" }, { transform: "translateX(5px)" }, { transform: "none" }], { duration: 280 });
-      return toast(tr("PIN-y się różnią"), { type: "err" });
-    }
-    save.classList.add("is-loading");
-    try {
-      await api("/pin", { method: "POST", body: { pin: p1.value } });
-      setPin(p1.value);
-      state.config.settings.pinSet = true;
-      toast(tr("PIN ustawiony"), { type: "ok", icon: "shield-check", detail: tr("Inne urządzenia poproszą o PIN przy następnym połączeniu.") });
-      p1.value = p2.value = "";
-      emit("settings-tab", "security");
-    } catch (err) {
-      toast(tr("Nie udało się ustawić PIN-u"), { type: "err", detail: err.message });
-    } finally {
-      save.classList.remove("is-loading");
-    }
-  });
+  const pinSet = hasPin();
   const remove = pinSet
     ? h("button", {
         class: "btn btn-ghost danger",
         type: "button",
         onClick: async () => {
-          const ok = await confirmDialog({ title: tr("Usunąć PIN?"), message: tr("Każdy w Twojej sieci Wi-Fi będzie mógł sterować komputerem."), confirmText: tr("Usuń PIN"), danger: true });
+          const ok = await confirmDialog({ title: tr("Usunąć PIN?"), message: tr("Bez PIN-u Deckly działa tylko na samym komputerze. Telefony i tablety rozłączą się, dopóki nie ustawisz nowego."), confirmText: tr("Usuń PIN"), danger: true });
           if (!ok) return;
           try {
-            await api("/pin", { method: "POST", body: { pin: "" } });
-            setPin("");
-            state.config.settings.pinSet = false;
+            await savePin("");
             toast(tr("PIN usunięty"), { type: "info", icon: "lock-open" });
             emit("settings-tab", "security");
           } catch (err) {
@@ -332,9 +307,9 @@ function tabSecurity() {
       "div",
       { class: `note ${pinSet ? "" : "warn"}` },
       icon(pinSet ? "shield-check" : "shield-alert"),
-      h("div", {}, h("b", { text: pinSet ? tr("PIN jest ustawiony.") : tr("Panel nie ma PIN-u.") }), " ", pinSet ? tr("Nowe urządzenia muszą go podać, a po 5 błędnych próbach urządzenie musi chwilę odczekać.") : tr("Każdy w tej samej sieci może uruchamiać akcje na komputerze. Ustaw PIN, zwłaszcza jeśli masz polecenia albo wyłączanie komputera."))
+      h("div", {}, h("b", { text: pinSet ? tr("PIN jest ustawiony.") : tr("Panel nie ma PIN-u.") }), " ", pinSet ? tr("Nowe urządzenia muszą go podać, a po 5 błędnych próbach urządzenie musi chwilę odczekać.") : tr("Dlatego działa tylko na tym komputerze. Ustaw PIN, żeby sterować nim z telefonu albo tabletu."))
     ),
-    section("PIN", tr("Od 4 do 12 cyfr. To urządzenie zapamięta go samo."), h("div", { class: "pin-setup" }, p1, p2, h("div", { class: "btn-row" }, remove, save))),
+    section("PIN", tr("Od 4 do 12 cyfr. To urządzenie zapamięta go samo."), pinForm({ extra: remove, onSaved: () => emit("settings-tab", "security") })),
     guestSection(pinSet),
     section(
       tr("Ochrona sieci"),
@@ -353,8 +328,8 @@ function guestSection(pinSet) {
   }
   const g = state.config.settings.guest || null;
   let chosen = g?.pages?.length ? [...g.pages] : pages()[0] ? [pages()[0].id] : [];
-  const pin = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: g ? tr("Bez zmian") : "••••", "aria-label": tr("PIN gościa") });
-  pin.addEventListener("input", () => (pin.value = pin.value.replace(/\D/g, "")));
+  const pin = pinInput(tr("PIN gościa"));
+  if (g) pin.placeholder = tr("Bez zmian");
   const chips = createChips({
     label: tr("Strony widoczne dla gościa"),
     values: chosen,
@@ -557,13 +532,13 @@ function appControls(st) {
 }
 
 function tabDevices() {
-  const block = qrBlock();
+  const block = hasPin() ? qrBlock() : null;
   const bigBtn = h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => {
     afterSettings(openConnect);
   } }, icon("maximize"), tr("Duży kod i połączone urządzenia"));
   return [
     isGuest() ? null : devicesBlock(section, lookSections),
-    section(tr("Otwórz na telefonie lub tablecie"), tr("Zeskanuj kod aparatem. Urządzenie musi być w tej samej sieci Wi-Fi co komputer."), h("div", { class: "qr-card" }, block.qr, block.addrs), h("div", {}, bigBtn)),
+    section(tr("Otwórz na telefonie lub tablecie"), tr("Zeskanuj kod aparatem. Urządzenie musi być w tej samej sieci Wi-Fi co komputer."), ...(block ? [h("div", { class: "qr-card" }, block.qr, block.addrs), h("div", {}, bigBtn)] : [pinFirst()])),
     section(standalone() ? tr("Panel działa jako aplikacja") : tr("Zainstaluj jak aplikację"), standalone() ? tr("To urządzenie ma już panel na ekranie głównym.") : tr("Ikona na ekranie głównym, pełny ekran, bez paska przeglądarki."), ...(standalone() ? [] : installGuide())),
     section(tr("Uruchamianie na komputerze"), "", startupSection()),
     h("div", { class: "note" }, icon("info"), h("span", { text: firewallText() })),

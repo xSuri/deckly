@@ -1,9 +1,10 @@
 import { h, icon, copyText, animate, EASE } from "./utils.js";
-import { state, on } from "./state.js";
+import { state, on, emit } from "./state.js";
 import { api } from "./api.js";
 import { openDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { firewallText } from "./settings-system.js";
+import { hasPin, pinForm } from "./pin-form.js";
 import { tr, locale } from "./i18n.js";
 
 export function panelAddresses() {
@@ -136,43 +137,63 @@ function devicesSection() {
   return { el, off };
 }
 
+const NO_PIN = tr("Bez PIN-u Deckly działa tylko na tym komputerze. Ustaw PIN, a telefon i tablet się połączą.");
+
+export function pinFirst() {
+  if (hasPin()) return null;
+  const set = h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => emit("settings-tab", "security") }, icon("shield"), tr("Ustaw PIN"));
+  return h("div", { class: "note warn cn-note" }, icon("shield-alert"), h("span", { text: NO_PIN }), set);
+}
+
 let open = null;
 
 export function openConnect() {
   if (open) return open;
-  const block = qrBlock({ size: 236 });
-  const pin = Boolean(state.info?.pinRequired);
-  const step = (iconName, text) => h("li", {}, h("span", { class: "cn-step-ico", "aria-hidden": "true" }, icon(iconName)), h("span", { text }));
-  const info = h(
-    "div",
-    { class: "cn-info" },
-    h("h3", { class: "cn-title", text: tr("Zeskanuj kod aparatem telefonu") }),
-    h("ol", { class: "cn-steps" }, step("wifi", tr("Telefon w tej samej sieci Wi-Fi co komputer")), step("scan-line", tr("Aparat pokaże link. Dotknij go, a panel się otworzy")), step("shield", pin ? tr("Wpisz PIN panelu") : tr("Panel otworzy się od razu (bez PIN-u)"))),
-    block.addrs
-  );
-  const devices = devicesSection();
-  const setPin = h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => {
-    dlg.close();
-    dlg.closed.then(() => import("./settings.js").then((m) => m.openSettings("security")));
-  } }, icon("shield"), tr("Ustaw PIN"));
-  const note = pin
-    ? null
-    : h("div", { class: "note warn cn-note" }, icon("shield-alert"), h("span", { text: tr("Panel nie ma PIN-u, więc każdy w Twojej sieci Wi-Fi może sterować komputerem.") }), setPin);
-  const hint = h("p", { class: "field-hint cn-hint", text: firewallText() });
-
+  let leave = () => {};
+  const fill = (dlg) => {
+    leave();
+    const view = hasPin() ? scanView() : setPinView(() => fill(dlg));
+    leave = view.leave;
+    dlg.setBody(view.body);
+  };
   const dlg = openDialog({
     title: tr("Połącz telefon"),
     subtitle: state.info?.hostname ? tr`Komputer ${state.info.hostname}` : "",
     icon: "qr-code",
     size: "lg",
     className: "connect-dlg",
-    body: [h("div", { class: "cn-top" }, block.qr, info), devices.el, note, hint].filter(Boolean),
     onClose: () => {
       open = null;
+      leave();
+    },
+  });
+  fill(dlg);
+  open = dlg;
+  return dlg;
+}
+
+function setPinView(onSaved) {
+  const text = h("div", { class: "cn-pin-text" }, h("h3", { class: "cn-title", text: tr("Najpierw ustaw PIN") }), h("p", { class: "field-hint", text: NO_PIN }));
+  return { body: [h("div", { class: "cn-pin" }, h("span", { class: "cn-pin-ico", "aria-hidden": "true" }, icon("shield")), text, pinForm({ onSaved }))], leave: () => {} };
+}
+
+function scanView() {
+  const block = qrBlock({ size: 236 });
+  const step = (iconName, text) => h("li", {}, h("span", { class: "cn-step-ico", "aria-hidden": "true" }, icon(iconName)), h("span", { text }));
+  const info = h(
+    "div",
+    { class: "cn-info" },
+    h("h3", { class: "cn-title", text: tr("Zeskanuj kod aparatem telefonu") }),
+    h("ol", { class: "cn-steps" }, step("wifi", tr("Telefon w tej samej sieci Wi-Fi co komputer")), step("scan-line", tr("Aparat pokaże link. Dotknij go, a panel się otworzy")), step("shield", tr("Wpisz PIN panelu"))),
+    block.addrs
+  );
+  const devices = devicesSection();
+  const hint = h("p", { class: "field-hint cn-hint", text: firewallText() });
+  return {
+    body: [h("div", { class: "cn-top" }, block.qr, info), devices.el, hint],
+    leave: () => {
       devices.off();
       block.dispose();
     },
-  });
-  open = dlg;
-  return dlg;
+  };
 }

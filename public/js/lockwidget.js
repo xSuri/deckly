@@ -3,7 +3,8 @@ import { state } from "./state.js";
 import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
-import { panelAddresses, loadQr } from "./connect.js";
+import { panelAddresses, loadQr, pinFirst } from "./connect.js";
+import { hasPin } from "./pin-form.js";
 import { tr } from "./i18n.js";
 
 const APP_STORE = "https://apps.apple.com/app/scriptable/id1405459188";
@@ -204,6 +205,7 @@ export function widgetTab(section) {
   }
 
   function qrHint() {
+    if (!hasPin()) return pinFirst();
     const url = `${panelAddresses().main}/?open=widget`;
     const img = h("img", { alt: tr("Kod QR do ustawień widżetu"), width: "132", height: "132" });
     loadQr(img, url).catch(() => img.removeAttribute("src"));

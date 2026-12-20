@@ -6,7 +6,7 @@ import { openPopover } from "./ui/popover.js";
 import { openAgent } from "./agents.js";
 import { tr } from "./i18n.js";
 
-const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock", "triangle-alert"]);
+const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock", "shield", "triangle-alert"]);
 let btn = null;
 let badge = null;
 let pop = null;
@@ -34,6 +34,8 @@ export function setNotices(list) {
   paintBadge();
 }
 
+const openSecurity = () => import("./settings.js").then((m) => m.openSettings("security"));
+const openerOf = (n) => (agentOf(n) ? () => openAgent(agentOf(n)) : n.kind === "pin" ? openSecurity : null);
 const agentOf = (n) => /^(claude|codex)-/.exec(n.kind || "")?.[1] || "";
 
 export function addNotice(n) {
@@ -51,7 +53,7 @@ export function addNotice(n) {
     icon: ICONS.has(item.icon) ? item.icon : "bell",
     detail: item.text,
     duration: wait ? 8000 : 5000,
-    ...(agent && { action: { label: tr("Pokaż"), onClick: () => openAgent(agent) } }),
+    ...(openerOf(item) && { action: { label: agent ? tr("Pokaż") : tr("Ustaw PIN"), onClick: openerOf(item) } }),
   });
   if (pop) renderList();
 }
@@ -72,7 +74,7 @@ function renderList() {
               type: "button",
               onClick: () => {
                 pop?.close();
-                if (agentOf(n)) openAgent(agentOf(n));
+                openerOf(n)?.();
               },
             },
             h("span", { class: `nt-ico nt-${n.kind || "info"}` }, icon(ICONS.has(n.icon) ? n.icon : "bell")),

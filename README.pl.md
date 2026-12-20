@@ -151,6 +151,7 @@ nie wystartuje.
 ```bash
 deckly                 # otwórz panel
 deckly status          # czy działa i jaki adres wpisać na telefonie
+deckly pin             # ustaw pierwszy PIN, bez niego telefon się nie połączy
 deckly restart         # włącz od nowa
 deckly stop            # zamknij
 deckly logs            # co się ostatnio działo
@@ -194,8 +195,9 @@ Polecenia są takie same jak na Linuksie, pokaże je `deckly help`. Deckly dzia�
 
 ### Połącz telefon
 
-1. W panelu na komputerze wybierz **Połącz telefon** i zeskanuj kod QR. Telefon musi być w tym samym Wi-Fi.
-2. Od razu ustaw **PIN** w Ustawienia > Bezpieczeństwo. Bez niego każdy w Twojej sieci może naciskać Twoje przyciski.
+1. W panelu na komputerze kliknij logo w rogu i ustaw **PIN**. Dopóki go nie ma, Deckly działa tylko na samym komputerze
+   i nie wpuszcza innych urządzeń.
+2. Zeskanuj kod QR telefonem i wpisz PIN. Telefon musi być w tym samym Wi-Fi.
 3. Dodaj stronę do ekranu początkowego, wtedy otwiera się jak aplikacja.
 
 Na samym komputerze panel jest pod adresem `http://localhost:7788`. Pierwsze uruchomienie prowadzi kreator, a po nim krótki
@@ -338,6 +340,8 @@ konta aplikacji kodem QR, potem **Access ID** i **Access Secret** w panelu. Kluc
 ## Bezpieczeństwo
 
 - **Tylko sieć lokalna.** Nie wystawiaj portu 7788 (ani 7789) do internetu.
+- **Bez PIN-u tylko komputer.** Dopóki nie ma PIN-u, panel odpowiada tylko komputerowi, na którym działa, i tylko na nim
+  ustawisz pierwszy PIN.
 - **PIN** zapisany jako skrót z solą, porównanie stałoczasowe, blokada po błędnych próbach. Osobny **PIN gościa**
   uruchamia tylko przyciski z wybranych stron.
 - Kontrola nagłówków Host i Origin (bez CSRF i DNS rebinding), limity żądań, walidacja każdej akcji i całego configu
@@ -396,7 +400,7 @@ i następny utwór), strzałki w górę i w dół zmieniają głośność, M wyc
 
 Konfiguracja zapisuje się w `config.json` w folderze projektu (wersja zainstalowana: `%LOCALAPPDATA%\Deckly`, na Linuksie `~/.local/share/deckly`, na Macu
 `~/Library/Application Support/Deckly`),
-poprzednia wersja trafia do `config.bak.json`. Chcesz zacząć od zera: usuń `config.json` i uruchom Deckly ponownie.
+poprzednia wersja trafia do `config.bak.json`. Gdy plik się uszkodzi, Deckly sam wczyta tę kopię i da znać w powiadomieniach. Chcesz zacząć od zera: usuń `config.json` i uruchom Deckly ponownie.
 
 - Port: `settings.port` w `config.json` albo zmienna `PORT`.
 - Inny plik konfiguracji: zmienna `DECK_CONFIG` (np. do testów, razem z innym `PORT`).

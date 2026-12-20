@@ -216,6 +216,7 @@ new one does not start.
 ```bash
 deckly                 # open the panel
 deckly status          # is it running, and the address for your phone
+deckly pin             # set the first PIN, phones can't connect without it
 deckly restart         # start it again
 deckly stop            # close it
 deckly logs            # what happened lately
@@ -259,8 +260,9 @@ The commands are the same as on Linux: `deckly help` lists them. Deckly runs as 
 
 ### Connect your phone
 
-1. In the panel on your computer choose **Connect phone** and scan the QR code. The phone has to be in the same Wi-Fi.
-2. Set a **PIN** in Settings > Security right away. Without it everyone in your network can press your buttons.
+1. In the panel on your computer click the logo in the corner and set a **PIN**. Until there is one, Deckly works only on the
+   computer itself and turns other devices away.
+2. Scan the QR code with your phone and type the PIN. The phone has to be in the same Wi-Fi.
 3. Add the page to your home screen, and it opens like an app.
 
 On the computer itself the panel is at `http://localhost:7788`.
@@ -306,6 +308,7 @@ Deckly runs real commands on your computer, so the server is strict by design:
 
 - **LAN only.** Never forward port 7788 (or 7789) to the internet. Push notifications reach your phone through
   Apple's or Google's push service, not through an open port.
+- **No PIN, no other devices.** Without a PIN the panel answers only the computer it runs on, and the first PIN can be set only there.
 - **PIN** stored as a salted hash, compared in constant time, with a lockout after wrong attempts. A separate
   **guest PIN** can only press the buttons on the pages you choose.
 - **Host and Origin checks** on every request (no CSRF, no DNS rebinding), rate limits, and server side validation of
