@@ -3062,6 +3062,77 @@ test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", asy
   });
 });
 
+test("bez PIN-u rozmawiamy tylko z tym samym komputerem", () => {
+  const req = (remoteAddress, localAddress, headers = {}) => ({ headers, socket: { remoteAddress, localAddress } });
+  const same = [["127.0.0.1", "127.0.0.1"], ["::1", "::1"], ["::ffff:127.0.0.1", "::ffff:127.0.0.1"], ["::ffff:192.168.1.5", "::ffff:192.168.1.5"], ["192.168.1.5", "::ffff:192.168.1.5"]];
+  for (const [from, to] of same) assert.equal(sec.sameComputer(req(from, to)), true, `${from} -> ${to}`);
+  for (const [from, to] of [["192.168.1.7", "192.168.1.5"], ["::ffff:192.168.1.7", "::ffff:192.168.1.5"], ["127.0.0.2", "127.0.0.1"], ["", ""], [undefined, undefined]]) assert.equal(sec.sameComputer(req(from, to)), false, `${from} -> ${to}`);
+  assert.equal(sec.sameComputer(req("127.0.0.1", "127.0.0.1", { "x-forwarded-for": "192.168.1.7" })), false);
+  assert.equal(sec.sameComputer(req("127.0.0.1", "127.0.0.1", { forwarded: "for=192.168.1.7" })), false);
+  assert.equal(sec.waitsForPin(req("192.168.1.7", "192.168.1.5"), {}), true);
+  assert.equal(sec.waitsForPin(req("192.168.1.5", "192.168.1.5"), {}), false);
+  assert.equal(sec.waitsForPin(req("192.168.1.7", "192.168.1.5"), { pinHash: "x" }), false);
+});
+
+test("inne urządzenie wchodzi dopiero po ustawieniu PIN-u na komputerze", { skip: process.platform === "darwin" && "macOS nie ma adresu 127.0.0.2" }, async () => {
+  const path = require("path");
+  const http = require("http");
+  const WebSocket = require("ws");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ port }) => {
+    const ask = (localAddress, method, url, { body, pin, headers } = {}) =>
+      new Promise((resolve, reject) => {
+        const data = body === undefined ? "" : JSON.stringify(body);
+        const req = http.request({ host: "127.0.0.1", port, localAddress, method, path: url, headers: { "content-type": "application/json", "content-length": Buffer.byteLength(data), ...(pin ? { "x-pin": pin } : {}), ...headers } }, (res) => {
+          let text = "";
+          res.on("data", (chunk) => (text += chunk));
+          res.on("end", () => resolve({ status: res.statusCode, ...(text.startsWith("{") ? JSON.parse(text) : {}) }));
+        });
+        req.on("error", reject);
+        req.end(data);
+      });
+    const live = (localAddress, protocols = ["deck.v2"]) =>
+      new Promise((resolve, reject) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, protocols, { localAddress });
+        socket.on("error", reject);
+        socket.on("close", (code) => resolve(code));
+        socket.on("message", (raw) => {
+          const msg = JSON.parse(raw.toString());
+          resolve(msg.type);
+          socket.terminate();
+        });
+      });
+    const PC = "127.0.0.1";
+    const PHONE = "127.0.0.2";
+
+    assert.equal((await ask(PC, "GET", "/api/info")).locked, false);
+    assert.equal((await ask(PC, "GET", "/api/config")).status, 200);
+    assert.equal(await live(PC), "hello");
+    const info = await ask(PHONE, "GET", "/api/info");
+    assert.deepEqual([info.status, info.locked, info.pinRequired], [200, true, false]);
+    const tries = [["GET", "/api/config"], ["GET", "/api/export"], ["GET", "/api/notifications"], ["POST", "/api/action", { action: { type: "media", cmd: "playpause" } }], ["POST", "/api/auth", { pin: "1234" }], ["POST", "/api/pin", { pin: "9999" }], ["POST", "/api/guest", { pin: "5555", pages: [] }]];
+    for (const [method, url, body] of tries) {
+      const res = await ask(PHONE, method, url, { body });
+      assert.deepEqual([res.status, res.setup], [403, true], url);
+      assert.match(res.error, /PIN/);
+    }
+    assert.equal(await live(PHONE), 4003);
+    assert.equal((await ask(PC, "GET", "/api/info")).pinRequired, false, "obce urządzenie nie ustawiło PIN-u");
+
+    await ask(PHONE, "GET", "/api/info", { headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
+    await ask(PHONE, "GET", "/api/info", { headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
+    const notes = (await ask(PC, "GET", "/api/notifications")).list.filter((n) => n.kind === "pin");
+    assert.equal(notes.length, 1, "jedno powiadomienie na pół godziny");
+    assert.match(notes[0].text, /iPhone/);
+
+    assert.equal((await ask(PC, "POST", "/api/pin", { body: { pin: "4821" } })).status, 200);
+    assert.equal((await ask(PHONE, "GET", "/api/info")).locked, false);
+    assert.equal((await ask(PHONE, "GET", "/api/config")).status, 401);
+    assert.equal((await ask(PHONE, "GET", "/api/config", { pin: "4821" })).status, 200);
+    assert.equal(await live(PHONE, ["deck.v2", `pin.${Buffer.from("4821").toString("base64url")}`]), "hello");
+  });
+});
+
 test("wersja układu nie zależy od czasu ostatniego uruchomienia automatyzacji ani ustawień serwera", () => {
   const { revision } = require("../lib/config");
   const cfg = { settings: { name: "A" }, pages: [{ id: "p", name: "P", buttons: [] }], schedules: [{ id: "s", enabled: true, buttons: [], notify: "x" }] };

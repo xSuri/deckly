@@ -582,6 +582,13 @@
 .cn-pulse { position: relative; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--brand-1); }
 .cn-pulse::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: cn-ping 1.8s var(--ease-out) infinite; }
 @keyframes cn-ping { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.8); opacity: 0; } }
+.cn-pin { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 10px 0 6px; text-align: center; }
+.cn-pin-ico { width: 60px; height: 60px; border-radius: 20px; display: grid; place-items: center; background: color-mix(in oklab, var(--brand-1) 13%, transparent); color: var(--brand-1); }
+.cn-pin-ico svg.i { width: 28px; height: 28px; }
+.cn-pin-text { display: grid; gap: 6px; max-width: 420px; }
+.cn-pin-text .field-hint { margin: 0; }
+.cn-pin .pin-setup { width: 100%; }
+.pin-steps { width: 100%; padding: 4px 0; text-align: left; }
 .cn-note { align-items: center; }
 .cn-note > span { flex: 1; }
 .cn-hint { margin: 0; }
@@ -590,6 +597,7 @@
   .cn-info { width: 100%; }
   .cn-title { text-align: center; }
   .cn-note { flex-wrap: wrap; }
+  .cn-note > span { flex-basis: 200px; }
 }
 
 .app-ctl { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }

@@ -3,10 +3,11 @@ import { debounce } from "./utils.js";
 import { tr } from "./i18n.js";
 
 export class ApiError extends Error {
-  constructor(message, { status, pin, retryAfter, data } = {}) {
+  constructor(message, { status, pin, setup, retryAfter, data } = {}) {
     super(message);
     this.status = status;
     this.pin = Boolean(pin);
+    this.setup = Boolean(setup);
     this.retryAfter = retryAfter || 0;
     this.data = data || {};
   }
@@ -25,8 +26,8 @@ export async function api(path, { method = "GET", body, headers = {}, signal } =
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) {
-    const err = new ApiError(data.error || tr`Błąd ${res.status}`, { status: res.status, pin: data.pin, retryAfter: data.retryAfter, data });
-    if (err.pin && (res.status === 401 || res.status === 429)) emit("auth-required", err);
+    const err = new ApiError(data.error || tr`Błąd ${res.status}`, { status: res.status, pin: data.pin, setup: data.setup, retryAfter: data.retryAfter, data });
+    if (err.setup || (err.pin && (res.status === 401 || res.status === 429))) emit("auth-required", err);
     throw err;
   }
   return data;
@@ -158,6 +159,10 @@ export function connectWS() {
     if (manualClose) return;
     if (e.code === 4001) {
       emit("auth-required", new ApiError(tr("Nieprawidłowy PIN"), { pin: true }));
+      return;
+    }
+    if (e.code === 4003) {
+      emit("auth-required", new ApiError("", { setup: true }));
       return;
     }
     clearTimeout(offlineTimer);

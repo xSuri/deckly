@@ -18,7 +18,7 @@ import { openSettings } from "./settings.js";
 import { initPushBadge } from "./push.js";
 import { openSchedules } from "./schedules.js";
 import { openHistory } from "./history.js";
-import { askPin, pinOpen } from "./pin.js";
+import { askPin, pinOpen, waitForPin } from "./pin.js";
 import { maybeOnboard } from "./onboarding.js";
 import { maybeTour, openTour } from "./tour.js";
 import { reconcileMedia, statusOf, mediaView, setVolume, toggleMute, artIsLogo } from "./media.js";
@@ -607,9 +607,14 @@ function wireLive() {
 }
 
 let authing = null;
-on("auth-required", async () => {
+async function unlock(setup) {
+  if (setup) await waitForPin();
+  if (setup && !state.info?.pinRequired) return;
+  await askPin({ message: state.pin && !setup ? tr("PIN się zmienił lub wygasł") : "" });
+}
+on("auth-required", async (err) => {
   if (authing || pinOpen()) return;
-  authing = askPin({ message: state.pin ? tr("PIN się zmienił lub wygasł") : "" });
+  authing = unlock(err?.setup);
   await authing;
   authing = null;
   if (state.config) reconnectNow();
@@ -862,6 +867,11 @@ async function loadConfig() {
       state.configRev = res.rev;
       return res.config;
     } catch (err) {
+      if (err.setup) {
+        hideLoader();
+        await waitForPin();
+        continue;
+      }
       if (err.pin) {
         hideLoader();
         await askPin({ message: state.pin ? tr("Zapisany PIN jest nieaktualny") : "" });
@@ -876,6 +886,10 @@ async function boot() {
   try {
     loaderText(tr("Łączenie z komputerem…"));
     state.info = await api("/info");
+    if (state.info.locked) {
+      hideLoader();
+      await waitForPin();
+    }
     if (state.info.pinRequired && !state.pin) {
       hideLoader();
       await askPin();

@@ -1,6 +1,6 @@
 import { h, icon, uid } from "./utils.js";
-import { state, setPin, pages, emit } from "./state.js";
-import { api, saveConfig } from "./api.js";
+import { state, pages, emit } from "./state.js";
+import { saveConfig } from "./api.js";
 import { openWizard } from "./ui/wizard.js";
 import { createMultiSelect } from "./ui/multiselect.js";
 import { confetti } from "./ui/effects.js";
@@ -8,6 +8,7 @@ import { toast } from "./ui/toast.js";
 import { LIMITS, WIDGETS } from "./action-types.js";
 import { maybeTour } from "./tour.js";
 import { loadQr } from "./connect.js";
+import { hasPin, pinInput, savePin } from "./pin-form.js";
 import { langChoice } from "./lang-choice.js";
 import { tr, forms, trx } from "./i18n.js";
 
@@ -55,18 +56,11 @@ export function openOnboarding() {
   };
 
   const stepPin = () => {
-    const mk = (key, label) => {
-      const el = h("input", { class: "input pin-input", type: "password", inputmode: "numeric", pattern: "[0-9]*", maxlength: "12", autocomplete: "new-password", placeholder: "••••", "aria-label": label });
-      el.addEventListener("input", () => {
-        el.value = el.value.replace(/\D/g, "");
-        draft[key] = el.value;
-      });
-      return el;
-    };
+    const mk = (key, label) => pinInput(label, (value) => (draft[key] = value));
     return h(
       "div",
       { class: "form-stack" },
-      h("div", { class: "note warn" }, icon("shield-alert"), h("span", { text: tr("Bez PIN-u każdy w Twojej sieci Wi-Fi może sterować komputerem. Zalecamy ustawić PIN (4-12 cyfr).") })),
+      h("div", { class: "note warn" }, icon("shield-alert"), h("span", { text: tr("Bez PIN-u Deckly działa tylko na tym komputerze. Ustaw PIN (4-12 cyfr), żeby sterować nim z telefonu albo tabletu.") })),
       h("div", { class: "pin-setup" }, mk("pin", "PIN"), mk("pin2", tr("Powtórz PIN"))),
       h("p", { class: "field-hint center", text: tr("Możesz zostawić puste i ustawić później w Ustawieniach.") })
     );
@@ -89,6 +83,9 @@ export function openOnboarding() {
   };
 
   const stepPhone = () => {
+    if (!draft.pin && !hasPin()) {
+      return h("div", { class: "form-stack" }, h("div", { class: "note" }, icon("smartphone"), h("span", { text: tr("Telefon połączysz później: kliknij logo w rogu panelu, ustaw PIN i zeskanuj kod.") })));
+    }
     const port = state.info?.port || location.port;
     const addr = (state.info?.addresses || [])[0];
     const url = addr ? `http://${addr}:${port}` : location.origin;
@@ -111,7 +108,7 @@ export function openOnboarding() {
     steps: [
       { id: "hi", title: "Start", render: stepWelcome },
       { id: "name", title: tr("Nazwa"), render: stepName, validate: () => (draft.name.trim() ? true : tr("Podaj nazwę panelu")) },
-      {
+      !hasPin() && {
         id: "pin",
         title: "PIN",
         render: stepPin,
@@ -123,13 +120,9 @@ export function openOnboarding() {
       },
       { id: "widgets", title: tr("Widżety"), render: stepWidgets },
       { id: "phone", title: tr("Telefon"), render: stepPhone },
-    ],
+    ].filter(Boolean),
     onFinish: async () => {
-      if (draft.pin) {
-        await api("/pin", { method: "POST", body: { pin: draft.pin } });
-        setPin(draft.pin);
-        state.config.settings.pinSet = true;
-      }
+      if (draft.pin) await savePin(draft.pin);
       state.config.settings.name = draft.name.trim().slice(0, LIMITS.panelName);
       state.config.settings.onboarded = true;
       if (first && draft.widgets.length) {

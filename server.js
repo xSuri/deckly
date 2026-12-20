@@ -302,11 +302,34 @@ api.use((req, res, next) => {
 
 const isLocal = (req) => ["127.0.0.1", "::1"].includes(sec.clientIp(req));
 
+const KNOCK_MS = 30 * 60e3;
+let knockedAt = 0;
+function tellAboutPin(req) {
+  const device = desktop.deviceKind(req.headers["user-agent"]);
+  if (device.kind === "other" || Date.now() - knockedAt < KNOCK_MS) return;
+  knockedAt = Date.now();
+  const title = tr("Ustaw PIN, żeby połączyć telefon");
+  const text = tr`${device.name} czeka na połączenie. Bez PIN-u Deckly działa tylko na tym komputerze.`;
+  pushNotice({ kind: "pin", icon: "shield", title, text });
+  if (host) host.notify(title, text);
+  else pc.notify?.(title, text)?.catch(() => {});
+}
+
+function refusedWithoutPin(req, res) {
+  if (!sec.waitsForPin(req, config.settings)) return false;
+  tellAboutPin(req);
+  res.status(403).json({ ok: false, setup: true, error: tr("Najpierw ustaw PIN na komputerze z Deckly. Bez PIN-u panel działa tylko na nim.") });
+  return true;
+}
+
 api.get("/info", (req, res) => {
+  const locked = sec.waitsForPin(req, config.settings);
+  if (locked) tellAboutPin(req);
   res.json({
     ok: true,
     name: config.settings?.name || "Deckly",
     pinRequired: sec.pinRequired(config.settings),
+    locked,
     hostname: os.hostname(),
     addresses: lanAddresses(),
     port: PORT,
@@ -318,6 +341,7 @@ api.get("/info", (req, res) => {
 });
 
 api.post("/auth", (req, res) => {
+  if (refusedWithoutPin(req, res)) return;
   const ip = sec.clientIp(req);
   const wait = authLimiter.retryAfter(ip);
   if (wait) return res.status(429).json({ ok: false, error: tr`Zbyt wiele prób. Spróbuj za ${wait} s`, retryAfter: wait });
@@ -353,6 +377,7 @@ api.get("/widget", (req, res) => {
 });
 
 api.use((req, res, next) => {
+  if (refusedWithoutPin(req, res)) return;
   if (!sec.pinRequired(config.settings)) {
     req.role = "admin";
     return next();
@@ -676,7 +701,7 @@ api.post("/presets", async (req, res) => {
 
 api.post("/guest", (req, res) => {
   if (!sec.pinRequired(config.settings)) {
-    return res.status(400).json({ ok: false, error: tr("Najpierw ustaw swój PIN. Bez niego każdy ma pełny dostęp") });
+    return res.status(400).json({ ok: false, error: tr("Najpierw ustaw swój PIN") });
   }
   const { pin, pages, remove } = req.body || {};
   const settings = { ...config.settings };
@@ -1087,6 +1112,10 @@ wss.on("connection", (ws, req) => {
   ws.on("error", () => ws.terminate());
   ws.viaTls = Boolean(req.socket.encrypted);
   let role = "admin";
+  if (sec.waitsForPin(req, config.settings)) {
+    ws.close(4003, "SETUP");
+    return;
+  }
   if (sec.pinRequired(config.settings)) {
     const ip = sec.clientIp(req);
     const pin = sec.pinFromProtocols(req.headers["sec-websocket-protocol"]);
@@ -1929,8 +1958,8 @@ function onListening() {
       .catch(() => {});
   }
   if (!sec.pinRequired(config.settings)) {
-    console.log(`   ${tr("UWAGA: panel nie ma PIN-u. Każde urządzenie w tej sieci może nim sterować.")}`);
-    console.log(`   ${tr("Ustaw PIN w panelu: Ustawienia, Bezpieczeństwo.")}`);
+    console.log(`   ${tr("Panel nie ma PIN-u, więc działa tylko na tym komputerze.")}`);
+    console.log(`   ${tr("Żeby sterować z telefonu, ustaw PIN: Ustawienia, Bezpieczeństwo.")}`);
     console.log("");
   }
   if (pc.id === "windows") {

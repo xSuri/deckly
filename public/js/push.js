@@ -4,7 +4,8 @@ import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { toggleRow, createSegmented } from "./ui/controls.js";
-import { panelAddresses, loadQr } from "./connect.js";
+import { panelAddresses, loadQr, pinFirst } from "./connect.js";
+import { hasPin } from "./pin-form.js";
 import { tr } from "./i18n.js";
 
 const ID_KEY = "deckly-push-id";
@@ -270,6 +271,7 @@ export function pushTab(section) {
   }
 
   function qrCard() {
+    if (!hasPin()) return pinFirst();
     const url = `${panelAddresses().main}/?open=push`;
     const img = h("img", { alt: tr("Kod QR do ustawień powiadomień"), width: "180", height: "180" });
     loadQr(img, url).catch(() => img.removeAttribute("src"));

@@ -19,6 +19,7 @@ macOS run `deckly update`.
 ## In scope
 
 - Running actions, reading data or changing settings without the right PIN, or as a guest beyond the guest's pages.
+- Using the panel from another device while no PIN is set. Without a PIN only the computer itself may use it.
 - Bypassing the Host and Origin checks (CSRF, DNS rebinding) or the rate limits and PIN lockout.
 - Command injection through actions, config, file names or anything the server passes to PowerShell, a shell,
   AppleScript or a command line tool.
