@@ -854,7 +854,7 @@ button.list-item:active { transform: scale(0.985); }
 .app-ico > svg.i { width: 70%; height: 70%; color: var(--text-3); }
 .menu-app-ico { width: 20px; height: 20px; }
 
-.roll { font-variant-numeric: tabular-nums; }
+.roll { font-variant-numeric: tabular-nums; grid-auto-flow: column; }
 .roll > .rd, .roll > .rc { display: inline-block; position: relative; white-space: pre; }
 .roll > .rd { padding-block: 0.14em; margin-block: -0.14em; clip-path: inset(0); }
 .roll > .rd > span { display: inline-block; }
