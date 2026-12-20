@@ -2693,6 +2693,13 @@ test("ikony z ruchem pojedynczych części nie są scalane w jedną ścieżkę",
   for (const n of animated) assert.ok(keep.has(n), `${n}: fx.css porusza części, dopisz do KEEP_PARTS`);
 });
 
+test("animowane cyfry licznika stoją obok siebie także w siatce", () => {
+  const css = require("fs").readFileSync(require("path").join(__dirname, "..", "public", "css", "components.css"), "utf8");
+  const rule = css.match(/^\.roll \{([^}]*)\}/m);
+  assert.ok(rule, ".roll w components.css");
+  assert.match(rule[1], /grid-auto-flow:\s*column/);
+});
+
 test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez execute", async () => {
   const { createTouchpad } = require("../lib/touchpad");
   const { mouseOn } = require("../lib/platform/windows");
