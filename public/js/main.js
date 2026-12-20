@@ -1,7 +1,7 @@
 import { h, icon, $, animate, isTyping, haptic, fold, clamp, setText, safely } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { state, on, emit, applyPrefs, pages, setPref, isGuest, allButtons, CLIENT_ID, DEVICE } from "./state.js";
-import { api, connectWS, reconnectNow, hasPendingSave, flushPendingSave, wsSend } from "./api.js";
+import { api, connectWS, reconnectNow, hasPendingSave, flushPendingSave, receiveConfig, wsSend } from "./api.js";
 import { createMiniPlayer } from "./miniplayer.js";
 import { toast } from "./ui/toast.js";
 import { dialogOpen } from "./ui/dialog.js";
@@ -489,6 +489,9 @@ function wireLive() {
       location.reload();
       return;
     }
+    receiveConfig(msg);
+    flushPendingSave();
+    paintName();
     if (Number.isFinite(msg.mic)) {
       state.live.mic = msg.mic;
       emit("live:mic");
@@ -544,11 +547,8 @@ function wireLive() {
     emit("live:services");
   });
   on("ws:art", ({ key, data }) => setArt({ key, data }));
-  on("ws:config", ({ config }) => {
-    if (hasPendingSave() || !config) return;
-    if (JSON.stringify(config) === JSON.stringify(state.config)) return;
-    state.config = config;
-    emit("config", { source: "remote" });
+  on("ws:config", (msg) => {
+    receiveConfig(msg);
     paintName();
   });
   on("ws:executed", ({ entry }) => {
@@ -579,9 +579,20 @@ function wireLive() {
     if (isGuest() || !n.title) return;
     addNotice(n);
   });
+  let saveToast = null;
+  on("save-state", (now) => {
+    if (now !== "saved") return;
+    saveToast?.dismiss();
+    saveToast = null;
+  });
   on("save-error", (err) => {
     if (err.pin) return;
-    toast(tr("Nie udało się zapisać zmian"), { type: "err", detail: err.message, action: { label: tr("Ponów"), onClick: () => flushPendingSave() } });
+    saveToast?.dismiss();
+    saveToast = toast(tr("Nie udało się zapisać zmian"), { type: "err", detail: err.message, action: { label: tr("Ponów"), onClick: () => flushPendingSave() } });
+  });
+  on("save-conflict", () => {
+    paintName();
+    toast(tr("Twoja ostatnia zmiana się nie zapisała"), { type: "err", duration: 8000, detail: tr("Panel zmienił się na innym urządzeniu. Zrób swoją zmianę jeszcze raz.") });
   });
   on("panel-name", paintName);
 
@@ -848,6 +859,7 @@ async function loadConfig() {
       const res = await api("/config");
       state.role = res.role || "admin";
       document.documentElement.dataset.role = state.role;
+      state.configRev = res.rev;
       return res.config;
     } catch (err) {
       if (err.pin) {

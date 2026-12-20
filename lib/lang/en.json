@@ -793,5 +793,7 @@
  "Przywrócone ustawienia z kopii": "Settings restored from the backup",
  "Ustawienia zaczynają się od nowa": "Settings start from scratch",
  "Plik ustawień był uszkodzony. Deckly wczytał kopię ({0}), więc ostatnia zmiana mogła przepaść.": "The settings file was damaged. Deckly loaded the backup ({0}), so your last change may be missing.",
- "Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.": "The settings file and its backup could not be read. The damaged files are kept next to the settings, and the PIN has to be set again."
+ "Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.": "The settings file and its backup could not be read. The damaged files are kept next to the settings, and the PIN has to be set again.",
+ "Ten panel jest w starej wersji. Zamknij go, otwórz jeszcze raz i powtórz zmianę.": "This panel is an older version. Close it, open it again and repeat the change.",
+ "Panel zmienił się w tym czasie na innym urządzeniu": "The panel was changed on another device in the meantime"
 }

@@ -2345,5 +2345,7 @@
  "Na samym pasku przełącza dwuklik albo 5 sekund z myszą na wskaźniku. Okienko pokazuje to, co widać na pasku.": "On the taskbar itself, double-click the gauge or rest the mouse on it for 5 seconds to switch. The flyout shows the one you see on the taskbar.",
  "Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera": "On the phone above the page title: limits, sessions and computer load",
  "Panel nie otworzył się poprawnie. Spróbuj ponownie, a jeśli to nie pomoże, uruchom Deckly jeszcze raz.": "The panel did not open correctly. Try again, and if that does not help, restart Deckly.",
- "Ten widżet nie działa": "This widget is not working"
+ "Ten widżet nie działa": "This widget is not working",
+ "Twoja ostatnia zmiana się nie zapisała": "Your last change was not saved",
+ "Panel zmienił się na innym urządzeniu. Zrób swoją zmianę jeszcze raz.": "The panel changed on another device. Make your change again."
 }

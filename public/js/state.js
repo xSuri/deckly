@@ -94,6 +94,7 @@ function loadPrefs() {
 export const state = {
   info: null,
   config: null,
+  configRev: "",
   pageIndex: 0,
   editing: false,
   pin: localStorage.getItem("deckly-pin") || "",

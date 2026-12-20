@@ -793,5 +793,7 @@
  "Przywrócone ustawienia z kopii": "Einstellungen aus der Kopie wiederhergestellt",
  "Ustawienia zaczynają się od nowa": "Einstellungen beginnen von vorn",
  "Plik ustawień był uszkodzony. Deckly wczytał kopię ({0}), więc ostatnia zmiana mogła przepaść.": "Die Einstellungsdatei war beschädigt. Deckly hat die Kopie geladen ({0}), deine letzte Änderung kann also fehlen.",
- "Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.": "Die Einstellungsdatei und ihre Kopie waren nicht lesbar. Die beschädigten Dateien liegen neben den Einstellungen, und die PIN muss neu gesetzt werden."
+ "Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.": "Die Einstellungsdatei und ihre Kopie waren nicht lesbar. Die beschädigten Dateien liegen neben den Einstellungen, und die PIN muss neu gesetzt werden.",
+ "Ten panel jest w starej wersji. Zamknij go, otwórz jeszcze raz i powtórz zmianę.": "Dieses Panel ist eine ältere Version. Schließ es, öffne es neu und wiederhole die Änderung.",
+ "Panel zmienił się w tym czasie na innym urządzeniu": "Das Panel wurde inzwischen auf einem anderen Gerät geändert"
 }
