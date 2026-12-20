@@ -86,6 +86,18 @@ function liveHello(WebSocket, port) {
   });
 }
 
+function sendBrokenFrame(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect(port, "127.0.0.1");
+    const key = Buffer.alloc(16, 7).toString("base64");
+    socket.setTimeout(3000, () => socket.destroy());
+    socket.on("error", () => {});
+    socket.on("close", resolve);
+    socket.once("data", () => socket.write(Buffer.from([0x81, 0x01, 0x41])));
+    socket.write(`GET /ws HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${key}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+  });
+}
+
 function loadPlatforms(node, dir) {
   const code = `const fs = require("fs"), path = require("path"); const dir = path.resolve("lib", "platform"); for (const f of fs.readdirSync(dir)) require(path.join(dir, f)); require(path.resolve("lib", "cli.js"));`;
   const result = spawnSync(node, ["-e", code], { cwd: dir, encoding: "utf8", windowsHide: true });
@@ -115,6 +127,9 @@ async function smoke({ dir, node = process.execPath }) {
     await expectOk(`${base}/`, "html");
     await expectOk(`${base}/js/main.js`, "javascript");
     await liveHello(require(require.resolve("ws", { paths: [dir, __dirname] })), port);
+    await sendBrokenFrame(port);
+    await wait(200);
+    if (state.exited || !(await fetch(`${base}/api/info`).catch(() => null))?.ok) throw new Error("błędna wiadomość na żywo wyłączyła serwer");
     await fetch(`${base}/api/app/quit`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
     await Promise.race([closed, wait(5000)]);
     if (!state.exited || state.code !== 0) throw new Error("serwer nie zamknął się czysto");

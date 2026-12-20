@@ -119,8 +119,8 @@ let agentPick = "";
 let agentSave = null;
 
 function saveConfig(next) {
+  store.write(next);
   config = next;
-  store.write(config);
   broadcastConfig();
   updateTray();
   presets.prune((id) => {
@@ -1079,6 +1079,7 @@ wss.on("error", () => {});
 const secure = new SecureServer({ dir: path.join(desktop.dataDir(), "https"), port: HTTPS_PORT, app, wss, addresses: lanAddresses });
 
 wss.on("connection", (ws, req) => {
+  ws.on("error", () => ws.terminate());
   ws.viaTls = Boolean(req.socket.encrypted);
   let role = "admin";
   if (sec.pinRequired(config.settings)) {
@@ -1880,6 +1881,19 @@ function boot() {
   server.listen(PORT, "0.0.0.0", onListening);
 }
 
+function tellRecovery() {
+  const found = store.recovery();
+  if (!found) return;
+  const title = found.from === "backup" ? tr("Przywrócone ustawienia z kopii") : tr("Ustawienia zaczynają się od nowa");
+  const text =
+    found.from === "backup"
+      ? tr`Plik ustawień był uszkodzony. Deckly wczytał kopię (${fmt.dayTime(found.at)}), więc ostatnia zmiana mogła przepaść.`
+      : tr("Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.");
+  console.warn(`   ${title}. ${text}`);
+  pushNotice({ icon: "triangle-alert", title, text });
+  host?.notify(title, text);
+}
+
 function onListening() {
   pc.start();
   live.start();
@@ -1890,6 +1904,7 @@ function onListening() {
   else if (!pc.can.tray) autostart.refresh().catch(() => {});
   adminAutostart();
   if (push.https) secure.start();
+  tellRecovery();
 
   const addrs = lanAddresses({ withVirtual: false });
   console.log("");

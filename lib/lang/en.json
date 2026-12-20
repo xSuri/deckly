@@ -232,7 +232,6 @@
  "W Windows Deckly uruchamia program Deckly.exe": "On Windows, start Deckly with Deckly.exe",
  "Uruchom Deckly bez sudo, na swoim zwykłym koncie": "Run Deckly without sudo, as your normal user",
  "Nie znam polecenia {0}": "Unknown command {0}",
- "Uwaga: config.json był uszkodzony. Kopia: {0}, startuję z domyślnym.": "Warning: config.json was damaged. Copy: {0}, starting with the default one.",
  "Otwórz panel": "Open panel",
  "Połącz telefon": "Connect a phone",
  "Kopiuj adres": "Copy address",
@@ -789,5 +788,10 @@
  "MIES": "MONTH",
  "Limit miesiąca": "Monthly limit",
  "Limit": "Limit",
- "asystent": "assistant"
+ "asystent": "assistant",
+ "Nie mogę odczytać ustawień z {0}: {1}": "Cannot read the settings from {0}: {1}",
+ "Przywrócone ustawienia z kopii": "Settings restored from the backup",
+ "Ustawienia zaczynają się od nowa": "Settings start from scratch",
+ "Plik ustawień był uszkodzony. Deckly wczytał kopię ({0}), więc ostatnia zmiana mogła przepaść.": "The settings file was damaged. Deckly loaded the backup ({0}), so your last change may be missing.",
+ "Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.": "The settings file and its backup could not be read. The damaged files are kept next to the settings, and the PIN has to be set again."
 }

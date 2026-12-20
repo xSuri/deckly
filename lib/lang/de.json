@@ -232,7 +232,6 @@
  "W Windows Deckly uruchamia program Deckly.exe": "Unter Windows startest du Deckly mit Deckly.exe",
  "Uruchom Deckly bez sudo, na swoim zwykłym koncie": "Starte Deckly ohne sudo, mit deinem normalen Konto",
  "Nie znam polecenia {0}": "Unbekannter Befehl {0}",
- "Uwaga: config.json był uszkodzony. Kopia: {0}, startuję z domyślnym.": "Achtung: config.json war beschädigt. Kopie: {0}, Start mit der Standardversion.",
  "Otwórz panel": "Panel öffnen",
  "Połącz telefon": "Handy verbinden",
  "Kopiuj adres": "Adresse kopieren",
@@ -789,5 +788,10 @@
  "MIES": "MONAT",
  "Limit miesiąca": "Monatslimit",
  "Limit": "Limit",
- "asystent": "Assistent"
+ "asystent": "Assistent",
+ "Nie mogę odczytać ustawień z {0}: {1}": "Einstellungen können nicht gelesen werden ({0}): {1}",
+ "Przywrócone ustawienia z kopii": "Einstellungen aus der Kopie wiederhergestellt",
+ "Ustawienia zaczynają się od nowa": "Einstellungen beginnen von vorn",
+ "Plik ustawień był uszkodzony. Deckly wczytał kopię ({0}), więc ostatnia zmiana mogła przepaść.": "Die Einstellungsdatei war beschädigt. Deckly hat die Kopie geladen ({0}), deine letzte Änderung kann also fehlen.",
+ "Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.": "Die Einstellungsdatei und ihre Kopie waren nicht lesbar. Die beschädigten Dateien liegen neben den Einstellungen, und die PIN muss neu gesetzt werden."
 }
