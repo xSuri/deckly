@@ -806,5 +806,6 @@
  "PIN ustawiony. Telefon poprosi o niego przy połączeniu.": "PIN gespeichert. Dein Handy fragt beim Verbinden danach.",
  "ustawia pierwszy PIN, bez niego telefon się nie połączy": "erste PIN festlegen, ohne sie verbindet sich kein Handy",
  "Komputer wtedy spał, więc Deckly nic nie zrobił.": "Der Computer hat zu der Zeit geschlafen, deshalb hat Deckly nichts gemacht.",
- "{0}: czas minął": "{0}: Zeit ist um"
+ "{0}: czas minął": "{0}: Zeit ist um",
+ "Karta graficzna nie odpowiada. Deckly spróbuje ponownie za chwilę.": "Die Grafikkarte antwortet nicht. Deckly versucht es gleich noch einmal."
 }
