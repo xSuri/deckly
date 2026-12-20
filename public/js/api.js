@@ -3,11 +3,13 @@ import { debounce } from "./utils.js";
 import { tr } from "./i18n.js";
 
 export class ApiError extends Error {
-  constructor(message, { status, pin, retryAfter } = {}) {
+  constructor(message, { status, pin, setup, retryAfter, data } = {}) {
     super(message);
     this.status = status;
     this.pin = Boolean(pin);
+    this.setup = Boolean(setup);
     this.retryAfter = retryAfter || 0;
+    this.data = data || {};
   }
 }
 
@@ -24,37 +26,83 @@ export async function api(path, { method = "GET", body, headers = {}, signal } =
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) {
-    const err = new ApiError(data.error || tr`Błąd ${res.status}`, { status: res.status, pin: data.pin, retryAfter: data.retryAfter });
-    if (err.pin && (res.status === 401 || res.status === 429)) emit("auth-required", err);
+    const err = new ApiError(data.error || tr`Błąd ${res.status}`, { status: res.status, pin: data.pin, setup: data.setup, retryAfter: data.retryAfter, data });
+    if (err.setup || (err.pin && (res.status === 401 || res.status === 429))) emit("auth-required", err);
     throw err;
   }
   return data;
 }
 
+const SAVE_TIMEOUT_MS = 15000;
 let pendingRev = 0;
 let savedRev = 0;
+let missedRev = "";
 
 let chain = Promise.resolve();
 const flushSave = debounce(() => {
   chain = chain.then(saveNow);
 }, 350);
 
+function putConfig(body) {
+  return api("/config", { method: "PUT", body, headers: { "X-Config-Rev": state.configRev }, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
+}
+
+function adoptConfig({ config, rev }, source) {
+  state.configRev = rev || "";
+  if (JSON.stringify(config) === JSON.stringify(state.config)) return;
+  state.config = config;
+  emit("config", { source });
+}
+
+export function receiveConfig(msg) {
+  if (!msg.config) return;
+  if (hasPendingSave()) missedRev = msg.rev || "";
+  else adoptConfig(msg, "remote");
+}
+
+async function refreshConfig() {
+  const res = await api("/config");
+  if (!hasPendingSave()) adoptConfig(res, "remote");
+}
+
+function keepTheirs(theirs) {
+  savedRev = pendingRev;
+  missedRev = "";
+  adoptConfig(theirs, "remote");
+  emit("save-state", "saved");
+  emit("save-conflict");
+}
+
 async function saveNow() {
   const rev = pendingRev;
   if (rev === savedRev) return;
   emit("save-state", "saving");
   try {
-    const res = await api("/config", { method: "PUT", body: state.config });
+    const res = await putConfig(state.config);
     savedRev = Math.max(savedRev, rev);
-    if (rev === pendingRev && JSON.stringify(res.config) !== JSON.stringify(state.config)) {
-      state.config = res.config;
-      emit("config", { source: "save" });
+    state.configRev = res.rev;
+    if (rev === pendingRev) {
+      adoptConfig(res, "save");
+      if (missedRev && missedRev !== res.rev) refreshConfig().catch(() => {});
+      missedRev = "";
     }
     emit("save-state", rev === pendingRev ? "saved" : "saving");
   } catch (err) {
+    if (err.data?.config) return keepTheirs(err.data);
     emit("save-state", "error");
     emit("save-error", err);
   }
+}
+
+export async function replaceConfig(body) {
+  const res = await putConfig(body).catch((err) => {
+    if (!err.data?.rev) throw err;
+    state.configRev = err.data.rev;
+    return putConfig(body);
+  });
+  savedRev = pendingRev;
+  state.configRev = res.rev;
+  state.config = res.config;
 }
 
 export function saveConfig({ now = false } = {}) {
@@ -111,6 +159,10 @@ export function connectWS() {
     if (manualClose) return;
     if (e.code === 4001) {
       emit("auth-required", new ApiError(tr("Nieprawidłowy PIN"), { pin: true }));
+      return;
+    }
+    if (e.code === 4003) {
+      emit("auth-required", new ApiError("", { setup: true }));
       return;
     }
     clearTimeout(offlineTimer);

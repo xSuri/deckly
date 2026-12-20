@@ -1,12 +1,63 @@
 import { h, icon, haptic, sound } from "./utils.js";
 import { api } from "./api.js";
-import { setPin } from "./state.js";
+import { state, setPin } from "./state.js";
 import { tr } from "./i18n.js";
 
 let current = null;
 
 function logo() {
   return h("div", { class: "logo", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"));
+}
+
+function openScreen(label, box, onKey) {
+  const screen = h("dialog", { class: "pin-screen", "aria-label": label }, h("div", { class: "pin-box", tabindex: "-1", autofocus: true }, logo(), box));
+  let open = true;
+  const keydown = (e) => {
+    if (e.key === "Escape") e.preventDefault();
+    else onKey?.(e);
+  };
+  screen.addEventListener("cancel", (e) => e.preventDefault());
+  screen.addEventListener("close", () => open && screen.isConnected && screen.showModal());
+  document.body.append(screen);
+  screen.showModal();
+  document.documentElement.classList.add("locked");
+  document.addEventListener("keydown", keydown, true);
+  return () => {
+    open = false;
+    document.removeEventListener("keydown", keydown, true);
+    document.documentElement.classList.remove("locked");
+    const gone = () => {
+      screen.close();
+      screen.remove();
+    };
+    screen.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in" }).finished.then(gone, gone);
+  };
+}
+
+const CHECK_MS = 3000;
+
+export function waitForPin() {
+  if (current) return current.promise;
+  const step = (name, text) => h("li", {}, h("span", { class: "cn-step-ico", "aria-hidden": "true" }, icon(name)), h("span", { text }));
+  const close = openScreen(tr("Najpierw ustaw PIN na komputerze"), [
+    h("h1", { text: tr("Najpierw ustaw PIN na komputerze") }),
+    h("p", { text: tr("Bez PIN-u Deckly działa tylko na samym komputerze, żeby nikt inny w Twojej sieci nim nie sterował.") }),
+    h("ol", { class: "cn-steps pin-steps" }, step("monitor", tr("Otwórz Deckly na komputerze")), step("shield", tr("Wejdź w Ustawienia, Bezpieczeństwo i ustaw PIN")), step("smartphone", tr("Wróć tutaj, panel sam zapyta o PIN"))),
+    h("div", { class: "cn-empty", role: "status" }, h("span", { class: "cn-pulse", "aria-hidden": "true" }), h("span", { text: tr("Czekam na PIN") })),
+  ]);
+  const promise = new Promise((resolve) => {
+    const check = async () => {
+      const info = await api("/info").catch(() => null);
+      if (!info || info.locked) return setTimeout(check, CHECK_MS);
+      state.info = info;
+      current = null;
+      close();
+      resolve();
+    };
+    setTimeout(check, CHECK_MS);
+  });
+  current = { promise };
+  return promise;
 }
 
 export function askPin({ message = "" } = {}) {
@@ -112,24 +163,15 @@ export function askPin({ message = "" } = {}) {
     setTimeout(() => btn?.classList.remove("is-press"), 120);
   }
 
-  const screen = h(
-    "div",
-    { class: "pin-screen", role: "dialog", "aria-modal": "true", "aria-label": tr("Podaj PIN") },
-    h("div", { class: "pin-box" }, logo(), h("h1", { text: tr("Podaj PIN") }), h("p", { text: tr("Panel jest zabezpieczony. PIN ustawisz lub zmienisz w ustawieniach.") }), dots, msg, pad, live)
-  );
+  paintDots();
+  const closeScreen = openScreen(tr("Podaj PIN"), [h("h1", { text: tr("Podaj PIN") }), h("p", { text: tr("Panel jest zabezpieczony. PIN ustawisz lub zmienisz w ustawieniach.") }), dots, msg, pad, live], onKey);
 
   function close() {
-    document.removeEventListener("keydown", onKey, true);
     clearInterval(lockTimer);
-    screen.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in" }).finished.then(() => screen.remove(), () => screen.remove());
     current = null;
-    document.documentElement.classList.remove("locked");
+    closeScreen();
   }
 
-  paintDots();
-  document.body.append(screen);
-  document.documentElement.classList.add("locked");
-  document.addEventListener("keydown", onKey, true);
   current = { promise };
   return promise;
 }

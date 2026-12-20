@@ -431,8 +431,9 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 @keyframes drop-in { from { opacity: 0; transform: translate(-50%, -12px); } }
 .is-offline .grid { opacity: 0.55; filter: saturate(0.6); transition: opacity var(--dur-med) ease, filter var(--dur-med) ease; }
 
-.pin-screen { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: color-mix(in oklab, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
-.pin-box { width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; animation: rise-in 420ms var(--ease-out); }
+.pin-screen { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; display: grid; place-items: center; padding: 24px; overflow-y: auto; background: color-mix(in oklab, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.pin-screen::backdrop { background: none; }
+.pin-box { outline: none; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; animation: rise-in 420ms var(--ease-out); }
 .pin-box .logo { --s: 52px; margin-bottom: 4px; }
 .pin-box h1 { font-size: 22px; }
 .pin-box p { color: var(--text-3); font-size: 14px; margin-top: -8px; }
@@ -564,7 +565,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .tile--widget .slider, .tile--widget button { touch-action: manipulation; }
 .w-vol .slider { touch-action: none; }
 
-.locked .app { visibility: hidden; }
+.locked :is(.app, dialog.dlg) { visibility: hidden; }
 
 .np-empty b { display: block; color: var(--text-2); font-size: 14px; }
 

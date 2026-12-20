@@ -8,6 +8,24 @@ function commit(detail = {}) {
   emit("config", { source: "local", ...detail });
 }
 
+const stillUseful = (schedule) => schedule.buttons.length > 0 || Boolean(schedule.notify);
+
+const insertAt = (list, index, item) => list.splice(Math.min(index, list.length), 0, item);
+
+function forgetButtons(ids) {
+  const all = state.config.schedules || [];
+  const before = all.flatMap((s, index) => (s.buttons.some((id) => ids.has(id)) ? [{ index, schedule: structuredClone(s) }] : []));
+  state.config.schedules = all.map((s) => ({ ...s, buttons: s.buttons.filter((id) => !ids.has(id)) })).filter(stillUseful);
+  return () => {
+    const now = (state.config.schedules ||= []);
+    for (const { index, schedule } of before) {
+      const left = now.find((x) => x.id === schedule.id);
+      if (left) left.buttons = schedule.buttons;
+      else insertAt(now, index, schedule);
+    }
+  };
+}
+
 const pageById = (id) => pages().find((p) => p.id === id);
 
 export function addButton(pageId, button, index) {
@@ -76,16 +94,13 @@ export function deleteButton(id) {
   const hit = findButton(id);
   if (!hit) return () => {};
   const [removed] = hit.page.buttons.splice(hit.index, 1);
-  const schedBefore = structuredClone(state.config.schedules || []);
-  state.config.schedules = (state.config.schedules || [])
-    .map((s) => ({ ...s, buttons: s.buttons.filter((x) => x !== id) }))
-    .filter((s) => s.buttons.length);
+  const remember = forgetButtons(new Set([id]));
   commit({ deleted: id });
   return () => {
     const page = pageById(hit.page.id);
-    if (!page) return;
-    page.buttons.splice(Math.min(hit.index, page.buttons.length), 0, removed);
-    state.config.schedules = schedBefore;
+    if (!page || findButton(id)) return;
+    insertAt(page.buttons, hit.index, removed);
+    remember();
     commit({ restored: id });
   };
 }
@@ -108,11 +123,12 @@ export function moveButtonToPage(id, toPageId) {
   to.buttons.push(b);
   commit({ moved: id });
   return () => {
-    const i = to.buttons.indexOf(b);
-    if (i > -1) to.buttons.splice(i, 1);
-    if (at) b.at = at;
+    const now = findButton(id);
     const from = pageById(hit.page.id);
-    from?.buttons.splice(Math.min(hit.index, from.buttons.length), 0, b);
+    if (!now || !from) return;
+    now.page.buttons.splice(now.index, 1);
+    if (at) now.button.at = at;
+    insertAt(from.buttons, hit.index, now.button);
     commit({ moved: id });
   };
 }
@@ -130,7 +146,7 @@ export function reorderButtons(pageId, ids, { skipRender = true } = {}) {
 export function placeButtons(pageId, positions, { resize = null, skipRender = true } = {}) {
   const page = pageById(pageId);
   if (!page) return null;
-  const before = page.buttons.map((b) => ({ b, at: b.at ? [...b.at] : null, size: b.size }));
+  const before = page.buttons.map((b) => ({ id: b.id, at: b.at ? [...b.at] : null, size: b.size }));
   let changed = false;
   for (const b of page.buttons) {
     const p = positions.get(b.id);
@@ -154,14 +170,16 @@ export function placeButtons(pageId, positions, { resize = null, skipRender = tr
   return () => {
     const now = pageById(pageId);
     if (!now) return;
-    const alive = new Set(now.buttons);
-    const back = before.filter(({ b }) => alive.has(b));
-    for (const { b, at, size } of back) {
+    const back = [];
+    for (const { id, at, size } of before) {
+      const b = now.buttons.find((x) => x.id === id);
+      if (!b) continue;
       if (at) b.at = at;
       else delete b.at;
       b.size = size;
+      back.push(b);
     }
-    now.buttons = [...back.map(({ b }) => b), ...now.buttons.filter((b) => !back.some((x) => x.b === b))];
+    now.buttons = [...back, ...now.buttons.filter((b) => !back.includes(b))];
     commit({ placed: pageId });
   };
 }
@@ -192,17 +210,14 @@ export function deletePage(id) {
   const index = list.findIndex((p) => p.id === id);
   if (index < 0 || list.length <= 1) return null;
   const [removed] = list.splice(index, 1);
-  const ids = new Set(removed.buttons.map((b) => b.id));
-  const schedBefore = structuredClone(state.config.schedules || []);
-  state.config.schedules = (state.config.schedules || [])
-    .map((s) => ({ ...s, buttons: s.buttons.filter((x) => !ids.has(x)) }))
-    .filter((s) => s.buttons.length);
+  const remember = forgetButtons(new Set(removed.buttons.map((b) => b.id)));
   const shown = viewPages().length;
   if (state.pageIndex >= shown) state.pageIndex = Math.max(0, shown - 1);
   commit({ pageDeleted: id });
   return () => {
-    list.splice(Math.min(index, list.length), 0, removed);
-    state.config.schedules = schedBefore;
+    if (pageById(id)) return;
+    insertAt(state.config.pages, index, removed);
+    remember();
     commit({ pageRestored: id });
   };
 }
@@ -232,7 +247,9 @@ export function deleteSchedule(id) {
   const [removed] = list.splice(i, 1);
   commit({ schedules: true });
   return () => {
-    list.splice(Math.min(i, list.length), 0, removed);
+    const now = (state.config.schedules ||= []);
+    if (now.some((x) => x.id === id)) return;
+    insertAt(now, i, removed);
     commit({ schedules: true });
   };
 }

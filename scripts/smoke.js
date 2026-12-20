@@ -86,14 +86,25 @@ function liveHello(WebSocket, port) {
   });
 }
 
+function sendBrokenFrame(port) {
+  return new Promise((resolve) => {
+    const socket = net.connect(port, "127.0.0.1");
+    const key = Buffer.alloc(16, 7).toString("base64");
+    socket.setTimeout(3000, () => socket.destroy());
+    socket.on("error", () => {});
+    socket.on("close", resolve);
+    socket.once("data", () => socket.write(Buffer.from([0x81, 0x01, 0x41])));
+    socket.write(`GET /ws HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${key}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+  });
+}
+
 function loadPlatforms(node, dir) {
   const code = `const fs = require("fs"), path = require("path"); const dir = path.resolve("lib", "platform"); for (const f of fs.readdirSync(dir)) require(path.join(dir, f)); require(path.resolve("lib", "cli.js"));`;
   const result = spawnSync(node, ["-e", code], { cwd: dir, encoding: "utf8", windowsHide: true });
   if (result.status !== 0) throw new Error(`Test rozruchu: nie wczytują się moduły systemów\n${result.stderr}`);
 }
 
-async function smoke({ dir, node = process.execPath }) {
-  loadPlatforms(node, dir);
+async function withServer({ dir, node = process.execPath }, work) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-smoke-"));
   for (const name of ["data", "roaming", "local"]) fs.mkdirSync(path.join(home, name));
   const port = await freePort();
@@ -107,18 +118,8 @@ async function smoke({ dir, node = process.execPath }) {
   for (const stream of [child.stdout, child.stderr]) stream.on("data", (chunk) => (state.log = (state.log + chunk).slice(-4000)));
 
   try {
-    const { version } = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
     const info = await waitForInfo(base, state);
-    if (info.version !== version) throw new Error(`działa wersja ${info.version}, a powinna ${version}`);
-    const config = await (await expectOk(`${base}/api/config`, "json")).json();
-    if (!config.config?.pages?.length) throw new Error("brak stron w domyślnym configu");
-    await expectOk(`${base}/`, "html");
-    await expectOk(`${base}/js/main.js`, "javascript");
-    await liveHello(require(require.resolve("ws", { paths: [dir, __dirname] })), port);
-    await fetch(`${base}/api/app/quit`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
-    await Promise.race([closed, wait(5000)]);
-    if (!state.exited || state.code !== 0) throw new Error("serwer nie zamknął się czysto");
-    return version;
+    return await work({ base, port, info, state, closed });
   } catch (err) {
     throw new Error(`Test rozruchu: ${err.message}\n${state.log}`);
   } finally {
@@ -126,6 +127,26 @@ async function smoke({ dir, node = process.execPath }) {
     await Promise.race([closed, wait(2000)]);
     fs.rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
+}
+
+async function smoke({ dir, node }) {
+  loadPlatforms(node || process.execPath, dir);
+  const { version } = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+  return withServer({ dir, node }, async ({ base, port, info, state, closed }) => {
+    if (info.version !== version) throw new Error(`działa wersja ${info.version}, a powinna ${version}`);
+    const config = await (await expectOk(`${base}/api/config`, "json")).json();
+    if (!config.config?.pages?.length) throw new Error("brak stron w domyślnym configu");
+    await expectOk(`${base}/`, "html");
+    await expectOk(`${base}/js/main.js`, "javascript");
+    await liveHello(require(require.resolve("ws", { paths: [dir, __dirname] })), port);
+    await sendBrokenFrame(port);
+    await wait(200);
+    if (state.exited || !(await fetch(`${base}/api/info`).catch(() => null))?.ok) throw new Error("błędna wiadomość na żywo wyłączyła serwer");
+    await fetch(`${base}/api/app/quit`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    await Promise.race([closed, wait(5000)]);
+    if (!state.exited || state.code !== 0) throw new Error("serwer nie zamknął się czysto");
+    return version;
+  });
 }
 
 if (require.main === module) {
@@ -138,4 +159,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { smoke };
+module.exports = { smoke, withServer };

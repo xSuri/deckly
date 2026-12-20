@@ -1,7 +1,7 @@
-import { h, icon, $, animate, isTyping, haptic, fold, clamp, setText } from "./utils.js";
+import { h, icon, $, animate, isTyping, haptic, fold, clamp, setText, safely } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { state, on, emit, applyPrefs, pages, setPref, isGuest, allButtons, CLIENT_ID, DEVICE } from "./state.js";
-import { api, connectWS, reconnectNow, hasPendingSave, flushPendingSave, wsSend } from "./api.js";
+import { api, connectWS, reconnectNow, hasPendingSave, flushPendingSave, receiveConfig, wsSend } from "./api.js";
 import { createMiniPlayer } from "./miniplayer.js";
 import { toast } from "./ui/toast.js";
 import { dialogOpen } from "./ui/dialog.js";
@@ -18,7 +18,7 @@ import { openSettings } from "./settings.js";
 import { initPushBadge } from "./push.js";
 import { openSchedules } from "./schedules.js";
 import { openHistory } from "./history.js";
-import { askPin, pinOpen } from "./pin.js";
+import { askPin, pinOpen, waitForPin } from "./pin.js";
 import { maybeOnboard } from "./onboarding.js";
 import { maybeTour, openTour } from "./tour.js";
 import { reconcileMedia, statusOf, mediaView, setVolume, toggleMute, artIsLogo } from "./media.js";
@@ -273,13 +273,13 @@ function buildShell() {
 
   ui.miniSide = createMiniPlayer("side");
   ui.miniFloat = createMiniPlayer("float");
-  ui.quick = createQuickPanel();
+  ui.quick = safely(createQuickPanel, null);
   const side = h(
     "aside",
     { class: "side", "aria-label": tr("Nawigacja") },
     brandEl(),
     h("div", { class: "side-pages" }, h("span", { class: "side-label" }, icon("layers"), tr("Strony")), ui.tabsSide),
-    ui.quick.el,
+    ui.quick?.el,
     h("div", { class: "side-foot" }, ui.miniSide.el, sysCard)
   );
 
@@ -287,7 +287,7 @@ function buildShell() {
   ui.pageTitle = h("h1");
   ui.pageCount = h("span", { class: "count" });
   ui.grid = h("div", { class: "grid", role: "region" });
-  const strip = guest ? null : createPhoneStrip({ openAgent, openMonitor: () => openSysMonitor("live") });
+  const strip = guest ? null : safely(() => createPhoneStrip({ openAgent, openMonitor: () => openSysMonitor("live") }), null);
   const main = h("main", { class: "app-main", id: "main" }, strip?.el, h("div", { class: "page-head" }, ui.pageTitle, ui.pageCount), h("div", { class: "grid-wrap" }, ui.grid));
   const dock = h("nav", { class: "dock", "aria-label": tr("Strony") }, ui.tabsDock);
   app.replaceChildren(side, topbar, main, ui.miniFloat.el, dock);
@@ -489,6 +489,9 @@ function wireLive() {
       location.reload();
       return;
     }
+    receiveConfig(msg);
+    flushPendingSave();
+    paintName();
     if (Number.isFinite(msg.mic)) {
       state.live.mic = msg.mic;
       emit("live:mic");
@@ -544,11 +547,8 @@ function wireLive() {
     emit("live:services");
   });
   on("ws:art", ({ key, data }) => setArt({ key, data }));
-  on("ws:config", ({ config }) => {
-    if (hasPendingSave() || !config) return;
-    if (JSON.stringify(config) === JSON.stringify(state.config)) return;
-    state.config = config;
-    emit("config", { source: "remote" });
+  on("ws:config", (msg) => {
+    receiveConfig(msg);
     paintName();
   });
   on("ws:executed", ({ entry }) => {
@@ -579,9 +579,20 @@ function wireLive() {
     if (isGuest() || !n.title) return;
     addNotice(n);
   });
+  let saveToast = null;
+  on("save-state", (now) => {
+    if (now !== "saved") return;
+    saveToast?.dismiss();
+    saveToast = null;
+  });
   on("save-error", (err) => {
     if (err.pin) return;
-    toast(tr("Nie udało się zapisać zmian"), { type: "err", detail: err.message, action: { label: tr("Ponów"), onClick: () => flushPendingSave() } });
+    saveToast?.dismiss();
+    saveToast = toast(tr("Nie udało się zapisać zmian"), { type: "err", detail: err.message, action: { label: tr("Ponów"), onClick: () => flushPendingSave() } });
+  });
+  on("save-conflict", () => {
+    paintName();
+    toast(tr("Twoja ostatnia zmiana się nie zapisała"), { type: "err", duration: 8000, detail: tr("Panel zmienił się na innym urządzeniu. Zrób swoją zmianę jeszcze raz.") });
   });
   on("panel-name", paintName);
 
@@ -596,9 +607,14 @@ function wireLive() {
 }
 
 let authing = null;
-on("auth-required", async () => {
+async function unlock(setup) {
+  if (setup) await waitForPin();
+  if (setup && !state.info?.pinRequired) return;
+  await askPin({ message: state.pin && !setup ? tr("PIN się zmienił lub wygasł") : "" });
+}
+on("auth-required", async (err) => {
   if (authing || pinOpen()) return;
-  authing = askPin({ message: state.pin ? tr("PIN się zmienił lub wygasł") : "" });
+  authing = unlock(err?.setup);
   await authing;
   authing = null;
   if (state.config) reconnectNow();
@@ -848,8 +864,14 @@ async function loadConfig() {
       const res = await api("/config");
       state.role = res.role || "admin";
       document.documentElement.dataset.role = state.role;
+      state.configRev = res.rev;
       return res.config;
     } catch (err) {
+      if (err.setup) {
+        hideLoader();
+        await waitForPin();
+        continue;
+      }
       if (err.pin) {
         hideLoader();
         await askPin({ message: state.pin ? tr("Zapisany PIN jest nieaktualny") : "" });
@@ -864,6 +886,10 @@ async function boot() {
   try {
     loaderText(tr("Łączenie z komputerem…"));
     state.info = await api("/info");
+    if (state.info.locked) {
+      hideLoader();
+      await waitForPin();
+    }
     if (state.info.pinRequired && !state.pin) {
       hideLoader();
       await askPin();
@@ -873,7 +899,15 @@ async function boot() {
     loaderText(err.status === 0 ? tr("Nie mogę połączyć się z komputerem. Czy Deckly jest na nim włączony?") : err.message, true);
     return;
   }
+  try {
+    openPanel();
+  } catch (err) {
+    console.error(err);
+    loaderText(tr("Panel nie otworzył się poprawnie. Spróbuj ponownie, a jeśli to nie pomoże, uruchom Deckly jeszcze raz."), true);
+  }
+}
 
+function openPanel() {
   buildShell();
   wireLive();
   mountPresets();

@@ -2662,6 +2662,131 @@ test("siatka: kafelki na swoich miejscach (dziury, zamiana, większy kafelek, w�
   if (btns[2]) assert.equal(out[2].at, undefined);
 });
 
+function configIn(files) {
+  const fs = require("fs");
+  const path = require("path");
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "deckly-config-"));
+  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+  const file = require.resolve("../lib/config");
+  const cached = require.cache[file];
+  const before = process.env.DECK_CONFIG;
+  process.env.DECK_CONFIG = path.join(dir, "config.json");
+  delete require.cache[file];
+  const store = require("../lib/config");
+  require.cache[file] = cached;
+  if (before === undefined) delete process.env.DECK_CONFIG;
+  else process.env.DECK_CONFIG = before;
+  return {
+    store,
+    read: (name) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8").replace(/^\uFEFF/, "")),
+    names: () => fs.readdirSync(dir).sort(),
+    remove: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+const savedConfig = (name) => JSON.stringify({ version: 2, settings: { name, pinHash: "aa", pinSalt: "bb" }, pages: [{ id: "p1", name: "Dom", buttons: [] }], schedules: [] });
+
+test("uszkodzony plik ustawień wraca z kopii razem z PIN-em, a kopia zostaje dobra", () => {
+  const good = savedConfig("Salon");
+  for (const broken of [good.slice(0, 60), "", "null", "[]", "{}", "\0".repeat(200)]) {
+    const box = configIn({ "config.json": broken, "config.bak.json": good });
+    try {
+      const cfg = box.store.load();
+      assert.equal(cfg.settings.name, "Salon", JSON.stringify(broken.slice(0, 10)));
+      assert.equal(cfg.settings.pinHash, "aa");
+      assert.equal(box.store.recovery().from, "backup");
+      assert.ok(box.store.recovery().at > 0);
+      assert.equal(box.read("config.json").settings.name, "Salon");
+      assert.equal(box.read("config.bak.json").settings.name, "Salon");
+      assert.equal(box.names().filter((n) => n.includes("uszkodzony")).length, 1);
+      box.store.write({ ...cfg, settings: { ...cfg.settings, name: "Biuro" } });
+      assert.equal(box.read("config.bak.json").settings.name, "Salon");
+    } finally {
+      box.remove();
+    }
+  }
+});
+
+test("po zmianie PIN-u kopia ustawień od razu ma nowy PIN", () => {
+  const box = configIn({ "config.json": savedConfig("Dom") });
+  try {
+    const cfg = box.store.load();
+    const next = { ...cfg, settings: { ...cfg.settings, name: "Nowy", pinHash: "cc" } };
+    box.store.write(next);
+    assert.equal(box.read("config.bak.json").settings.pinHash, "cc");
+    box.store.write({ ...next, settings: { ...next.settings, name: "Inny" } });
+    assert.equal(box.read("config.bak.json").settings.name, "Nowy");
+  } finally {
+    box.remove();
+  }
+});
+
+test("bez dobrej kopii ustawienia zaczynają się od nowa, a oba uszkodzone pliki zostają", () => {
+  const box = configIn({ "config.json": "{", "config.bak.json": "null" });
+  try {
+    assert.ok(box.store.load().pages.length);
+    assert.equal(box.store.recovery().from, "defaults");
+    assert.equal(box.names().filter((n) => n.includes("uszkodzony")).length, 2);
+  } finally {
+    box.remove();
+  }
+});
+
+test("zapis nie nadpisuje dobrej kopii uszkodzonym plikiem, a brak pliku i znacznik BOM to nie uszkodzenie", () => {
+  const fs = require("fs");
+  const box = configIn({ "config.json": `\uFEFF${savedConfig("Notatnik")}` });
+  try {
+    const cfg = box.store.load();
+    assert.equal(cfg.settings.name, "Notatnik");
+    assert.equal(box.store.recovery(), null);
+    box.store.write(cfg);
+    fs.writeFileSync(box.store.CONFIG_PATH, "{ urwane");
+    box.store.write(cfg);
+    assert.equal(box.read("config.bak.json").settings.name, "Notatnik");
+    assert.deepEqual(box.names(), ["config.bak.json", "config.json"]);
+    fs.rmSync(box.store.CONFIG_PATH);
+    box.store.load();
+    assert.equal(box.store.recovery(), null);
+  } finally {
+    box.remove();
+  }
+});
+
+test("dziwne wpisy w ustawieniach nie zatrzymują startu", () => {
+  const cfg = { version: 2, settings: [], pages: [null, 7, { id: "p", name: "P", buttons: [null, { id: "b" }, "x"] }, { id: "q", name: "Q" }], schedules: ["x", { id: "s", buttons: ["b", null] }] };
+  assert.equal(migrate(cfg), true);
+  assert.deepEqual(cfg.pages, [{ id: "p", name: "P", buttons: [{ id: "b" }] }, { id: "q", name: "Q", buttons: [] }]);
+  assert.deepEqual(cfg.schedules, [{ id: "s", buttons: ["b"] }]);
+  assert.equal(migrate(cfg), false);
+});
+
+test("nazwa panelu może mieć tyle znaków, ile przyjmuje pole w Ustawieniach", () => {
+  const { LIMITS } = require("../lib/validate");
+  const cfg = { ...structuredClone(defaults), settings: {} };
+  cfg.settings.name = "x".repeat(LIMITS.panelName);
+  assert.equal(validateConfig(cfg, cfg).settings.name.length, LIMITS.panelName);
+  cfg.settings.name += "x";
+  assert.throws(() => validateConfig(cfg, cfg));
+});
+
+test("szukanie nieznanych nazw widzi brak importu, a nie myli się na zasięgach", () => {
+  const { spawnSync } = require("child_process");
+  const path = require("path");
+  const code = `
+    const { undefinedNames } = require(${JSON.stringify(path.join(__dirname, "..", "scripts", "undefined-names.js"))});
+    const names = (source) => undefinedNames(source, { panel: true }).map((x) => x.name);
+    console.log(JSON.stringify([
+      names('import { a } from "./a.js"; export const f = (d) => a(d) + isoDay(d);'),
+      names('const { x: y, ...rest } = window; for (const [k, v] of Object.entries(rest)) { let z = k; y(z, v); } label: for (;;) break label;'),
+      names('export function g({ q = 1 } = {}) { try { var late = q; } catch { } return typeof missing === "undefined" ? late : arguments.length; }'),
+      names('{ const inner = 1; } export const out = inner;'),
+      names('import { a as b } from "./a.js"; export { b as c }; class K { #p = 1; m() { return { key: this.#p }.key; } } new K();'),
+    ]));
+  `;
+  const run = spawnSync(process.execPath, ["--expose-internals", "--no-warnings", "-e", code], { encoding: "utf8", windowsHide: true });
+  assert.deepEqual(JSON.parse(run.stdout || "null"), [["isoDay"], [], [], ["inner"], []], run.stderr);
+});
+
 test("limity configu w panelu zgadzają się z serwerem", () => {
   const { LIMITS } = require("../lib/validate");
   const src = require("fs").readFileSync(require("path").join(__dirname, "..", "public", "js", "action-types.js"), "utf8");
@@ -2669,7 +2794,7 @@ test("limity configu w panelu zgadzają się z serwerem", () => {
   assert.ok(m, "LIMITS w action-types.js");
   const front = Function(`return (${m[1]})`)();
   const shared = Object.keys(front).filter((k) => k in LIMITS);
-  assert.ok(shared.length >= 4);
+  assert.ok(shared.length >= 5);
   for (const k of shared) assert.equal(front[k], LIMITS[k], k);
 });
 
@@ -2691,6 +2816,13 @@ test("ikony z ruchem pojedynczych części nie są scalane w jedną ścieżkę",
   }
   assert.ok(animated.size >= 10, "selektory części w fx.css");
   for (const n of animated) assert.ok(keep.has(n), `${n}: fx.css porusza części, dopisz do KEEP_PARTS`);
+});
+
+test("animowane cyfry licznika stoją obok siebie także w siatce", () => {
+  const css = require("fs").readFileSync(require("path").join(__dirname, "..", "public", "css", "components.css"), "utf8");
+  const rule = css.match(/^\.roll \{([^}]*)\}/m);
+  assert.ok(rule, ".roll w components.css");
+  assert.match(rule[1], /grid-auto-flow:\s*column/);
 });
 
 test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez execute", async () => {
@@ -2895,12 +3027,119 @@ test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer 
   assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
 });
 
-test("wszystkie pliki JS mają poprawną składnię, a importy panelu prowadzą do istniejących eksportów", () => {
+test("wszystkie pliki JS mają poprawną składnię, znane nazwy, a importy panelu prowadzą do istniejących eksportów", () => {
   const path = require("path");
   const { spawnSync } = require("child_process");
   const script = path.join(__dirname, "..", "scripts", "check-modules.js");
-  const run = spawnSync(process.execPath, ["--experimental-vm-modules", "--no-warnings", script], { encoding: "utf8", windowsHide: true });
+  const run = spawnSync(process.execPath, ["--experimental-vm-modules", "--expose-internals", "--no-warnings", script], { encoding: "utf8", windowsHide: true });
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+});
+
+test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", async () => {
+  const path = require("path");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ base }) => {
+    const call = async (method, body, rev) => {
+      const r = await fetch(`${base}/api/config`, { method, headers: { "content-type": "application/json", ...(rev ? { "x-config-rev": rev } : {}) }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const first = await call("GET");
+    assert.match(first.rev, /^[0-9a-f]{16}$/);
+    const renamed = (name) => ({ ...first.config, pages: first.config.pages.map((p, i) => (i ? p : { ...p, name })) });
+    const pc = await call("PUT", renamed("Z komputera"), first.rev);
+    assert.equal(pc.status, 200);
+    assert.notEqual(pc.rev, first.rev);
+    const phone = await call("PUT", renamed("Z telefonu"), first.rev);
+    assert.equal(phone.status, 409);
+    assert.equal(phone.config.pages[0].name, "Z komputera");
+    assert.equal(phone.rev, pc.rev);
+    const again = await call("PUT", renamed("Z komputera"), first.rev);
+    assert.equal(again.status, 200, "powtórka tego samego zapisu po zerwanej odpowiedzi");
+    assert.equal((await call("PUT", renamed("Bez numeru"))).status, 409);
+    const now = await call("GET");
+    assert.equal(now.config.pages[0].name, "Z komputera");
+    assert.equal(now.rev, pc.rev);
+  });
+});
+
+test("bez PIN-u rozmawiamy tylko z tym samym komputerem", () => {
+  const req = (remoteAddress, localAddress, headers = {}) => ({ headers, socket: { remoteAddress, localAddress } });
+  const same = [["127.0.0.1", "127.0.0.1"], ["::1", "::1"], ["::ffff:127.0.0.1", "::ffff:127.0.0.1"], ["::ffff:192.168.1.5", "::ffff:192.168.1.5"], ["192.168.1.5", "::ffff:192.168.1.5"]];
+  for (const [from, to] of same) assert.equal(sec.sameComputer(req(from, to)), true, `${from} -> ${to}`);
+  for (const [from, to] of [["192.168.1.7", "192.168.1.5"], ["::ffff:192.168.1.7", "::ffff:192.168.1.5"], ["127.0.0.2", "127.0.0.1"], ["", ""], [undefined, undefined]]) assert.equal(sec.sameComputer(req(from, to)), false, `${from} -> ${to}`);
+  assert.equal(sec.sameComputer(req("127.0.0.1", "127.0.0.1", { "x-forwarded-for": "192.168.1.7" })), false);
+  assert.equal(sec.sameComputer(req("127.0.0.1", "127.0.0.1", { forwarded: "for=192.168.1.7" })), false);
+  assert.equal(sec.waitsForPin(req("192.168.1.7", "192.168.1.5"), {}), true);
+  assert.equal(sec.waitsForPin(req("192.168.1.5", "192.168.1.5"), {}), false);
+  assert.equal(sec.waitsForPin(req("192.168.1.7", "192.168.1.5"), { pinHash: "x" }), false);
+});
+
+test("inne urządzenie wchodzi dopiero po ustawieniu PIN-u na komputerze", { skip: process.platform === "darwin" && "macOS nie ma adresu 127.0.0.2" }, async () => {
+  const path = require("path");
+  const http = require("http");
+  const WebSocket = require("ws");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ port }) => {
+    const ask = (localAddress, method, url, { body, pin, headers } = {}) =>
+      new Promise((resolve, reject) => {
+        const data = body === undefined ? "" : JSON.stringify(body);
+        const req = http.request({ host: "127.0.0.1", port, localAddress, method, path: url, headers: { "content-type": "application/json", "content-length": Buffer.byteLength(data), ...(pin ? { "x-pin": pin } : {}), ...headers } }, (res) => {
+          let text = "";
+          res.on("data", (chunk) => (text += chunk));
+          res.on("end", () => resolve({ status: res.statusCode, ...(text.startsWith("{") ? JSON.parse(text) : {}) }));
+        });
+        req.on("error", reject);
+        req.end(data);
+      });
+    const live = (localAddress, protocols = ["deck.v2"]) =>
+      new Promise((resolve, reject) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, protocols, { localAddress });
+        socket.on("error", reject);
+        socket.on("close", (code) => resolve(code));
+        socket.on("message", (raw) => {
+          const msg = JSON.parse(raw.toString());
+          resolve(msg.type);
+          socket.terminate();
+        });
+      });
+    const PC = "127.0.0.1";
+    const PHONE = "127.0.0.2";
+
+    assert.equal((await ask(PC, "GET", "/api/info")).locked, false);
+    assert.equal((await ask(PC, "GET", "/api/config")).status, 200);
+    assert.equal(await live(PC), "hello");
+    const info = await ask(PHONE, "GET", "/api/info");
+    assert.deepEqual([info.status, info.locked, info.pinRequired], [200, true, false]);
+    const tries = [["GET", "/api/config"], ["GET", "/api/export"], ["GET", "/api/notifications"], ["POST", "/api/action", { action: { type: "media", cmd: "playpause" } }], ["POST", "/api/auth", { pin: "1234" }], ["POST", "/api/pin", { pin: "9999" }], ["POST", "/api/guest", { pin: "5555", pages: [] }]];
+    for (const [method, url, body] of tries) {
+      const res = await ask(PHONE, method, url, { body });
+      assert.deepEqual([res.status, res.setup], [403, true], url);
+      assert.match(res.error, /PIN/);
+    }
+    assert.equal(await live(PHONE), 4003);
+    assert.equal((await ask(PC, "GET", "/api/info")).pinRequired, false, "obce urządzenie nie ustawiło PIN-u");
+
+    await ask(PHONE, "GET", "/api/info", { headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
+    await ask(PHONE, "GET", "/api/info", { headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)" } });
+    const notes = (await ask(PC, "GET", "/api/notifications")).list.filter((n) => n.kind === "pin");
+    assert.equal(notes.length, 1, "jedno powiadomienie na pół godziny");
+    assert.match(notes[0].text, /iPhone/);
+
+    assert.equal((await ask(PC, "POST", "/api/pin", { body: { pin: "4821" } })).status, 200);
+    assert.equal((await ask(PHONE, "GET", "/api/info")).locked, false);
+    assert.equal((await ask(PHONE, "GET", "/api/config")).status, 401);
+    assert.equal((await ask(PHONE, "GET", "/api/config", { pin: "4821" })).status, 200);
+    assert.equal(await live(PHONE, ["deck.v2", `pin.${Buffer.from("4821").toString("base64url")}`]), "hello");
+  });
+});
+
+test("wersja układu nie zależy od czasu ostatniego uruchomienia automatyzacji ani ustawień serwera", () => {
+  const { revision } = require("../lib/config");
+  const cfg = { settings: { name: "A" }, pages: [{ id: "p", name: "P", buttons: [] }], schedules: [{ id: "s", enabled: true, buttons: [], notify: "x" }] };
+  const same = { settings: { name: "A", taskbar: { on: true }, pinHash: "x" }, pages: cfg.pages, schedules: [{ id: "s", enabled: true, buttons: [], notify: "x", lastRun: 5, lastKey: "k", since: 1 }] };
+  assert.equal(revision(cfg), revision(same));
+  assert.notEqual(revision(cfg), revision({ ...cfg, schedules: [{ ...cfg.schedules[0], enabled: false }] }));
+  assert.notEqual(revision(cfg), revision({ ...cfg, settings: { name: "B" } }));
 });
 
 test("serwer startuje na czystych danych, podaje panel i powitanie na żywo, zamyka się sam", async () => {
