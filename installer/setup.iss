@@ -70,6 +70,7 @@ Type: files; Name: "{app}\*.exe"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\app"
+Type: filesandordirs; Name: "{app}\runtime"
 Type: files; Name: "{app}\current.json"
 Type: files; Name: "{app}\current.json.tmp"
 Type: files; Name: "{app}\*.old.exe"
