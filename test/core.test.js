@@ -915,6 +915,15 @@ test("wydania: podpis RSA-SHA384, porównanie wersji, pliki nigdy w paczce", () 
   for (const f of ["config.default.json", "server.js", "app.json"]) assert.ok(!rel.blocked(f), f);
 });
 
+test("zainstalowany Deckly uruchamia Node zawsze z tego samego miejsca", () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
+  const { run } = JSON.parse(read("app.json"));
+  assert.equal(run.stablePath, true);
+  assert.equal(run.command[0], "runtime\\node.exe");
+  assert.match(read("launcher/AppHost.cs"), /cmd = StableProgram\.For\(L, cmd\);/);
+  assert.match(read("installer/setup.iss"), /Type: filesandordirs; Name: "\{app\}\\runtime"/, "odinstalowanie zabiera też wspólny Node");
+});
+
 const devsrv = require("../lib/devservers");
 const presetsLib = require("../lib/presets");
 const { parseFocus } = require("../lib/live");

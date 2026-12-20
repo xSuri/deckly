@@ -11,6 +11,7 @@
       "runtime\\node.exe",
       "node.exe"
     ],
+    "stablePath": true,
     "args": [
       "server.js"
     ],
