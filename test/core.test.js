@@ -558,6 +558,41 @@ test("Timers: start, przedłużenie, anulowanie, limity", async () => {
   assert.deepEqual(t2.list(), []);
 });
 
+test("Timers: minutnik, którego czas minął podczas uśpienia komputera, jest spóźniony", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let now = 0;
+  const done = [];
+  const timers = new Timers({ onDone: (x) => done.push(x), now: () => now });
+  const pass = (seconds) => {
+    for (let i = 0; i < seconds; i++) {
+      now += 1000;
+      t.mock.timers.tick(1000);
+    }
+  };
+  timers.start({ minutes: 2, then: "sleep" });
+  pass(119);
+  assert.equal(done.length, 0);
+  pass(1);
+  assert.equal(done.length, 1, "kończy się co do sekundy");
+  assert.equal(done[0].late, undefined);
+
+  timers.start({ minutes: 30, then: "sleep" });
+  pass(60);
+  now += 8 * 3600e3;
+  pass(30);
+  assert.equal(done.length, 2, "zegar stał podczas uśpienia, minutnik i tak widzi, że czas minął");
+  assert.equal(done[1].late, true);
+
+  const longer = timers.start({ minutes: 30 });
+  pass(60);
+  now += 10 * 60e3;
+  pass(30);
+  assert.equal(timers.list()[0].id, longer.id, "krótkie uśpienie w trakcie odliczania niczego nie kończy");
+  pass(18.5 * 60);
+  assert.equal(done.length, 3);
+  assert.equal(done[2].late, undefined);
+});
+
 test("Tryb gościa: role, osobny PIN, okrojona konfiguracja", () => {
   const settings = { ...sec.hashPin("1234"), guest: { ...sec.hashPin("5555"), pages: ["p2"] } };
   assert.equal(sec.roleFor("1234", settings), "admin");
