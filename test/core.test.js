@@ -1604,6 +1604,38 @@ test("fans: krzywa i nazwy (czyszczenie), zadanie bez UAC i zapas przez okno Win
   for (const s of helpers) s.destroy();
 });
 
+test("tryb administratora: nowa wersja Deckly nie prosi o zgodę, dopóki kod pomocnika jest ten sam", async (t) => {
+  const { systemTask, helperCode } = require("../lib/fans");
+  const admin = require("../admin/build.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deck-code-"));
+  const place = (name, exe, { config = "<a>\n</a>\n", lib = "dll" } = {}) => {
+    const to = path.join(dir, name);
+    fs.mkdirSync(path.join(to, "lib"), { recursive: true });
+    fs.writeFileSync(path.join(to, "deck-admin.exe"), exe);
+    fs.writeFileSync(path.join(to, "deck-admin.exe.config"), config);
+    fs.writeFileSync(path.join(to, "lib", "a.dll"), lib);
+    return to;
+  };
+  const state = (mine, installed) => systemTask({ exe: path.join(mine, "deck-admin.exe"), installDir: installed, exec: async () => ({ code: 0, out: "" }) }).status();
+  const code = (c, build) => Buffer.from(`MZ ${build} \u0000deckly-admin-code:${c.repeat(64)}\u0000`, "latin1");
+  try {
+    const installed = place("installed", code("a", "2.2.2"));
+    assert.equal(await state(place("same", code("a", "2.3.0"), { config: "<a>\r\n</a>\r\n" }), installed), "ready", "inna kompilacja, ten sam kod");
+    assert.equal(await state(place("changed", code("b", "2.3.0")), installed), "outdated", "zmieniony kod");
+    assert.equal(await state(place("lib", code("a", "2.3.0"), { lib: "inna dll" }), installed), "outdated", "zmieniona biblioteka");
+    assert.equal(await state(place("config", code("a", "2.3.0"), { config: "<b/>" }), installed), "outdated", "zmieniony plik config");
+    assert.equal(await state(installed, path.join(dir, "brak")), "outdated");
+    const old = place("old", "MZ bez znacznika");
+    assert.equal(await state(old, place("old2", "MZ bez znacznika")), "ready", "stary plik bez znacznika po staremu, cały");
+    assert.equal(await state(old, place("old3", "MZ inny plik bez znacznika")), "outdated");
+    if (process.platform !== "win32" || !require("../launcher/build.js").findCsc()) return t.diagnostic("bez kompilatora C#");
+    const exe = admin.build({ out: path.join(dir, "deck-admin.exe") });
+    assert.equal(await helperCode(exe), admin.codeId(), "znacznik trafia do programu");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("tryb administratora: usunięcie z komputera przez zadanie, ponowienie, odmowa, brak zadania", async () => {
   const { systemTask, FanControl } = require("../lib/fans");
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
