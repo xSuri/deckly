@@ -987,6 +987,30 @@ test("GpuMonitor: po awarii nvidia-smi próbuje dalej i wraca po aktualizacji st
   assert.ok(runs.length >= before + 12, "próbuje bez końca, najwyżej co 5 minut");
 });
 
+test("kolorowy tekst bierze odcień z --text-*, żeby był czytelny w jasnym motywie", () => {
+  const dir = path.join(__dirname, "..", "public", "css");
+  const PALETTE = "cyan|blue|violet|pink|rose|orange|claude|codex|gold|lime|green|slate|danger|success|warning|brand-1|accent|sc|agent|row-c|page-c|ps-c|dial-c|cc";
+  const bare = new RegExp(`^var\\(--(${PALETTE})\\b`);
+  const DARK_SURFACE = /\.pl\b|\.pl-|\.scrub-tip|\.rest\b|\.rest-|\.tip\b|\.mx-mic\.is-off/;
+  const found = [];
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".css") && x !== "tokens.css")) {
+    const css = fs.readFileSync(path.join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const sel = m[1].trim();
+      if (DARK_SURFACE.test(sel)) continue;
+      for (const d of m[2].matchAll(/(?:^|[;\s])color:\s*([^;]+)/g)) if (bare.test(d[1].trim())) found.push(`${f}: ${sel.slice(-60)} { color: ${d[1].trim()} }`);
+    }
+  }
+  assert.deepEqual(found, []);
+  const tokens = fs.readFileSync(path.join(dir, "tokens.css"), "utf8");
+  const light = tokens.slice(tokens.indexOf(':root[data-theme="light"] {'));
+  const lum = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((t, v, i) => t + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const shades = [...light.matchAll(/--text-([a-z]+): (#[0-9a-f]{6});/g)];
+  assert.ok(shades.length >= 15, "jasny motyw ma własne odcienie tekstu");
+  for (const [, name, hex] of shades) assert.ok(ratio(hex, "#d7dbe6") >= 4.5, `--text-${name} ${hex} na ciemniejszej karcie`);
+});
+
 test("zainstalowany Deckly uruchamia Node zawsze z tego samego miejsca", () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
   const { run } = JSON.parse(read("app.json"));
