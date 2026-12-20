@@ -2343,5 +2343,7 @@
  "Limit ChatGPT w procentach i sesje Codexa. Deckly czyta je z plików Codexa na tym komputerze, bez logowania.": "ChatGPT-Limit in Prozent und Codex-Sitzungen. Deckly liest sie aus den Codex-Dateien auf diesem Computer, ohne Anmeldung.",
  "Teraz na pasku": "Jetzt in der Leiste",
  "Na samym pasku przełącza dwuklik albo 5 sekund z myszą na wskaźniku. Okienko pokazuje to, co widać na pasku.": "In der Leiste wechselst du mit einem Doppelklick oder wenn die Maus 5 Sekunden auf der Anzeige bleibt. Das Infofenster zeigt, was gerade in der Leiste steht.",
- "Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera": "Auf dem Handy über dem Seitentitel: Limits, Sitzungen und Auslastung des Computers"
+ "Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera": "Auf dem Handy über dem Seitentitel: Limits, Sitzungen und Auslastung des Computers",
+ "Panel nie otworzył się poprawnie. Spróbuj ponownie, a jeśli to nie pomoże, uruchom Deckly jeszcze raz.": "Das Panel wurde nicht richtig geöffnet. Versuch es noch einmal. Wenn das nicht hilft, starte Deckly neu.",
+ "Ten widżet nie działa": "Dieses Widget funktioniert nicht"
 }

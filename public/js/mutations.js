@@ -8,6 +8,8 @@ function commit(detail = {}) {
   emit("config", { source: "local", ...detail });
 }
 
+const stillUseful = (schedule) => schedule.buttons.length > 0 || Boolean(schedule.notify);
+
 const pageById = (id) => pages().find((p) => p.id === id);
 
 export function addButton(pageId, button, index) {
@@ -79,7 +81,7 @@ export function deleteButton(id) {
   const schedBefore = structuredClone(state.config.schedules || []);
   state.config.schedules = (state.config.schedules || [])
     .map((s) => ({ ...s, buttons: s.buttons.filter((x) => x !== id) }))
-    .filter((s) => s.buttons.length);
+    .filter(stillUseful);
   commit({ deleted: id });
   return () => {
     const page = pageById(hit.page.id);
@@ -196,7 +198,7 @@ export function deletePage(id) {
   const schedBefore = structuredClone(state.config.schedules || []);
   state.config.schedules = (state.config.schedules || [])
     .map((s) => ({ ...s, buttons: s.buttons.filter((x) => !ids.has(x)) }))
-    .filter((s) => s.buttons.length);
+    .filter(stillUseful);
   const shown = viewPages().length;
   if (state.pageIndex >= shown) state.pageIndex = Math.max(0, shown - 1);
   commit({ pageDeleted: id });

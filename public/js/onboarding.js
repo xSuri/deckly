@@ -5,7 +5,7 @@ import { openWizard } from "./ui/wizard.js";
 import { createMultiSelect } from "./ui/multiselect.js";
 import { confetti } from "./ui/effects.js";
 import { toast } from "./ui/toast.js";
-import { WIDGETS } from "./action-types.js";
+import { LIMITS, WIDGETS } from "./action-types.js";
 import { maybeTour } from "./tour.js";
 import { loadQr } from "./connect.js";
 import { langChoice } from "./lang-choice.js";
@@ -45,7 +45,7 @@ export function openOnboarding() {
     );
 
   const stepName = () => {
-    const input = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", value: draft.name, placeholder: tr("Np. Komputer w salonie") });
+    const input = h("input", { class: "input", type: "text", maxlength: String(LIMITS.panelName), autocomplete: "off", value: draft.name, placeholder: tr("Np. Komputer w salonie") });
     input.addEventListener("input", () => (draft.name = input.value));
     return h(
       "div",
@@ -130,7 +130,7 @@ export function openOnboarding() {
         setPin(draft.pin);
         state.config.settings.pinSet = true;
       }
-      state.config.settings.name = draft.name.trim().slice(0, 40);
+      state.config.settings.name = draft.name.trim().slice(0, LIMITS.panelName);
       state.config.settings.onboarded = true;
       if (first && draft.widgets.length) {
         const add = WIDGETS.filter((w) => draft.widgets.includes(w.value) && !present.has(w.value)).map((w) => ({ id: uid("b"), label: "", color: w.color, size: w.size, action: { type: "widget", widget: w.value } }));
