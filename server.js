@@ -228,8 +228,14 @@ const TIMER_ACTIONS = {
 };
 
 async function timerDone(t) {
-  broadcast({ type: "timer-done", timer: t });
   const label = t.label || tr("Minutnik");
+  if (t.late && t.then !== "none") {
+    const text = tr("Komputer wtedy spał, więc Deckly nic nie zrobił.");
+    record({ label, icon: "timer", source: "minutnik", type: "timer", ok: false, error: text });
+    pushNotice({ kind: "timer", icon: "clock", title: tr`${label}: czas minął`, text });
+    return;
+  }
+  broadcast({ type: "timer-done", timer: t });
   if (t.then === "button") {
     const b = findButton(t.button);
     if (!b || CLIENT_ONLY.includes(b.action?.type)) {
