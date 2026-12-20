@@ -1,4 +1,4 @@
-import { h, icon, $, animate, isTyping, haptic, fold, clamp, setText } from "./utils.js";
+import { h, icon, $, animate, isTyping, haptic, fold, clamp, setText, safely } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { state, on, emit, applyPrefs, pages, setPref, isGuest, allButtons, CLIENT_ID, DEVICE } from "./state.js";
 import { api, connectWS, reconnectNow, hasPendingSave, flushPendingSave, wsSend } from "./api.js";
@@ -273,13 +273,13 @@ function buildShell() {
 
   ui.miniSide = createMiniPlayer("side");
   ui.miniFloat = createMiniPlayer("float");
-  ui.quick = createQuickPanel();
+  ui.quick = safely(createQuickPanel, null);
   const side = h(
     "aside",
     { class: "side", "aria-label": tr("Nawigacja") },
     brandEl(),
     h("div", { class: "side-pages" }, h("span", { class: "side-label" }, icon("layers"), tr("Strony")), ui.tabsSide),
-    ui.quick.el,
+    ui.quick?.el,
     h("div", { class: "side-foot" }, ui.miniSide.el, sysCard)
   );
 
@@ -287,7 +287,7 @@ function buildShell() {
   ui.pageTitle = h("h1");
   ui.pageCount = h("span", { class: "count" });
   ui.grid = h("div", { class: "grid", role: "region" });
-  const strip = guest ? null : createPhoneStrip({ openAgent, openMonitor: () => openSysMonitor("live") });
+  const strip = guest ? null : safely(() => createPhoneStrip({ openAgent, openMonitor: () => openSysMonitor("live") }), null);
   const main = h("main", { class: "app-main", id: "main" }, strip?.el, h("div", { class: "page-head" }, ui.pageTitle, ui.pageCount), h("div", { class: "grid-wrap" }, ui.grid));
   const dock = h("nav", { class: "dock", "aria-label": tr("Strony") }, ui.tabsDock);
   app.replaceChildren(side, topbar, main, ui.miniFloat.el, dock);
@@ -873,7 +873,15 @@ async function boot() {
     loaderText(err.status === 0 ? tr("Nie mogę połączyć się z komputerem. Czy Deckly jest na nim włączony?") : err.message, true);
     return;
   }
+  try {
+    openPanel();
+  } catch (err) {
+    console.error(err);
+    loaderText(tr("Panel nie otworzył się poprawnie. Spróbuj ponownie, a jeśli to nie pomoże, uruchom Deckly jeszcze raz."), true);
+  }
+}
 
+function openPanel() {
   buildShell();
   wireLive();
   mountPresets();

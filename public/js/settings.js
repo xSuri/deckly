@@ -18,6 +18,7 @@ import { widgetTab } from "./lockwidget.js";
 import { computerTab, prefetchComputer } from "./settings-computer.js";
 import { supportTab, projectLinks } from "./support.js";
 import { devicesBlock } from "./device-editor.js";
+import { LIMITS } from "./action-types.js";
 import { langChoice } from "./lang-choice.js";
 import { tr } from "./i18n.js";
 import { can, offers, onWindows } from "./platform.js";
@@ -230,7 +231,7 @@ async function unifyIcons() {
 let panelOff = null;
 
 function tabPanel() {
-  const name = h("input", { class: "input", type: "text", maxlength: "40", autocomplete: "off", value: state.config.settings.name || "", placeholder: "Deckly" });
+  const name = h("input", { class: "input", type: "text", maxlength: String(LIMITS.panelName), autocomplete: "off", value: state.config.settings.name || "", placeholder: "Deckly" });
   const saveName = debounce(() => {
     setSetting("name", name.value.trim() || "Deckly");
     emit("panel-name");

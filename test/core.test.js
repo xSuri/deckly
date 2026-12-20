@@ -2662,6 +2662,33 @@ test("siatka: kafelki na swoich miejscach (dziury, zamiana, większy kafelek, w�
   if (btns[2]) assert.equal(out[2].at, undefined);
 });
 
+test("nazwa panelu może mieć tyle znaków, ile przyjmuje pole w Ustawieniach", () => {
+  const { LIMITS } = require("../lib/validate");
+  const cfg = { ...structuredClone(defaults), settings: {} };
+  cfg.settings.name = "x".repeat(LIMITS.panelName);
+  assert.equal(validateConfig(cfg, cfg).settings.name.length, LIMITS.panelName);
+  cfg.settings.name += "x";
+  assert.throws(() => validateConfig(cfg, cfg));
+});
+
+test("szukanie nieznanych nazw widzi brak importu, a nie myli się na zasięgach", () => {
+  const { spawnSync } = require("child_process");
+  const path = require("path");
+  const code = `
+    const { undefinedNames } = require(${JSON.stringify(path.join(__dirname, "..", "scripts", "undefined-names.js"))});
+    const names = (source) => undefinedNames(source, { panel: true }).map((x) => x.name);
+    console.log(JSON.stringify([
+      names('import { a } from "./a.js"; export const f = (d) => a(d) + isoDay(d);'),
+      names('const { x: y, ...rest } = window; for (const [k, v] of Object.entries(rest)) { let z = k; y(z, v); } label: for (;;) break label;'),
+      names('export function g({ q = 1 } = {}) { try { var late = q; } catch { } return typeof missing === "undefined" ? late : arguments.length; }'),
+      names('{ const inner = 1; } export const out = inner;'),
+      names('import { a as b } from "./a.js"; export { b as c }; class K { #p = 1; m() { return { key: this.#p }.key; } } new K();'),
+    ]));
+  `;
+  const run = spawnSync(process.execPath, ["--expose-internals", "--no-warnings", "-e", code], { encoding: "utf8", windowsHide: true });
+  assert.deepEqual(JSON.parse(run.stdout || "null"), [["isoDay"], [], [], ["inner"], []], run.stderr);
+});
+
 test("limity configu w panelu zgadzają się z serwerem", () => {
   const { LIMITS } = require("../lib/validate");
   const src = require("fs").readFileSync(require("path").join(__dirname, "..", "public", "js", "action-types.js"), "utf8");
@@ -2669,7 +2696,7 @@ test("limity configu w panelu zgadzają się z serwerem", () => {
   assert.ok(m, "LIMITS w action-types.js");
   const front = Function(`return (${m[1]})`)();
   const shared = Object.keys(front).filter((k) => k in LIMITS);
-  assert.ok(shared.length >= 4);
+  assert.ok(shared.length >= 5);
   for (const k of shared) assert.equal(front[k], LIMITS[k], k);
 });
 
@@ -2902,11 +2929,11 @@ test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer 
   assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
 });
 
-test("wszystkie pliki JS mają poprawną składnię, a importy panelu prowadzą do istniejących eksportów", () => {
+test("wszystkie pliki JS mają poprawną składnię, znane nazwy, a importy panelu prowadzą do istniejących eksportów", () => {
   const path = require("path");
   const { spawnSync } = require("child_process");
   const script = path.join(__dirname, "..", "scripts", "check-modules.js");
-  const run = spawnSync(process.execPath, ["--experimental-vm-modules", "--no-warnings", script], { encoding: "utf8", windowsHide: true });
+  const run = spawnSync(process.execPath, ["--experimental-vm-modules", "--expose-internals", "--no-warnings", script], { encoding: "utf8", windowsHide: true });
   assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
 });
 

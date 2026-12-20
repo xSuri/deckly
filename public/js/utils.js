@@ -328,6 +328,15 @@ export function parseYMD(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
   return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
 }
+export function safely(make, fallback) {
+  try {
+    return make();
+  } catch (err) {
+    console.error(err);
+    return fallback;
+  }
+}
+
 export const isoDay = (d) => (d.getDay() === 0 ? 7 : d.getDay());
 
 export const dayText = (d, { weekday = false, year = false } = {}) =>

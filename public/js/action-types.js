@@ -252,7 +252,7 @@ export const smartOpSupported = (op, caps) => {
   return Boolean(caps[need]);
 };
 
-export const LIMITS = { macroSteps: 25, stepDelayMs: 30000, macroTotalDelayMs: 120000, label: 40, pages: 30, buttonsPerPage: 120 };
+export const LIMITS = { macroSteps: 25, stepDelayMs: 30000, macroTotalDelayMs: 120000, label: 40, panelName: 40, pages: 30, buttonsPerPage: 120 };
 
 export const MODIFIERS = ["CTRL", "ALT", "SHIFT", "WIN"];
 

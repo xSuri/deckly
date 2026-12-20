@@ -102,6 +102,7 @@ export function askPin({ message = "" } = {}) {
   }
 
   function onKey(e) {
+    if (e.key === "Escape") return e.preventDefault();
     if (/^\d$/.test(e.key)) press(e.key);
     else if (e.key === "Backspace") press("back");
     else if (e.key === "Enter") press("go");
@@ -113,21 +114,29 @@ export function askPin({ message = "" } = {}) {
   }
 
   const screen = h(
-    "div",
-    { class: "pin-screen", role: "dialog", "aria-modal": "true", "aria-label": tr("Podaj PIN") },
-    h("div", { class: "pin-box" }, logo(), h("h1", { text: tr("Podaj PIN") }), h("p", { text: tr("Panel jest zabezpieczony. PIN ustawisz lub zmienisz w ustawieniach.") }), dots, msg, pad, live)
+    "dialog",
+    { class: "pin-screen", "aria-label": tr("Podaj PIN") },
+    h("div", { class: "pin-box", tabindex: "-1", autofocus: true }, logo(), h("h1", { text: tr("Podaj PIN") }), h("p", { text: tr("Panel jest zabezpieczony. PIN ustawisz lub zmienisz w ustawieniach.") }), dots, msg, pad, live)
   );
 
   function close() {
     document.removeEventListener("keydown", onKey, true);
     clearInterval(lockTimer);
-    screen.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in" }).finished.then(() => screen.remove(), () => screen.remove());
+    const gone = () => {
+      screen.close();
+      screen.remove();
+    };
+    screen.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: "ease-in" }).finished.then(gone, gone);
     current = null;
     document.documentElement.classList.remove("locked");
   }
 
+  screen.addEventListener("cancel", (e) => e.preventDefault());
+  screen.addEventListener("close", () => current && screen.isConnected && screen.showModal());
+
   paintDots();
   document.body.append(screen);
+  screen.showModal();
   document.documentElement.classList.add("locked");
   document.addEventListener("keydown", onKey, true);
   current = { promise };

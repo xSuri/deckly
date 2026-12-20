@@ -1,4 +1,4 @@
-import { h, icon, throttle, formatDuration, formatUptime, formatDateLong, capFirst, pad2, haptic, animate, EASE, setText, syncChildren, swapIcon } from "./utils.js";
+import { h, icon, throttle, formatDuration, formatUptime, formatDateLong, capFirst, pad2, haptic, animate, EASE, setText, syncChildren, swapIcon, safely } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { playIcon } from "./ui/icon-fx.js";
 import { state, on } from "./state.js";
@@ -337,8 +337,10 @@ function nowPlayingWidget() {
 
 const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex") };
 
+const unavailable = (text) => ({ el: h("div", { class: "widget" }, h("span", { class: "w-unavailable", text })), destroy() {} });
+
 export function createWidget(type) {
   const f = FACTORIES[type];
-  if (!f) return { el: h("div", { class: "widget" }, h("span", { class: "w-unavailable", text: tr("Nieznany widżet") })), destroy() {} };
-  return f();
+  if (!f) return unavailable(tr("Nieznany widżet"));
+  return safely(f, null) || unavailable(tr("Ten widżet nie działa"));
 }
