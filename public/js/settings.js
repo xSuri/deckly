@@ -75,7 +75,7 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
       title,
       desc,
       iconName,
-      checked: key === "motion" ? get("motion") === "reduced" : Boolean(state.prefs[key]),
+      checked: key === "motion" ? get("motion") === "reduced" : Boolean(get(key)),
       onChange: (v) => {
         set(key, key === "motion" ? (v ? "reduced" : "full") : v);
         if (here) extra?.(v);

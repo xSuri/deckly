@@ -3092,6 +3092,8 @@ test("profile urządzeń: panel synchronizuje te same ustawienia, które serwer 
   const settings = fs.readFileSync(path.join(__dirname, "..", "public", "js", "settings.js"), "utf8");
   const accents = [...settings.matchAll(/\{ value: "(\w+)", label: tr\("[^"]+"\), c1:/g)].map((m) => m[1]);
   assert.deepEqual(accents.sort(), [...PREFS.accent].sort());
+  const look = settings.slice(settings.indexOf("export function lookSections("), settings.indexOf("async function unifyIcons("));
+  assert.equal(look.split("state.prefs").length - 1, 1, "wygląd innego urządzenia czyta tylko przez get()");
 });
 
 test("wszystkie pliki JS mają poprawną składnię, znane nazwy, a importy panelu prowadzą do istniejących eksportów", () => {
