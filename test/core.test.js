@@ -156,7 +156,7 @@ test("migracja v1 -> v2 hashuje PIN i chowa go przed panelem", () => {
 });
 
 const { filterApps, prettyAppName } = require("../lib/apps");
-const { parseSmiLine } = require("../lib/gpu");
+const { GpuMonitor, parseSmiLine } = require("../lib/gpu");
 const { parseProcLines, groupProcesses, pickNetwork } = require("../lib/sysinfo");
 
 test("filterApps odrzuca deinstalatory, dokumenty i duplikaty oraz sortuje po polsku", () => {
@@ -913,6 +913,78 @@ test("wydania: podpis RSA-SHA384, porównanie wersji, pliki nigdy w paczce", () 
   assert.equal(rel.compareVersions("1.9.9", "2.0.0"), -1);
   for (const f of ["config.json", "config.smarthome.json", "config.bak.json", "deck.log", ".env", "klucz.pem"]) assert.ok(rel.blocked(f), f);
   for (const f of ["config.default.json", "server.js", "app.json"]) assert.ok(!rel.blocked(f), f);
+});
+
+test("GpuMonitor: po awarii nvidia-smi próbuje dalej i wraca po aktualizacji sterownika", () => {
+  const { EventEmitter } = require("events");
+  let clock = 1_000_000;
+  let mode = "ok";
+  let exe = "stary.exe";
+  const runs = [];
+  const run = (file) => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), killed: false, file });
+    child.kill = () => {
+      child.killed = true;
+      child.emit("exit", null);
+    };
+    runs.push(child);
+    if (mode === "throw") throw new Error("brak pliku");
+    return child;
+  };
+  const line = "NVIDIA GeForce RTX 4070, 37, 12, 2048, 12282, 55, 41.5, 200.00, 30, 2520, 10501, 3105\n";
+  const lost = "NVIDIA GeForce RTX 4070, [Unknown Error], [Unknown Error], [Unknown Error], [Unknown Error], [Unknown Error], [N/A], [N/A], [N/A], [N/A], [N/A], [N/A]\n";
+  const said = [];
+  const gpu = new GpuMonitor({ log: (m) => said.push(m), find: () => exe, run, now: () => clock });
+  const last = () => runs.at(-1);
+  const tick = (ms = 2000) => {
+    clock += ms;
+    gpu.start();
+  };
+
+  tick();
+  last().stdout.emit("data", Buffer.from(line));
+  assert.equal(gpu.read().temp, 55);
+  tick();
+  assert.equal(runs.length, 1, "działający odczyt nie jest uruchamiany drugi raz");
+
+  for (let i = 0; i < 5; i++) {
+    last().emit("exit", 9);
+    tick();
+  }
+  assert.equal(gpu.available, false);
+  assert.equal(said.length, 1, "jeden wpis w dzienniku");
+  const stopped = runs.length;
+  for (let i = 0; i < 10; i++) tick();
+  assert.equal(runs.length, stopped, "po serii błędów nie pyta co dwie sekundy");
+  exe = "nowy.exe";
+  tick(30_000);
+  assert.equal(runs.length, stopped + 1, "po przerwie próbuje jeszcze raz");
+  assert.equal(last().file, "nowy.exe", "szuka programu od nowa");
+  last().emit("exit", 9);
+  tick(30_000);
+  assert.equal(runs.length, stopped + 1, "kolejna przerwa jest dłuższa");
+  tick(31_000);
+  assert.equal(runs.length, stopped + 2);
+  last().stdout.emit("data", Buffer.from(line));
+  assert.equal(gpu.available, true);
+  assert.equal(gpu.read().util, 37, "karta wraca bez ponownego uruchomienia");
+
+  const before = runs.length;
+  last().stdout.emit("data", Buffer.from(lost));
+  tick(21_000);
+  assert.equal(runs[before - 1].killed, true, "proces, który zamilkł albo podaje same błędy, jest zamykany");
+  assert.equal(runs.length, before + 1);
+  runs[before - 1].stdout.emit("data", Buffer.from(line));
+  assert.equal(gpu.read(), null, "spóźniona linia starego procesu nic nie znaczy");
+
+  gpu.stop();
+  const fails = gpu.fails;
+  assert.equal(last().killed, true);
+  assert.equal(gpu.fails, fails, "zamknięcie przez nas to nie błąd");
+
+  mode = "throw";
+  for (let i = 0; i < 12; i++) tick(400_000);
+  assert.ok(runs.length >= before + 12, "próbuje bez końca, najwyżej co 5 minut");
 });
 
 test("zainstalowany Deckly uruchamia Node zawsze z tego samego miejsca", () => {
