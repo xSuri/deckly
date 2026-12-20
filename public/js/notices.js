@@ -6,7 +6,7 @@ import { openPopover } from "./ui/popover.js";
 import { openAgent } from "./agents.js";
 import { tr } from "./i18n.js";
 
-const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock"]);
+const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock", "triangle-alert"]);
 let btn = null;
 let badge = null;
 let pop = null;

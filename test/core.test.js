@@ -2662,6 +2662,104 @@ test("siatka: kafelki na swoich miejscach (dziury, zamiana, większy kafelek, w�
   if (btns[2]) assert.equal(out[2].at, undefined);
 });
 
+function configIn(files) {
+  const fs = require("fs");
+  const path = require("path");
+  const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "deckly-config-"));
+  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, name), text);
+  const file = require.resolve("../lib/config");
+  const cached = require.cache[file];
+  const before = process.env.DECK_CONFIG;
+  process.env.DECK_CONFIG = path.join(dir, "config.json");
+  delete require.cache[file];
+  const store = require("../lib/config");
+  require.cache[file] = cached;
+  if (before === undefined) delete process.env.DECK_CONFIG;
+  else process.env.DECK_CONFIG = before;
+  return {
+    store,
+    read: (name) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8").replace(/^\uFEFF/, "")),
+    names: () => fs.readdirSync(dir).sort(),
+    remove: () => fs.rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+const savedConfig = (name) => JSON.stringify({ version: 2, settings: { name, pinHash: "aa", pinSalt: "bb" }, pages: [{ id: "p1", name: "Dom", buttons: [] }], schedules: [] });
+
+test("uszkodzony plik ustawień wraca z kopii razem z PIN-em, a kopia zostaje dobra", () => {
+  const good = savedConfig("Salon");
+  for (const broken of [good.slice(0, 60), "", "null", "[]", "{}", "\0".repeat(200)]) {
+    const box = configIn({ "config.json": broken, "config.bak.json": good });
+    try {
+      const cfg = box.store.load();
+      assert.equal(cfg.settings.name, "Salon", JSON.stringify(broken.slice(0, 10)));
+      assert.equal(cfg.settings.pinHash, "aa");
+      assert.equal(box.store.recovery().from, "backup");
+      assert.ok(box.store.recovery().at > 0);
+      assert.equal(box.read("config.json").settings.name, "Salon");
+      assert.equal(box.read("config.bak.json").settings.name, "Salon");
+      assert.equal(box.names().filter((n) => n.includes("uszkodzony")).length, 1);
+      box.store.write({ ...cfg, settings: { ...cfg.settings, name: "Biuro" } });
+      assert.equal(box.read("config.bak.json").settings.name, "Salon");
+    } finally {
+      box.remove();
+    }
+  }
+});
+
+test("po zmianie PIN-u kopia ustawień od razu ma nowy PIN", () => {
+  const box = configIn({ "config.json": savedConfig("Dom") });
+  try {
+    const cfg = box.store.load();
+    const next = { ...cfg, settings: { ...cfg.settings, name: "Nowy", pinHash: "cc" } };
+    box.store.write(next);
+    assert.equal(box.read("config.bak.json").settings.pinHash, "cc");
+    box.store.write({ ...next, settings: { ...next.settings, name: "Inny" } });
+    assert.equal(box.read("config.bak.json").settings.name, "Nowy");
+  } finally {
+    box.remove();
+  }
+});
+
+test("bez dobrej kopii ustawienia zaczynają się od nowa, a oba uszkodzone pliki zostają", () => {
+  const box = configIn({ "config.json": "{", "config.bak.json": "null" });
+  try {
+    assert.ok(box.store.load().pages.length);
+    assert.equal(box.store.recovery().from, "defaults");
+    assert.equal(box.names().filter((n) => n.includes("uszkodzony")).length, 2);
+  } finally {
+    box.remove();
+  }
+});
+
+test("zapis nie nadpisuje dobrej kopii uszkodzonym plikiem, a brak pliku i znacznik BOM to nie uszkodzenie", () => {
+  const fs = require("fs");
+  const box = configIn({ "config.json": `\uFEFF${savedConfig("Notatnik")}` });
+  try {
+    const cfg = box.store.load();
+    assert.equal(cfg.settings.name, "Notatnik");
+    assert.equal(box.store.recovery(), null);
+    box.store.write(cfg);
+    fs.writeFileSync(box.store.CONFIG_PATH, "{ urwane");
+    box.store.write(cfg);
+    assert.equal(box.read("config.bak.json").settings.name, "Notatnik");
+    assert.deepEqual(box.names(), ["config.bak.json", "config.json"]);
+    fs.rmSync(box.store.CONFIG_PATH);
+    box.store.load();
+    assert.equal(box.store.recovery(), null);
+  } finally {
+    box.remove();
+  }
+});
+
+test("dziwne wpisy w ustawieniach nie zatrzymują startu", () => {
+  const cfg = { version: 2, settings: [], pages: [null, 7, { id: "p", name: "P", buttons: [null, { id: "b" }, "x"] }, { id: "q", name: "Q" }], schedules: ["x", { id: "s", buttons: ["b", null] }] };
+  assert.equal(migrate(cfg), true);
+  assert.deepEqual(cfg.pages, [{ id: "p", name: "P", buttons: [{ id: "b" }] }, { id: "q", name: "Q", buttons: [] }]);
+  assert.deepEqual(cfg.schedules, [{ id: "s", buttons: ["b"] }]);
+  assert.equal(migrate(cfg), false);
+});
+
 test("nazwa panelu może mieć tyle znaków, ile przyjmuje pole w Ustawieniach", () => {
   const { LIMITS } = require("../lib/validate");
   const cfg = { ...structuredClone(defaults), settings: {} };
