@@ -3025,6 +3025,33 @@ test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez e
   assert.equal(scripts.length, before);
 });
 
+test("touchpad: wciśnięty przycisk myszy puszcza się po zerwaniu połączenia i mimo limitu", async () => {
+  const { createTouchpad } = require("../lib/touchpad");
+  const runs = [];
+  const handle = createTouchpad({ mouse: { run: (ops) => (runs.push(...ops), Promise.resolve()), warm: () => Promise.resolve() }, execute: () => Promise.resolve() });
+  const tick = async () => {
+    for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+  };
+  let open = true;
+  const ws = { inputLimiter: { take: () => open } };
+  handle(ws, { k: "down", b: 0 });
+  handle(ws, { k: "down", b: 2 });
+  await tick();
+  open = false;
+  handle(ws, { k: "move", dx: 5, dy: 5 });
+  handle(ws, { k: "up", b: 2 });
+  handle(ws, { k: "up", b: 1 });
+  await tick();
+  assert.deepEqual(runs, [{ k: "btn", b: 0, down: true }, { k: "btn", b: 2, down: true }, { k: "btn", b: 2, down: false }], "puszczenie wciśniętego przechodzi przez limit, reszta nie");
+  handle.release(ws);
+  await tick();
+  assert.deepEqual(runs.slice(3), [{ k: "btn", b: 0, down: false }], "zamknięte połączenie puszcza to, co zostało wciśnięte");
+  handle.release(ws);
+  handle.release({ inputLimiter: { take: () => true } });
+  await tick();
+  assert.equal(runs.length, 4, "drugi raz i obce połączenie nic nie robią");
+});
+
 test("gość widzi tylko swoje przyciski, bez wyników i danych administratora", () => {
   let asked = 0;
   const mine = () => (asked++, new Set(["g1"]));

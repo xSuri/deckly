@@ -1142,6 +1142,7 @@ wss.on("connection", (ws, req) => {
   const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local, guest: role === "guest", online: onlineDevices(), ip: ws.ip });
   ws.deviceId = known?.device.id || "";
   ws.on("close", () => {
+    handleInput.release(ws);
     viz.drop(ws);
     clientsChanged();
   });
