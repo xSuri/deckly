@@ -400,7 +400,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .np-art svg.i { width: 40%; height: 40%; }
 .is-playing .np-art { transform: scale(1.02); }
 .np-meta { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.np-app { font-size: 12px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 7px; margin-bottom: 7px; align-self: flex-start; max-width: 100%; min-height: 30px; padding: 4px 10px 4px 5px; border-radius: 99px; background: color-mix(in oklab, var(--surface-2) 70%, transparent); border: 1px solid var(--line); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease; }
+.np-app { font-size: 12px; font-weight: 600; color: var(--text-2); display: flex; align-items: center; gap: 7px; margin-bottom: 7px; align-self: flex-start; max-width: 100%; min-height: 30px; padding: 4px 10px 4px 5px; border-radius: 99px; background: color-mix(in oklab, var(--panel-solid) 50%, transparent); border: 1px solid var(--line); transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease; }
 .np-title { font-family: var(--font-head); font-weight: 700; font-size: clamp(14px, 7cqmin, 19px); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; overflow-wrap: anywhere; -webkit-box-orient: vertical; }
 .np-artist { font-size: clamp(12px, 6cqmin, 15px); color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .np-progress { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums; }
@@ -526,10 +526,8 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .step-wait { display: flex; align-items: center; justify-content: center; gap: 8px 10px; font-size: 12px; color: var(--text-3); flex-wrap: wrap; }
 
 .sched-next { font-variant-numeric: tabular-nums; }
-.sched-item.is-off { opacity: 0.6; }
-:root[data-theme="light"] .sched-item.is-off { opacity: 1; }
-:root[data-theme="light"] .sched-item.is-off .li-icon { opacity: 0.75; }
-:root[data-theme="light"] .sched-item.is-off .li-title { color: var(--text-3); }
+.sched-item.is-off .li-icon { opacity: 0.75; }
+.sched-item.is-off .li-title { color: var(--text-3); }
 @media (max-width: 640px) {
   .sched-item .li-main { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; }
   .sched-item .li-icon { grid-row: 1 / span 2; }
@@ -688,7 +686,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .tile-icon.plate.emoji > span { line-height: 1; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.25)); }
 :root[data-theme="light"] .tile-icon.plate { background: color-mix(in oklab, var(--accent) 12%, white); }
 .tile.is-on .tile-icon.plate:not(.emoji) {
-  color: white;
+  color: var(--on-color);
   background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 88%, white), color-mix(in oklab, var(--accent) 80%, black));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 22px -4px color-mix(in oklab, var(--accent) 70%, transparent);
 }
@@ -729,7 +727,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 70%, transparent), 0 0 16px -6px color-mix(in oklab, var(--accent) 60%, transparent);
 }
 :root[data-theme="light"][data-icons="neon"] .tile-icon.plate:not(.emoji) svg.i { filter: none; }
-:root[data-theme="light"][data-icons="neon"] .tile.is-on .tile-icon.plate:not(.emoji) { color: white; background: var(--accent); }
+:root[data-theme="light"][data-icons="neon"] .tile.is-on .tile-icon.plate:not(.emoji) { color: var(--on-color); background: var(--accent); }
 
 .tile:not(.tile--widget) { cursor: pointer; }
 
@@ -869,6 +867,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .np-app > svg.i { width: 13px; height: 13px; flex: 0 0 auto; color: var(--text-3); }
 .np-src-ico { display: grid; place-items: center; width: 20px; height: 20px; flex: 0 0 auto; }
 .np-src-ico .app-ico, .np-src-ico > svg.i { width: 20px; height: 20px; }
+.np-src-ico .app-ico > svg.i { color: inherit; }
 .np-src-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .np-art::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;

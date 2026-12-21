@@ -517,7 +517,7 @@
 .rest-line svg.i { width: 1.1em; height: 1.1em; flex: 0 0 auto; color: rgba(236, 240, 255, 0.38); }
 .rest-hint {
   position: absolute; left: 0; right: 0; bottom: max(22px, env(safe-area-inset-bottom)); margin: 0; text-align: center;
-  font-size: 13px; color: rgba(236, 240, 255, 0.34);
+  font-size: 13px; color: rgba(236, 240, 255, 0.52);
   animation: rest-hint 7s ease forwards;
 }
 @keyframes rest-hint { 0% { opacity: 0; } 12%, 70% { opacity: 1; } 100% { opacity: 0; } }
@@ -1208,6 +1208,7 @@ html.is-calm .cl-dot::after { animation-play-state: paused; }
 .cl-sstate { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--text-3); white-space: nowrap; }
 .cl-session.is-busy .cl-sstate { color: var(--text-agent); }
 .cl-session.is-wait .cl-sstate { color: var(--text-rose); }
+:root:not([data-theme="light"]) .cl-session.is-wait .cl-sstate { color: oklch(from var(--rose) max(l, 0.78) c h); }
 .cl-session.is-wait { background: color-mix(in oklab, var(--rose) 10%, var(--surface-2)); --row-c: var(--rose); --accent: var(--rose); }
 .cl-empty { display: none; }
 .w-agent.is-empty .cl-list { display: none; }
@@ -1244,6 +1245,7 @@ html.is-calm .cl-dot::after { animation-play-state: paused; }
 .cl-share b { font: 700 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--text-2); }
 .cl-share.is-code { color: var(--text); background: color-mix(in oklab, var(--agent) 14%, var(--surface-2)); }
 .cl-share.is-code b { color: var(--text-agent); }
+:root:not([data-theme="light"]) .cl-share.is-code b { color: oklch(from var(--agent) max(l, 0.78) c h); }
 .cl-tstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .cl-tstat { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); min-width: 0; }
 .cl-tname { font-size: 11.5px; font-weight: 600; color: var(--text-3); }
@@ -1268,10 +1270,9 @@ html.is-calm .cl-dot::after { animation-play-state: paused; }
 .nt-btn { position: relative; }
 .nt-badge {
   position: absolute; top: 3px; right: 3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; display: grid; place-items: center;
-  font: 700 10px/1 var(--font-mono); color: white; background: var(--rose); pointer-events: none;
+  font: 700 10px/1 var(--font-mono); color: white; background: oklch(from var(--rose) min(l, 0.56) c h); pointer-events: none;
   transform: scale(1); transition: transform 260ms var(--ease-spring, cubic-bezier(0.34, 1.56, 0.64, 1)), opacity 200ms;
 }
-:root[data-theme="light"] .nt-badge { background: oklch(from var(--rose) min(l, 0.56) c h); }
 .nt-badge:empty { transform: scale(0); opacity: 0; }
 .nt-wrap { display: flex; flex-direction: column; min-width: min(340px, calc(100vw - 24px)); max-width: 380px; }
 .pop-sheet .nt-wrap { max-width: none; min-width: 0; }
@@ -1345,11 +1346,8 @@ html.is-calm .cl-dot::after { animation-play-state: paused; }
 html.is-calm .w-sheen::before { animation-play-state: paused; }
 .cl-session.is-busy { border-color: color-mix(in oklab, var(--agent) 30%, var(--line)); }
 .cl-session.is-wait { border-color: color-mix(in oklab, var(--rose) 45%, var(--line)); }
-.cl-session.is-stale { opacity: 0.6; transition: opacity 0.3s ease; }
-:root[data-theme="light"] .cl-session.is-stale { opacity: 1; }
-:root[data-theme="light"] .cl-session.is-stale .cl-sname { color: var(--text-3); }
+.cl-session.is-stale .cl-sname { color: var(--text-3); }
 .cl-session.is-stale .cl-dot { background: transparent; border: 1.5px solid var(--text-3); }
-@media (hover: hover) and (pointer: fine) { .cl-session.is-stale:hover { opacity: 1; } }
 
 .w-row-in { animation: w-row-in 0.52s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes w-row-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
@@ -1678,9 +1676,8 @@ html.is-calm .w-sheen::before { animation-play-state: paused; }
 .dev-panes, .dev-pane { display: flex; flex-direction: column; gap: 22px; }
 
 .dev-page { min-height: 58px; gap: 10px; }
-.dev-page.is-off .li-icon, .dev-page.is-off .li-text { opacity: 0.5; }
-:root[data-theme="light"] .dev-page.is-off .li-text { opacity: 1; }
-:root[data-theme="light"] .dev-page.is-off .li-title { color: var(--text-3); }
+.dev-page.is-off .li-icon { opacity: 0.5; }
+.dev-page.is-off .li-title { color: var(--text-3); }
 .dev-start { color: var(--text-3); flex: none; }
 .dev-start.is-on { color: var(--text-gold); background-color: color-mix(in oklab, var(--gold) 14%, transparent); }
 .dev-start:disabled { opacity: 0.3; }

@@ -469,8 +469,9 @@ api.post("/action", async (req, res) => {
     client: /^[\w-]{1,40}$/.test(String(body.client || "")) ? String(body.client) : "",
     device: ["phone", "tablet", "desktop"].includes(body.device) ? body.device : "",
   });
-  if (out.ok) return res.json({ ok: true, result: out.result, ms: out.entry.ms });
-  res.status(out.status).json({ ok: false, error: out.error });
+  const guest = req.role === "guest";
+  if (out.ok) return res.json({ ok: true, ...(guest ? {} : { result: out.result }), ms: out.entry.ms });
+  res.status(out.status).json({ ok: false, error: guest && out.status >= 500 ? tr("Akcja się nie udała") : out.error });
 });
 
 api.get("/devservers", async (req, res) => {
@@ -816,7 +817,7 @@ api.delete("/history", (req, res) => {
   res.json({ ok: true });
 });
 
-api.get("/live", (req, res) => res.json({ ok: true, ...live.snapshot() }));
+api.get("/live", (req, res) => res.json({ ok: true, ...liveFor(req.role) }));
 
 api.get("/apps", async (req, res, next) => {
   try {
@@ -1142,6 +1143,7 @@ wss.on("connection", (ws, req) => {
   const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local, guest: role === "guest", online: onlineDevices(), ip: ws.ip });
   ws.deviceId = known?.device.id || "";
   ws.on("close", () => {
+    handleInput.release(ws);
     viz.drop(ws);
     clientsChanged();
   });
@@ -1174,15 +1176,12 @@ wss.on("connection", (ws, req) => {
     else if (msg && msg.type === "viz" && ws.pingLimiter.take("viz")) viz.want(ws, msg.on === true);
   });
   if (role === "admin") services.poll().catch(() => {});
-  const snap = { ...live.snapshot(), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available };
+  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available };
   if (role === "guest") {
     delete snap.viz;
     delete snap.claude;
     delete snap.codex;
     delete snap.notices;
-    snap.running = forGuest({ type: "running", ids: snap.running }).ids;
-    delete snap.focus;
-    delete snap.recentApps;
     delete snap.presets;
     delete snap.services;
   }
@@ -1205,6 +1204,15 @@ function deviceChanged(id) {
 }
 
 const forGuest = (msg) => sec.guestMessage(msg, () => store.guestButtons(config));
+
+function liveFor(role) {
+  const snap = live.snapshot();
+  if (role !== "guest") return snap;
+  const out = { ...snap, running: forGuest({ type: "running", ids: snap.running }).ids };
+  delete out.focus;
+  delete out.recentApps;
+  return out;
+}
 
 function broadcast(msg) {
   if (msg?.type === "media") sendThumbs(msg.media);
@@ -1701,7 +1709,11 @@ const automations = new Automations({
     const cur = (config.schedules || []).find((x) => x.id === s.id);
     if (cur) {
       cur.lastRun = Date.now();
-      saveConfig(config);
+      try {
+        saveConfig(config);
+      } catch (err) {
+        log(tr`Nie udało się zapisać ustawień: ${err.message}`);
+      }
     }
     return runSchedule(s, detail, "automatyzacja");
   },

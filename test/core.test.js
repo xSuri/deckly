@@ -2042,6 +2042,45 @@ test("Claude: zadania w tle z transkryptu (sesja z zadaniami w tle nie jest goto
   ca.stop();
 });
 
+test("linia stanu Claude przechodzi z Node w folderze wersji na stały Node tej samej instalacji", () => {
+  const { ClaudeAgents } = require("../lib/claude");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "deck-home-"));
+  const root = path.join(home, "Programs", "Deckly");
+  const dataDir = path.join(home, "AppData", "Local", "Deckly");
+  const script = path.join(dataDir, "claude-statusline.js");
+  const other = path.join(home, "kopia", "claude-statusline.js");
+  for (const f of [script, other]) {
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, "");
+  }
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  const settings = path.join(home, ".claude", "settings.json");
+  const fwd = (p) => p.replace(/\\/g, "/");
+  const write = (node, file = script) => fs.writeFileSync(settings, JSON.stringify({ model: "opus", statusLine: { type: "command", command: `"${fwd(node)}" "${fwd(file)}"` } }));
+  const read = () => JSON.parse(fs.readFileSync(settings, "utf8"));
+  const versionNode = (v) => path.join(root, "app", v, "runtime", "node.exe");
+  const stable = path.join(root, "runtime", "node.exe");
+  const saved = process.env.USERPROFILE;
+  process.env.USERPROFILE = home;
+  try {
+    const ca = new ClaudeAgents({ exe: null, account: null, tokens: null, bg: null, dataDir });
+    write(versionNode("2.2.1"));
+    assert.equal(ca.statusLineRepair({ node: versionNode("2.2.2") }), false, "Deckly sam działa jeszcze z folderu wersji: czeka");
+    assert.equal(ca.statusLineRepair({ node: path.join(home, "Inny", "runtime", "node.exe") }), false, "Node innej instalacji nie przejmuje linii");
+    assert.equal(ca.statusLineRepair({ node: stable }), true, "Node ze stałego miejsca tej instalacji: przepięcie");
+    assert.equal(read().statusLine.command, `"${fwd(stable)}" "${fwd(script)}"`);
+    assert.equal(read().model, "opus", "reszta ustawień zostaje");
+    assert.equal(ca.statusLineRepair({ node: stable }), false, "już na stałym miejscu");
+    write(versionNode("2.2.1"), other);
+    assert.equal(ca.statusLineRepair({ node: stable }), false, "skrypt innej kopii zostaje");
+    write("C:/Program Files/nodejs/node.exe");
+    assert.equal(ca.statusLineRepair({ node: stable }), false, "Node spoza folderów wersji zostaje");
+  } finally {
+    process.env.USERPROFILE = saved;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test("Deckly: wsparcie na GitHubie (menu ikony, informacje) i linia stanu po przeniesieniu folderu danych", () => {
   const desktop = require("../lib/desktop");
   const { ClaudeAgents } = require("../lib/claude");
@@ -2997,6 +3036,43 @@ test("animowane cyfry licznika stoją obok siebie także w siatce", () => {
   assert.match(rule[1], /grid-auto-flow:\s*column/);
 });
 
+test("nieudany zapis ustawień w harmonogramie i po kliknięciu w menu ikony nie wyłącza serwera", (t) => {
+  const { createScheduler } = require("../lib/scheduler");
+  const { Host } = require("../lib/host");
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const minuteAgo = new Date(Date.now() - 60_000);
+  const p2 = (n) => String(n).padStart(2, "0");
+  const at = `${minuteAgo.getFullYear()}-${p2(minuteAgo.getMonth() + 1)}-${p2(minuteAgo.getDate())}T${p2(minuteAgo.getHours())}:${p2(minuteAgo.getMinutes())}`;
+  const config = { schedules: [{ id: "s1", name: "Raz", enabled: true, when: { mode: "once", at }, buttons: [] }] };
+  const ran = [];
+  const logs = [];
+  const sched = createScheduler({
+    getConfig: () => config,
+    onUpdate: () => {
+      throw new Error("brak miejsca na dysku");
+    },
+    runSchedule: (s) => ran.push(s.id),
+    log: (m) => logs.push(m),
+  });
+  sched.start();
+  assert.doesNotThrow(() => t.mock.timers.tick(5000));
+  sched.stop();
+  assert.deepEqual(ran, ["s1"], "automatyzacja i tak się wykonuje");
+  assert.match(logs.join("\n"), /brak miejsca na dysku/);
+
+  const host = new Host({ pipe: "\\\\.\\pipe\\deck-test", token: "0123456789abcdef" });
+  const clicks = [];
+  host.on("click", ({ id }) => {
+    clicks.push(id);
+    throw new Error("brak miejsca na dysku");
+  });
+  const quiet = t.mock.method(console, "error", () => {});
+  assert.doesNotThrow(() => host.handle(JSON.stringify({ t: "click", id: "tbpeek" })));
+  assert.doesNotThrow(() => host.handle(JSON.stringify({ t: "click", id: "tbclaude" })));
+  assert.deepEqual(clicks, ["tbpeek", "tbclaude"], "kolejne kliknięcia dalej działają");
+  assert.equal(quiet.mock.callCount(), 2, "błąd trafia do logu");
+});
+
 test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez execute", async () => {
   const { createTouchpad } = require("../lib/touchpad");
   const { mouseOn } = require("../lib/platform/windows");
@@ -3023,6 +3099,33 @@ test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez e
   const before = scripts.length;
   createTouchpad({ mouse: mouseOn(input), execute: () => Promise.resolve() })({ inputLimiter: { take: () => false } }, { k: "move", dx: 1, dy: 1 });
   assert.equal(scripts.length, before);
+});
+
+test("touchpad: wciśnięty przycisk myszy puszcza się po zerwaniu połączenia i mimo limitu", async () => {
+  const { createTouchpad } = require("../lib/touchpad");
+  const runs = [];
+  const handle = createTouchpad({ mouse: { run: (ops) => (runs.push(...ops), Promise.resolve()), warm: () => Promise.resolve() }, execute: () => Promise.resolve() });
+  const tick = async () => {
+    for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+  };
+  let open = true;
+  const ws = { inputLimiter: { take: () => open } };
+  handle(ws, { k: "down", b: 0 });
+  handle(ws, { k: "down", b: 2 });
+  await tick();
+  open = false;
+  handle(ws, { k: "move", dx: 5, dy: 5 });
+  handle(ws, { k: "up", b: 2 });
+  handle(ws, { k: "up", b: 1 });
+  await tick();
+  assert.deepEqual(runs, [{ k: "btn", b: 0, down: true }, { k: "btn", b: 2, down: true }, { k: "btn", b: 2, down: false }], "puszczenie wciśniętego przechodzi przez limit, reszta nie");
+  handle.release(ws);
+  await tick();
+  assert.deepEqual(runs.slice(3), [{ k: "btn", b: 0, down: false }], "zamknięte połączenie puszcza to, co zostało wciśnięte");
+  handle.release(ws);
+  handle.release({ inputLimiter: { take: () => true } });
+  await tick();
+  assert.equal(runs.length, 4, "drugi raz i obce połączenie nic nie robią");
 });
 
 test("gość widzi tylko swoje przyciski, bez wyników i danych administratora", () => {
@@ -3233,6 +3336,36 @@ test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", asy
     const now = await call("GET");
     assert.equal(now.config.pages[0].name, "Z komputera");
     assert.equal(now.rev, pc.rev);
+  });
+});
+
+test("gość nie widzi programów na komputerze ani wyników akcji", async () => {
+  const path = require("path");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ base }) => {
+    const call = async (method, url, { body, pin, rev } = {}) => {
+      const r = await fetch(`${base}${url}`, { method, headers: { "content-type": "application/json", ...(pin ? { "x-pin": pin } : {}), ...(rev ? { "x-config-rev": rev } : {}) }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    assert.equal((await call("POST", "/api/pin", { body: { pin: "1234" } })).status, 200);
+    const cur = await call("GET", "/api/config", { pin: "1234" });
+    const page = cur.config.pages[0];
+    const button = { id: "gtimer", label: "Herbata", action: { type: "timer", minutes: 1, label: "Herbata" } };
+    const pages = [{ ...page, buttons: [...page.buttons, button] }, ...cur.config.pages.slice(1)];
+    const saved = await call("PUT", "/api/config", { pin: "1234", rev: cur.rev, body: { ...cur.config, pages } });
+    assert.equal(saved.status, 200, saved.error);
+    assert.equal((await call("POST", "/api/guest", { pin: "1234", body: { pin: "5555", pages: [page.id] } })).status, 200);
+    const admin = await call("GET", "/api/live", { pin: "1234" });
+    assert.ok("focus" in admin && "recentApps" in admin, "administrator widzi program na wierzchu");
+    const guest = await call("GET", "/api/live", { pin: "5555" });
+    assert.equal(guest.status, 200);
+    assert.ok(!("focus" in guest) && !("recentApps" in guest), "gość nie widzi programów");
+    assert.ok(Array.isArray(guest.running));
+    const asAdmin = await call("POST", "/api/action", { pin: "1234", body: { buttonId: "gtimer", action: button.action, label: button.label } });
+    assert.match(String(asAdmin.result), /1 min/);
+    const asGuest = await call("POST", "/api/action", { pin: "5555", body: { buttonId: "gtimer" } });
+    assert.equal(asGuest.ok, true, asGuest.error);
+    assert.ok(!("result" in asGuest), "gość bez wyniku akcji");
   });
 });
 

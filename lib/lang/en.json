@@ -807,5 +807,6 @@
  "ustawia pierwszy PIN, bez niego telefon się nie połączy": "set the first PIN, phones can't connect without it",
  "Komputer wtedy spał, więc Deckly nic nie zrobił.": "The computer was asleep at that time, so Deckly did nothing.",
  "{0}: czas minął": "{0}: time is up",
- "Karta graficzna nie odpowiada. Deckly spróbuje ponownie za chwilę.": "The graphics card is not responding. Deckly will try again in a moment."
+ "Karta graficzna nie odpowiada. Deckly spróbuje ponownie za chwilę.": "The graphics card is not responding. Deckly will try again in a moment.",
+ "Akcja się nie udała": "The action did not work"
 }
