@@ -2042,6 +2042,45 @@ test("Claude: zadania w tle z transkryptu (sesja z zadaniami w tle nie jest goto
   ca.stop();
 });
 
+test("linia stanu Claude przechodzi z Node w folderze wersji na stały Node tej samej instalacji", () => {
+  const { ClaudeAgents } = require("../lib/claude");
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "deck-home-"));
+  const root = path.join(home, "Programs", "Deckly");
+  const dataDir = path.join(home, "AppData", "Local", "Deckly");
+  const script = path.join(dataDir, "claude-statusline.js");
+  const other = path.join(home, "kopia", "claude-statusline.js");
+  for (const f of [script, other]) {
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, "");
+  }
+  fs.mkdirSync(path.join(home, ".claude"), { recursive: true });
+  const settings = path.join(home, ".claude", "settings.json");
+  const fwd = (p) => p.replace(/\\/g, "/");
+  const write = (node, file = script) => fs.writeFileSync(settings, JSON.stringify({ model: "opus", statusLine: { type: "command", command: `"${fwd(node)}" "${fwd(file)}"` } }));
+  const read = () => JSON.parse(fs.readFileSync(settings, "utf8"));
+  const versionNode = (v) => path.join(root, "app", v, "runtime", "node.exe");
+  const stable = path.join(root, "runtime", "node.exe");
+  const saved = process.env.USERPROFILE;
+  process.env.USERPROFILE = home;
+  try {
+    const ca = new ClaudeAgents({ exe: null, account: null, tokens: null, bg: null, dataDir });
+    write(versionNode("2.2.1"));
+    assert.equal(ca.statusLineRepair({ node: versionNode("2.2.2") }), false, "Deckly sam działa jeszcze z folderu wersji: czeka");
+    assert.equal(ca.statusLineRepair({ node: path.join(home, "Inny", "runtime", "node.exe") }), false, "Node innej instalacji nie przejmuje linii");
+    assert.equal(ca.statusLineRepair({ node: stable }), true, "Node ze stałego miejsca tej instalacji: przepięcie");
+    assert.equal(read().statusLine.command, `"${fwd(stable)}" "${fwd(script)}"`);
+    assert.equal(read().model, "opus", "reszta ustawień zostaje");
+    assert.equal(ca.statusLineRepair({ node: stable }), false, "już na stałym miejscu");
+    write(versionNode("2.2.1"), other);
+    assert.equal(ca.statusLineRepair({ node: stable }), false, "skrypt innej kopii zostaje");
+    write("C:/Program Files/nodejs/node.exe");
+    assert.equal(ca.statusLineRepair({ node: stable }), false, "Node spoza folderów wersji zostaje");
+  } finally {
+    process.env.USERPROFILE = saved;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
 test("Deckly: wsparcie na GitHubie (menu ikony, informacje) i linia stanu po przeniesieniu folderu danych", () => {
   const desktop = require("../lib/desktop");
   const { ClaudeAgents } = require("../lib/claude");
