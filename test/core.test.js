@@ -3339,6 +3339,36 @@ test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", asy
   });
 });
 
+test("gość nie widzi programów na komputerze ani wyników akcji", async () => {
+  const path = require("path");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ base }) => {
+    const call = async (method, url, { body, pin, rev } = {}) => {
+      const r = await fetch(`${base}${url}`, { method, headers: { "content-type": "application/json", ...(pin ? { "x-pin": pin } : {}), ...(rev ? { "x-config-rev": rev } : {}) }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    assert.equal((await call("POST", "/api/pin", { body: { pin: "1234" } })).status, 200);
+    const cur = await call("GET", "/api/config", { pin: "1234" });
+    const page = cur.config.pages[0];
+    const button = { id: "gtimer", label: "Herbata", action: { type: "timer", minutes: 1, label: "Herbata" } };
+    const pages = [{ ...page, buttons: [...page.buttons, button] }, ...cur.config.pages.slice(1)];
+    const saved = await call("PUT", "/api/config", { pin: "1234", rev: cur.rev, body: { ...cur.config, pages } });
+    assert.equal(saved.status, 200, saved.error);
+    assert.equal((await call("POST", "/api/guest", { pin: "1234", body: { pin: "5555", pages: [page.id] } })).status, 200);
+    const admin = await call("GET", "/api/live", { pin: "1234" });
+    assert.ok("focus" in admin && "recentApps" in admin, "administrator widzi program na wierzchu");
+    const guest = await call("GET", "/api/live", { pin: "5555" });
+    assert.equal(guest.status, 200);
+    assert.ok(!("focus" in guest) && !("recentApps" in guest), "gość nie widzi programów");
+    assert.ok(Array.isArray(guest.running));
+    const asAdmin = await call("POST", "/api/action", { pin: "1234", body: { buttonId: "gtimer", action: button.action, label: button.label } });
+    assert.match(String(asAdmin.result), /1 min/);
+    const asGuest = await call("POST", "/api/action", { pin: "5555", body: { buttonId: "gtimer" } });
+    assert.equal(asGuest.ok, true, asGuest.error);
+    assert.ok(!("result" in asGuest), "gość bez wyniku akcji");
+  });
+});
+
 test("bez PIN-u rozmawiamy tylko z tym samym komputerem", () => {
   const req = (remoteAddress, localAddress, headers = {}) => ({ headers, socket: { remoteAddress, localAddress } });
   const same = [["127.0.0.1", "127.0.0.1"], ["::1", "::1"], ["::ffff:127.0.0.1", "::ffff:127.0.0.1"], ["::ffff:192.168.1.5", "::ffff:192.168.1.5"], ["192.168.1.5", "::ffff:192.168.1.5"]];
