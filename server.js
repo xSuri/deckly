@@ -1702,7 +1702,11 @@ const automations = new Automations({
     const cur = (config.schedules || []).find((x) => x.id === s.id);
     if (cur) {
       cur.lastRun = Date.now();
-      saveConfig(config);
+      try {
+        saveConfig(config);
+      } catch (err) {
+        log(tr`Nie udało się zapisać ustawień: ${err.message}`);
+      }
     }
     return runSchedule(s, detail, "automatyzacja");
   },

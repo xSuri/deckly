@@ -3036,6 +3036,43 @@ test("animowane cyfry licznika stoją obok siebie także w siatce", () => {
   assert.match(rule[1], /grid-auto-flow:\s*column/);
 });
 
+test("nieudany zapis ustawień w harmonogramie i po kliknięciu w menu ikony nie wyłącza serwera", (t) => {
+  const { createScheduler } = require("../lib/scheduler");
+  const { Host } = require("../lib/host");
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const minuteAgo = new Date(Date.now() - 60_000);
+  const p2 = (n) => String(n).padStart(2, "0");
+  const at = `${minuteAgo.getFullYear()}-${p2(minuteAgo.getMonth() + 1)}-${p2(minuteAgo.getDate())}T${p2(minuteAgo.getHours())}:${p2(minuteAgo.getMinutes())}`;
+  const config = { schedules: [{ id: "s1", name: "Raz", enabled: true, when: { mode: "once", at }, buttons: [] }] };
+  const ran = [];
+  const logs = [];
+  const sched = createScheduler({
+    getConfig: () => config,
+    onUpdate: () => {
+      throw new Error("brak miejsca na dysku");
+    },
+    runSchedule: (s) => ran.push(s.id),
+    log: (m) => logs.push(m),
+  });
+  sched.start();
+  assert.doesNotThrow(() => t.mock.timers.tick(5000));
+  sched.stop();
+  assert.deepEqual(ran, ["s1"], "automatyzacja i tak się wykonuje");
+  assert.match(logs.join("\n"), /brak miejsca na dysku/);
+
+  const host = new Host({ pipe: "\\\\.\\pipe\\deck-test", token: "0123456789abcdef" });
+  const clicks = [];
+  host.on("click", ({ id }) => {
+    clicks.push(id);
+    throw new Error("brak miejsca na dysku");
+  });
+  const quiet = t.mock.method(console, "error", () => {});
+  assert.doesNotThrow(() => host.handle(JSON.stringify({ t: "click", id: "tbpeek" })));
+  assert.doesNotThrow(() => host.handle(JSON.stringify({ t: "click", id: "tbclaude" })));
+  assert.deepEqual(clicks, ["tbpeek", "tbclaude"], "kolejne kliknięcia dalej działają");
+  assert.equal(quiet.mock.callCount(), 2, "błąd trafia do logu");
+});
+
 test("touchpad: ruchy sklejane przy zajętym workerze, zakresy, klawisze przez execute", async () => {
   const { createTouchpad } = require("../lib/touchpad");
   const { mouseOn } = require("../lib/platform/windows");
