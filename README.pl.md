@@ -55,6 +55,9 @@ Panel pokazuje tylko to, co działa na Twoim komputerze. **Ustawienia > Komputer
 które to zainstaluje. Na Waylandzie przełączanie na okno działa w Sway i Hyprland. GNOME i KDE pokazują tam Deckly tylko
 okna starszych programów z X11.
 
+Skróty, pisanie i touchpad na Waylandzie wymagają `ydotool` w wersji 1.0 lub nowszej i działającej usługi `ydotoold`. Ubuntu 24.04
+i Debian 13 instalują wersję 0.1.8, która jest za stara. Debian ma nowszą w backports.
+
 ## Instalacja
 
 Wybierz swój system. Każda instrukcja prowadzi przez instalację, aktualizację i usunięcie Deckly.

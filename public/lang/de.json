@@ -1643,6 +1643,8 @@
  "Przełączanie głośników i słuchawek wymaga programu SwitchAudioSource.": "Zum Wechseln zwischen Lautsprechern und Kopfhörern wird das Programm SwitchAudioSource gebraucht.",
  "Klawisze, tekst i mysz": "Tasten, Text und Maus",
  "Skróty, wpisywanie tekstu i touchpad wymagają małego programu.": "Für Tastenkürzel, Texteingabe und Touchpad wird ein kleines Programm gebraucht.",
+ "Masz za starą wersję programu ydotool. Skróty, wpisywanie tekstu i touchpad wymagają wersji 1.0 albo nowszej.": "Dein ydotool ist zu alt. Tastenkürzel, Texteingabe und Touchpad brauchen Version 1.0 oder neuer.",
+ "Program ydotool jest zainstalowany, ale nie działa jego usługa ydotoold. Włącz ją i sprawdź ponownie.": "Das Programm ydotool ist installiert, aber sein Dienst ydotoold läuft nicht. Starte ihn und prüfe noch einmal.",
  "Okna programów": "Programmfenster",
  "Przełączanie okien i strona za programem tu nie działają.": "Fensterwechsel und Seiten passend zum Programm gehen hier nicht.",
  "Schowek wymaga małego programu.": "Für die Zwischenablage wird ein kleines Programm gebraucht.",

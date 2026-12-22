@@ -1613,6 +1613,37 @@ test("automatyzacje: start komputera, program, bezczynność, temperatura (z prz
   assert.equal(ids().includes("late-b"), false);
 });
 
+test("automatyzacje: szybkie uruchamianie Windows liczy się jako start komputera", async () => {
+  const { Automations } = require("../lib/automations");
+  const now = 1_000_000_000;
+  const twoDays = 2 * 86400;
+  const boot = (extra = {}) => ({ id: "b", enabled: true, when: { mode: "boot", delay: 0 }, buttons: ["x"], ...extra });
+  const run = async (schedule, bootTime, ticks = 1) => {
+    const fired = [];
+    const auto = new Automations({ getConfig: () => ({ schedules: [schedule] }), fire: (s) => fired.push(s.id), sense: async () => "", temps: () => ({}), now: () => now, uptime: () => twoDays, bootTime });
+    for (let i = 0; i < ticks; i++) await auto.tick();
+    await new Promise((r) => setImmediate(r));
+    return fired.length;
+  };
+  const minuteAgo = async () => now - 60_000;
+  assert.equal(await run(boot(), minuteAgo, 3), 1, "start minutę temu, licznik systemu pokazuje dwa dni");
+  assert.equal(await run(boot({ lastRun: now - 30_000 }), minuteAgo), 0, "po restarcie Deckly nie drugi raz");
+  assert.equal(await run(boot({ lastRun: now - 86400_000 }), minuteAgo), 1, "wczorajsze uruchomienie nie blokuje dzisiejszego");
+  assert.equal(await run(boot(), async () => now - 3600_000), 0, "start godzinę temu");
+  assert.equal(await run(boot(), async () => now + 3600_000), 0, "czas z przyszłości pomijamy");
+  assert.equal(await run(boot(), async () => 0), 0, "system bez tej informacji: jak dotąd");
+  let asked = 0;
+  const flaky = async () => {
+    if (++asked < 3) throw new Error("zajęty");
+    return minuteAgo();
+  };
+  assert.equal(await run(boot(), flaky, 6), 1, "chwilowy błąd odczytu ponawiamy");
+  assert.equal(asked, 3);
+  asked = -100;
+  await run(boot(), flaky, 20);
+  assert.equal(asked, -95, "najwyżej pięć prób");
+});
+
 test("scheduler: automatyzacje zdarzeń nie mają terminu godzinowego", () => {
   for (const mode of ["boot", "app", "idle", "temp"]) assert.equal(dueKey({ enabled: true, when: { mode } }, new Date(2026, 11, 13, 8, 0)), null);
 });

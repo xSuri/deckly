@@ -22,7 +22,7 @@ test("trzy systemy dają ten sam zestaw części i te same znaczniki możliwośc
   const quiet = { log: () => {} };
   const [win, linux, mac] = ["windows", "linux", "macos"].map((id) => createComputer(id, quiet));
   assert.deepEqual([win.id, linux.id, mac.id], ["windows", "linux", "macos"]);
-  for (const part of ["needs", "start", "stop", "media", "live", "volume", "audio", "windows", "programs", "keys", "mouse", "clipboard", "script", "terminal", "system", "sense", "openUrl", "openVolume", "apps", "sys", "ports", "services", "runElevated"]) {
+  for (const part of ["needs", "start", "stop", "media", "live", "volume", "audio", "windows", "programs", "keys", "mouse", "clipboard", "script", "terminal", "system", "sense", "bootTime", "openUrl", "openVolume", "apps", "sys", "ports", "services", "runElevated"]) {
     for (const pc of [win, linux, mac]) assert.ok(part in pc, `${pc.id}: ${part}`);
   }
   for (const pc of [win, linux, mac]) assert.deepEqual(Object.keys(pc.programs).sort(), ["close", "open", "openAdmin", "pids"], pc.id);
@@ -254,6 +254,77 @@ test("usługa i menu: pliki systemd, .desktop i launchd ze znakami specjalnymi w
   assert.match(entry, /^Exec=env "APP_HOST_MODE=installed" .* "\/n" "\/srv\/a\/bin\/deckly\.js" "open"$/m);
   const plist = plistText({ node: "/n", root: "/srv/<a>&b", env, logDir: "/l" });
   assert.ok(plist.includes("<string>/srv/&lt;a&gt;&amp;b/server.js</string>"));
+});
+
+test("Wayland: za stary ydotool i brak usługi ydotoold nie udają działających klawiszy", async (t) => {
+  const { createLinux } = require("../lib/platform/linux");
+  const dir = tempDir(t);
+  const socket = path.join(dir, "gniazdo");
+  const OLD = "Usage: ydotool <cmd> <args>\nAvailable commands:\n  type\n  recorder\n  mousemove\n  key\n  click\n";
+  const NEW = "Usage: ydotool <cmd> <args>\nAvailable commands:\n  click\n  mousemove\n  type\n  key\n  debug\n  bakers\n";
+  const make = (programs, help) =>
+    createLinux({
+      env: { WAYLAND_DISPLAY: "wayland-0", DBUS_SESSION_BUS_ADDRESS: "unix:path=/x", YDOTOOL_SOCKET: socket },
+      finder: (name) => (programs.includes(name) ? `/usr/bin/${name}` : ""),
+      runner: async () => help.text,
+    });
+  const keys = async (pc) => (await pc.needs()).items.find((i) => i.id === "keys");
+  const help = { text: OLD };
+  const pc = make(["apt", "ydotool"], help);
+  assert.deepEqual(await keys(pc), { id: "keys", ok: false, why: "old" });
+  assert.ok(!(await pc.needs()).command.includes("ydotool"), "instalowanie drugi raz nic nie da");
+  assert.equal(pc.can.keys, false);
+  assert.equal(pc.can.mouse, false);
+  help.text = NEW;
+  assert.deepEqual(await keys(pc), { id: "keys", ok: false, why: "off" }, "po aktualizacji sprawdzamy od nowa");
+  assert.equal(pc.can.keys, true);
+  fs.writeFileSync(socket, "");
+  assert.deepEqual(await keys(pc), { id: "keys", ok: true });
+  const none = make(["apt"], help);
+  assert.deepEqual(await keys(none), { id: "keys", ok: false });
+  assert.ok((await none.needs()).command.includes("ydotool"));
+  const typing = make(["apt", "wtype", "ydotool"], { text: OLD });
+  assert.deepEqual(await keys(typing), { id: "keys", ok: true });
+});
+
+test("Linux: deckly stop zatrzymuje też usługę, która właśnie próbuje wstać", async (t) => {
+  const { LinuxLogin } = require("../lib/login");
+  const home = tempDir(t);
+  for (const [state, stopped] of [["active", true], ["activating", true], ["reloading", true], ["inactive", false], ["failed", false]]) {
+    const calls = [];
+    const run = async (file, args) => {
+      calls.push(args[1]);
+      return args[1] === "is-active" ? { ok: state === "active", out: `${state}\n` } : { ok: true, out: "" };
+    };
+    const login = new LinuxLogin({ env: { HOME: home }, node: "/n", root: "/r", run });
+    await login.writeUnit();
+    assert.equal(await login.stopService(), stopped, state);
+    assert.equal(calls.includes("stop"), stopped, state);
+  }
+});
+
+test("zajęty port: usługa kończy się bez błędu, żeby system nie włączał jej w kółko", async (t) => {
+  const { spawn } = require("child_process");
+  const other = require("http").createServer((req, res) => res.end("inny program"));
+  await new Promise((done) => other.listen(0, "0.0.0.0", done));
+  t.after(() => other.close());
+  const dir = tempDir(t);
+  const port = String(other.address().port);
+  const start = (extra) =>
+    new Promise((done) => {
+      const env = { ...process.env, PORT: port, DECK_CONFIG: path.join(dir, "config.json"), DECK_WATCH: "0", ...extra };
+      for (const k of ["APP_HOST_PIPE", "APP_HOST_TOKEN", "APP_HOST_MODE", "APP_HOST_DATA"]) delete env[k];
+      const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, timeout: 30000 });
+      let out = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (out += d));
+      child.on("close", (code) => done({ code, out }));
+    });
+  const service = await start({ DECKLY_SERVICE: "1" });
+  assert.equal(service.code, 0, service.out);
+  assert.ok(service.out.includes(port), service.out);
+  const terminal = await start({ DECKLY_SERVICE: "" });
+  assert.equal(terminal.code, 1, terminal.out);
 });
 
 test("wydanie dla Linuksa i macOS: lista plików, uprawnienia i zawartość paczki", (t) => {
