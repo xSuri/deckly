@@ -125,7 +125,12 @@
 .grid.is-swiping { will-change: transform, opacity; }
 .grid.is-swiping .tile { transition: none; }
 
-.vt-morph .grid { view-transition-name: none; }
+.vt-morph .grid, .vt-side .grid { view-transition-name: none; }
+:root.vt-side::view-transition-group(*) { animation-duration: 380ms; animation-timing-function: var(--ease-drawer); }
+:root.vt-side::view-transition-old(*), :root.vt-side::view-transition-new(*) { height: 100%; animation-duration: 240ms; animation-timing-function: ease; }
+:root.vt-side::view-transition-group(side-panel) { overflow: clip; border-right: 1px solid var(--line); }
+:root.vt-side::view-transition-old(side-panel), :root.vt-side::view-transition-new(side-panel) { width: auto; }
+:root.vt-side::view-transition-old(side-head), :root.vt-side::view-transition-new(side-head) { width: auto; }
 :root.vt-morph::view-transition-group(root) { animation-duration: 320ms; }
 ::view-transition-group(np-art), ::view-transition-group(sys-morph) {
   animation-duration: 460ms; animation-timing-function: var(--ease-drawer);

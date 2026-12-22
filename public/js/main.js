@@ -24,7 +24,7 @@ import { initAmbient } from "./ambient.js";
 import { mountTimers, openTimers, startTimer } from "./timers.js";
 import { openMixer } from "./mixer.js";
 import { watchRest, openRest } from "./rest.js";
-import { morphOpen } from "./morph.js";
+import { morphOpen, morphSide } from "./morph.js";
 import { setMic } from "./audio.js";
 import { smartOptimistic } from "./live-tiles.js";
 import { minutesText } from "./action-types.js";
@@ -202,7 +202,7 @@ function brandEl() {
 }
 
 function sideToggle() {
-  const el = h("button", { class: "side-toggle fx", type: "button", onClick: () => setPref("sideMini", !state.prefs.sideMini) });
+  const el = h("button", { class: "side-toggle fx", type: "button", onClick: () => morphSide(() => setPref("sideMini", !state.prefs.sideMini)) });
   const paint = () => {
     const mini = Boolean(state.prefs.sideMini);
     const label = mini ? tr("Rozwiń panel boczny") : tr("Zwiń panel boczny do ikon");
