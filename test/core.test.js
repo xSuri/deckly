@@ -911,7 +911,7 @@ test("wydania: podpis RSA-SHA384, porównanie wersji, pliki nigdy w paczce", () 
   assert.equal(rel.compareVersions("2.10.0", "2.9.9"), 1);
   assert.equal(rel.compareVersions("2.0", "2.0.0"), 0);
   assert.equal(rel.compareVersions("1.9.9", "2.0.0"), -1);
-  for (const f of ["config.json", "config.smarthome.json", "config.bak.json", "deck.log", ".env", "klucz.pem"]) assert.ok(rel.blocked(f), f);
+  for (const f of ["config.json", "config.smarthome.json", "config.bak.json", "config-backups", "deck.log", ".env", "klucz.pem"]) assert.ok(rel.blocked(f), f);
   for (const f of ["config.default.json", "server.js", "app.json"]) assert.ok(!rel.blocked(f), f);
 });
 
@@ -2943,6 +2943,63 @@ test("bez dobrej kopii ustawienia zaczynają się od nowa, a oba uszkodzone plik
   }
 });
 
+test("gdy plik ustawień i jego kopia są uszkodzone, wracają strony z kopii z datą, ale bez PIN-u", () => {
+  const box = configIn({ "config.json": savedConfig("Salon") });
+  try {
+    box.store.backups.save(box.store.load(), "manual");
+    const fs = require("fs");
+    fs.writeFileSync(box.store.CONFIG_PATH, "{");
+    fs.writeFileSync(box.store.CONFIG_PATH.replace(".json", ".bak.json"), "null");
+    const cfg = box.store.load();
+    assert.equal(cfg.settings.name, "Salon");
+    assert.equal(cfg.pages[0].name, "Dom");
+    assert.equal(cfg.settings.pinHash, undefined);
+    assert.equal(box.store.recovery().from, "dated");
+    assert.equal(box.read("config.json").pages[0].name, "Dom");
+  } finally {
+    box.remove();
+  }
+});
+
+test("kopie z datą: jedna dziennie, bez PIN-u, bez powtórek, najstarsze znikają", () => {
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const { Backups, KEEP } = require("../lib/backups");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-kopie-"));
+  let clock = new Date(2026, 11, 1, 12).getTime();
+  const copies = new Backups({ dir: path.join(root, "kopie"), write: (file, text) => fs.writeFileSync(file, text), now: () => clock });
+  const cfg = (name, extra = {}) => ({ settings: { name, pinHash: "aa", pinSalt: "bb", guest: { pinHash: "cc" }, port: 1 }, pages: [{ id: "p", name: "P", buttons: [{ id: "b" }] }], schedules: [{ id: "s", ...extra }] });
+  try {
+    assert.deepEqual(copies.list(), []);
+    assert.equal(copies.daily(cfg("A")).created, true);
+    assert.equal(copies.daily(cfg("B")), null, "druga zmiana tego samego dnia");
+    const [only] = copies.list();
+    assert.deepEqual([only.kind, only.pages, only.buttons, only.schedules], ["day", 1, 1, 1]);
+    assert.doesNotMatch(fs.readFileSync(path.join(copies.dir, `${only.id}.json`), "utf8"), /pin|"port"|guest/i);
+    clock += 864e5;
+    assert.equal(copies.daily(cfg("A", { lastRun: 5 })), null, "sam czas uruchomienia to nie zmiana");
+    assert.equal(copies.save(cfg("A"), "manual").created, true);
+    assert.equal(copies.save(cfg("A"), "manual").created, false);
+    assert.equal(copies.save(cfg("C"), "manual").created, true, "ta sama milisekunda");
+    for (let i = 0; i < KEEP.day + 5; i++) {
+      clock += 864e5;
+      assert.equal(copies.daily(cfg(`dzień ${i}`)).created, true);
+    }
+    const days = copies.list().filter((c) => c.kind === "day");
+    assert.equal(days.length, KEEP.day);
+    assert.equal(copies.read(days[0].id).data.settings.name, `dzień ${KEEP.day + 4}`);
+    assert.equal(copies.list().filter((c) => c.kind === "manual").length, 2);
+    fs.writeFileSync(path.join(copies.dir, `${clock + 1}-day.json`), "{ urwane");
+    fs.writeFileSync(path.join(copies.dir, "obcy.json"), "{}");
+    assert.equal(copies.list().length, KEEP.day + 2);
+    assert.equal(copies.latest("day").id, days[0].id);
+    for (const id of ["../config", "obcy", "", `${clock + 1}-day`]) assert.equal(copies.read(id), null, id);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("zapis nie nadpisuje dobrej kopii uszkodzonym plikiem, a brak pliku i znacznik BOM to nie uszkodzenie", () => {
   const fs = require("fs");
   const box = configIn({ "config.json": `\uFEFF${savedConfig("Notatnik")}` });
@@ -3336,6 +3393,58 @@ test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", asy
     const now = await call("GET");
     assert.equal(now.config.pages[0].name, "Z komputera");
     assert.equal(now.rev, pc.rev);
+  });
+});
+
+test("przywrócenie kopii wraca strony, zostawia PIN i najpierw zapisuje obecny panel", async () => {
+  const path = require("path");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ base }) => {
+    let pin = "";
+    const call = async (method, url, body, rev) => {
+      const r = await fetch(`${base}/api${url}`, { method, headers: { "content-type": "application/json", ...(pin && { "x-pin": pin }), ...(rev && { "x-config-rev": rev }) }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const names = (res) => res.config.pages.map((p) => p.name);
+    const first = await call("GET", "/config");
+    assert.deepEqual((await call("GET", "/backups")).backups, []);
+    const file = await call("GET", "/export");
+    const only = { ...first.config, pages: [{ ...first.config.pages[0], name: "Tylko ta" }], schedules: [] };
+    const cut = await call("PUT", "/config", only, first.rev);
+    assert.deepEqual(names(cut), ["Tylko ta"]);
+    const [day] = (await call("GET", "/backups")).backups;
+    assert.deepEqual([day.kind, day.pages], ["day", first.config.pages.length]);
+    assert.deepEqual(Object.keys(day).sort(), ["at", "buttons", "id", "kind", "pages", "schedules"]);
+
+    await call("POST", "/pin", { pin: "4321" });
+    pin = "4321";
+    assert.equal((await call("POST", "/backups/restore", { id: day.id }, first.rev)).status, 409, "stara wersja układu");
+    assert.equal((await call("POST", "/backups/restore", { id: "../config" }, cut.rev)).status, 404);
+    assert.equal((await call("POST", "/backups/restore", {}, cut.rev)).status, 404);
+    assert.equal((await call("POST", "/backups/restore", { data: { pages: [] } }, cut.rev)).status, 400);
+    assert.deepEqual(names(await call("GET", "/config")), ["Tylko ta"]);
+
+    const back = await call("POST", "/backups/restore", { id: day.id }, cut.rev);
+    assert.equal(back.status, 200);
+    assert.deepEqual(names(back), names(first));
+    assert.equal(back.config.schedules.length, first.config.schedules.length);
+    assert.equal(back.config.settings.pinSet, true);
+    const list = (await call("GET", "/backups")).backups;
+    assert.deepEqual(list.map((b) => b.kind), ["before", "day"]);
+    const undone = await call("POST", "/backups/restore", { id: list[0].id }, back.rev);
+    assert.deepEqual(names(undone), ["Tylko ta"]);
+    const imported = await call("POST", "/backups/restore", { data: { settings: file.settings, pages: file.pages, schedules: file.schedules } }, undone.rev);
+    assert.deepEqual(names(imported), names(first));
+
+    const made = await call("POST", "/backups", {});
+    assert.deepEqual([made.created, made.backups[0].kind], [true, "manual"]);
+    assert.equal((await call("POST", "/backups", {})).created, false);
+    await call("POST", "/guest", { pin: "5555", pages: [first.config.pages[0].id] });
+    pin = "5555";
+    assert.equal((await call("GET", "/backups")).status, 403);
+    assert.equal((await call("POST", "/backups/restore", { id: day.id }, imported.rev)).status, 403);
+    pin = "";
+    assert.equal((await call("GET", "/backups")).status, 401);
   });
 });
 
