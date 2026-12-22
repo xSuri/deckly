@@ -51,7 +51,7 @@ const { createTouchpad } = require("./lib/touchpad");
 const { SecureServer } = require("./lib/secure-server");
 const diagnostics = require("./lib/diagnostics");
 const { imageType } = require("./lib/platform/exec");
-const { RESTART_CODE, createLogin } = require("./lib/login");
+const { RESTART_CODE } = require("./lib/login");
 const i18n = require("./lib/i18n");
 
 const { tr, N, lang } = i18n;
@@ -1006,9 +1006,8 @@ api.get("/system/needs", async (req, res) => {
 });
 
 api.get("/diagnostics", async (req, res) => {
-  const dir = desktop.dataDir();
-  const login = !TRAY && process.platform !== "win32" ? createLogin() : null;
-  const [needs, log] = await Promise.all([pc.needs().catch(() => ({ items: [] })), diagnostics.readLog({ dir, login })]);
+  if (overLimit(req, res)) return;
+  const [needs, log] = await Promise.all([pc.needs().catch(() => ({ items: [] })), diagnostics.serviceLog({ dir: desktop.dataDir(), tray: TRAY })]);
   const hostname = os.hostname();
   const text = diagnostics.report({
     version: pkg.version,

@@ -97,7 +97,9 @@ test("diagnostyka: trasa działa dla administratora, gość jej nie dostaje", as
     assert.equal((await call("GET", "/diagnostics")).status, 401);
     const { status, text } = await call("GET", "/diagnostics", "4821");
     assert.equal(status, 200);
-    assert.match(text, new RegExp(`^Deckly ${require("../package.json").version.replace(/\./g, "\\.")}, `));
+    assert.ok(text.startsWith(`Deckly ${require("../package.json").version}, `), text.slice(0, 40));
     for (const secret of ["4821", "5555", os.hostname(), os.userInfo().username]) if (secret.length > 3) assert.ok(!text.toLowerCase().includes(secret.toLowerCase()), "wyciekła prywatna wartość");
+    const many = await Promise.all(Array.from({ length: 80 }, () => call("GET", "/diagnostics", "4821")));
+    assert.ok(many.some((r) => r.status === 429));
   });
 });
