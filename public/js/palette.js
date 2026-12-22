@@ -10,7 +10,7 @@ let open = null;
 let commands = [];
 
 export function setCommands(list) {
-  commands = list;
+  commands = list.filter(Boolean);
 }
 
 const USAGE_KEY = "deckly-usage";
