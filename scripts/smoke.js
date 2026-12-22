@@ -104,13 +104,13 @@ function loadPlatforms(node, dir) {
   if (result.status !== 0) throw new Error(`Test rozruchu: nie wczytują się moduły systemów\n${result.stderr}`);
 }
 
-async function withServer({ dir, node = process.execPath }, work) {
+async function withServer({ dir, node = process.execPath, env = {} }, work) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-smoke-"));
   for (const name of ["data", "roaming", "local"]) fs.mkdirSync(path.join(home, name));
   const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const state = { exited: false, code: null, log: "" };
-  const child = spawn(node, ["-e", LOCAL_ONLY], { cwd: dir, env: isolatedEnv(dir, home, port), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+  const child = spawn(node, ["-e", LOCAL_ONLY], { cwd: dir, env: { ...isolatedEnv(dir, home, port), ...env }, windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
   const closed = new Promise((resolve) => {
     child.on("error", (err) => Object.assign(state, { exited: true, code: err.message }));
     child.on("close", (code) => resolve(Object.assign(state, { exited: true, code })));

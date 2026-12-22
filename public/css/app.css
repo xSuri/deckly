@@ -1470,7 +1470,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
   .topbar .player-btn.is-live { display: none; }
 }
 
-@media (min-width: 1000px) and (max-width: 1279px) { :root { --side-w: 228px; } .app { column-gap: 20px !important; } .topbar::before { left: -20px !important; } .side-date { display: none; } .mp--side .mp-next { display: none; } }
+@media (min-width: 1000px) and (max-width: 1279px) { .app { --side-w: 228px; column-gap: 20px !important; } .topbar::before { left: -20px !important; } .side-date { display: none; } .mp--side .mp-next { display: none; } }
 @media (min-width: 1000px) {
   .app {
     display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); grid-template-rows: auto 1fr;

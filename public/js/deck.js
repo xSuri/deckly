@@ -181,6 +181,8 @@ function layoutGrid({ flipTiles = true } = {}) {
   paintGuides();
 }
 
+export const settleGrid = () => layoutGrid({ flipTiles: false });
+
 function spanFor(size, { widget = false, cols = state.cols || 4 } = {}) {
   const [w, hgt] = parseSize(size);
   if (widget && cols <= 3 && w >= 2 && w < cols) return [cols, hgt];

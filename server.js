@@ -42,6 +42,8 @@ const taskbar = require("./lib/taskbar");
 const flyout = require("./lib/flyout");
 const fmt = require("./lib/fmt");
 const { Updater } = require("./lib/updater");
+const { AppUpdate, runUpdateCommand } = require("./lib/app-update");
+const { UnixInstall } = require("./lib/unix-install");
 const { Host, pageFromPath } = require("./lib/host");
 const x509 = require("./lib/x509");
 const { PushService } = require("./lib/webpush");
@@ -1090,6 +1092,12 @@ api.delete("/devices/:id", (req, res) => {
   res.json({ ok: true });
 });
 
+api.post("/app/update", (req, res) => {
+  if (overLimit(req, res)) return;
+  if (!appUpdate.run()) return res.status(404).json({ ok: false, error: tr("Nie ma teraz nowej wersji do zainstalowania") });
+  res.json({ ok: true, update: appUpdate.snapshot() });
+});
+
 api.post("/app/quit", (req, res) => {
   if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("Deckly można zamknąć tylko na komputerze z panelem") });
   const restart = req.body?.restart === true;
@@ -1256,9 +1264,10 @@ wss.on("connection", (ws, req) => {
     else if (msg && msg.type === "viz" && ws.pingLimiter.take("viz")) viz.want(ws, msg.on === true);
   });
   if (role === "admin") services.poll().catch(() => {});
-  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available };
+  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
   if (role === "guest") {
     delete snap.viz;
+    delete snap.update;
     delete snap.claude;
     delete snap.codex;
     delete snap.notices;
@@ -1551,7 +1560,7 @@ function startTray() {
   });
   host.on("stop", ({ reason }) => shutdown({ fromHost: true, reason }));
   host.on("update", ({ version }) => {
-    if (/^\d+(\.\d+){1,3}$/.test(String(version))) restartWhenIdle([tr`wersja ${version}`]);
+    if (appUpdate.offer(version)) console.log(`   ${tr`Wersja ${version} jest gotowa. Zainstaluje ją przycisk w panelu albo następne uruchomienie Deckly.`}`);
   });
   host.on("lost", () => shutdown({ fromHost: true, reason: "quit" }));
   host.lang(lang());
@@ -1949,6 +1958,23 @@ function restartWhenIdle(files) {
   shutdown({ restart: true });
 }
 
+const unixCopy = host || process.platform === "win32" ? null : new UnixInstall();
+
+function restartIntoUpdate() {
+  return new Promise(() => {
+    const go = () => (inflight > 0 ? setTimeout(go, 500) : shutdown({ restart: true }));
+    setTimeout(go, 300);
+  });
+}
+
+const appUpdate = new AppUpdate({
+  version: pkg.version,
+  everyHours: require("./app.json").update?.intervalHours,
+  find: unixCopy?.installed ? () => unixCopy.latest() : null,
+  install: host ? restartIntoUpdate : () => runUpdateCommand({ dir: desktop.dataDir() }).then(() => appUpdate.set(null)),
+  onChange: (update) => sendAdmins({ type: "update", update }),
+});
+
 const updater =
   process.env.DECK_WATCH === "0" || host?.mode === "installed" || process.env.APP_HOST_MODE === "installed"
     ? null
@@ -1984,6 +2010,7 @@ server.on("error", async (err) => {
 function stopAll() {
   keepAgent();
   updater?.stop();
+  appUpdate.stop();
   automations.stop();
   fans.close();
   clearTimeout(restartWait);
@@ -2039,6 +2066,7 @@ function onListening() {
   scheduler.start();
   automations.start();
   updater?.start();
+  appUpdate.start();
   if (host) startTray();
   else if (!pc.can.tray) autostart.refresh().catch(() => {});
   adminAutostart();

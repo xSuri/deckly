@@ -2403,5 +2403,19 @@
  "Zgłoś na GitHubie": "Report on GitHub",
  "Do wklejenia w zgłoszeniu problemu": "To paste into a problem report",
  "Deckly usuwa stąd PIN, klucze, adresy sieciowe, nazwę komputera, nazwę użytkownika i ścieżki folderów. Zgłoszenia są publiczne, więc przejrzyj tekst przed wklejeniem.": "Deckly removes the PIN, keys, network addresses, computer name, user name and folder paths. Reports are public, so read the text before you paste it.",
- "Nie udało się zebrać danych. {0}": "Could not collect the data. {0}"
+ "Nie udało się zebrać danych. {0}": "Could not collect the data. {0}",
+ "Masz już Deckly {0}": "You now have Deckly {0}",
+ "Instaluję…": "Installing…",
+ "Aktualizacja": "Update",
+ "Co nowego": "What's new",
+ "Trwające minutniki się skasują.": "Running timers will be cleared.",
+ "Deckly zainstaluje nową wersję i uruchomi się ponownie. Panel wróci sam za chwilę. Strony i ustawienia zostają.": "Deckly installs the new version and restarts. The panel comes back on its own in a moment. Your pages and settings stay.",
+ "Zainstaluj teraz": "Install now",
+ "Później": "Later",
+ "Aktualizacja się nie udała": "The update did not work",
+ "Instaluję wersję {0}": "Installing version {0}",
+ "Zainstaluj wersję {0}": "Install version {0}",
+ "Ostatnia próba się nie udała. {0}": "The last attempt did not work. {0}",
+ "Deckly {0} jest gotowy": "Deckly {0} is ready",
+ "Wersja {0} nie wystartowała. Działa dalej {1}.": "Version {0} did not start. {1} keeps running."
 }

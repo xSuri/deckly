@@ -7,7 +7,7 @@ const RULES = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"];
 const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex"];
 const WINDOWS = [
   ["connect", "openConnect"], ["mixer", "openMixer"], ["palette", "openPalette"], ["schedules", "openSchedules"], ["timers", "openTimers"], ["history", "openHistory"],
-  ["agents", "openAgent"], ["sysmon", "openSysMonitor"], ["clipboard", "openClipboard"], ["apps", "openAppPicker"], ["editor", "openNewPageDialog"], ["diagnostics", "openDiagnostics"],
+  ["agents", "openAgent"], ["sysmon", "openSysMonitor"], ["clipboard", "openClipboard"], ["apps", "openAppPicker"], ["editor", "openNewPageDialog"], ["diagnostics", "openDiagnostics"], ["update", "openUpdate"],
 ];
 const DEVICES = [
   ["a computer", "dark", { viewport: { width: 1280, height: 800 } }],
@@ -33,6 +33,7 @@ for (const [name, theme, device] of DEVICES) {
       const { page } = await open({ device });
       await page.evaluate(async (t) => (await import("/js/state.js")).setPref("theme", t), theme);
       await page.evaluate(source);
+      await page.evaluate(async () => (await import("/js/update.js")).setUpdate({ version: "99.0.0", state: "ready" }));
       const found = await scan(page, "panel");
       await page.evaluate(async () => (await import("/js/deck.js")).goToPage(1));
       found.push(...(await scan(page, "widgets")));
