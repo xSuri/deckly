@@ -52,8 +52,7 @@ panelTest(
 );
 
 for (const [lang, settings] of [["pl", "Ustawienia"], ["en", "Settings"], ["de", "Einstellungen"]]) {
-  panelTest(`every settings tab opens (${lang})`, async ({ base, open }) => {
-    await call(base, "POST", "/lang", { lang });
+  panelTest(`every settings tab opens (${lang})`, async ({ open }) => {
     const { page } = await open();
     await openSettings(page);
     await topDialog(page).getByText(settings, { exact: true }).first().waitFor();
@@ -65,7 +64,7 @@ for (const [lang, settings] of [["pl", "Ustawienia"], ["en", "Settings"], ["de",
       const name = (await tabs.nth(i).innerText()).trim();
       await page.locator(".set-body .set-section").first().waitFor({ timeout: 5000 }).catch(() => assert.fail(`pusta zakładka ${name}`));
     }
-  });
+  }, { lang });
 }
 
 panelTest("a look changed on the device stays after a reload", async ({ open }) => {

@@ -35,7 +35,6 @@ for (const on of ["webkit", "chromium"]) {
 
 for (const [lang, backup] of [["pl", "Kopia"], ["de", "Sicherung"]]) {
   panelTest(`phone: nothing sticks out sideways at 320 px (${lang})`, async ({ base, open }) => {
-    await call(base, "POST", "/lang", { lang });
     await call(base, "POST", "/backups", {});
     const { page } = await open({ device: { viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true } });
     const wide = () => page.evaluate(() => {
@@ -47,5 +46,5 @@ for (const [lang, backup] of [["pl", "Kopia"], ["de", "Sicherung"]]) {
     await page.locator(".bk-row").first().waitFor();
     await page.waitForTimeout(500);
     assert.equal(await wide(), 0, "kopie zapasowe");
-  });
+  }, { lang });
 }

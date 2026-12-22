@@ -64,9 +64,10 @@ async function openPanel(base, opened, { on = "chromium", device = { viewport: {
   return { page, actions };
 }
 
-function panelTest(name, work, { onboarded = true, edit = () => {} } = {}) {
+function panelTest(name, work, { lang = "pl", onboarded = true, edit = () => {} } = {}) {
   test(name, { timeout: 60000 }, () =>
     withServer({ dir: ROOT }, async ({ base }) => {
+      await call(base, "POST", "/lang", { lang });
       await editConfig(base, (config) => {
         config.settings.onboarded = onboarded;
         edit(config);
