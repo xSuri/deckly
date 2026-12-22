@@ -125,7 +125,7 @@ export function galleryPicker({ onPick }) {
       h("span", { class: "gal-count", "aria-hidden": "true" }, icon("plus"), String(p.buttons.length))
     )
   );
-  const el = h("div", { class: "gal", role: "list" }, cards);
+  const el = h("div", { class: "gal" }, cards);
   requestAnimationFrame(() =>
     cards.forEach((c, i) =>
       animate(c, [{ opacity: 0, transform: "translateY(10px) scale(0.98)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 40 + i * 45, easing: EASE.out, fill: "backwards" })

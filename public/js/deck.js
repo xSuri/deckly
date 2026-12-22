@@ -53,7 +53,7 @@ export function renderTabs() {
         h("span", { class: "tab-name", text: p.name })
       )
     );
-    const add = state.editing ? h("button", { class: "tab add", type: "button", "aria-label": tr("Nowa strona"), onClick: () => openNewPageDialog() }, icon("plus"), vertical ? h("span", { class: "tab-name", text: tr("Nowa strona") }) : null) : null;
+    const add = state.editing ? h("button", { class: "tab add", type: "button", role: "tab", "aria-selected": "false", "aria-label": tr("Nowa strona"), onClick: () => openNewPageDialog() }, icon("plus"), vertical ? h("span", { class: "tab-name", text: tr("Nowa strona") }) : null) : null;
     host.replaceChildren(ind, ...tabs, add || "");
     placeIndicator(host, false);
   }
@@ -358,7 +358,7 @@ function tileFor(b, i) {
   const hidden = hiddenHere(b.id);
   const tile = h("div", {
     class: `tile${isWidget ? " tile--widget" : ""}${b.appIcon ? " tile--app" : ""}${hidden ? " is-hidden-here" : ""}`,
-    role: isWidget ? "group" : "button",
+    role: isWidget || state.editing ? "group" : "button",
     tabindex: "0",
     "aria-label": isWidget ? label || ACTION_TYPES.widget.label : label,
     "aria-description": desc && desc !== label ? desc : null,

@@ -181,6 +181,13 @@ export function agentWidget(id) {
   const mini = h("button", { class: "cl-mini fx", type: "button", "aria-label": voice.open, onClick: open }, icon("bot"), miniN, miniL);
   const el = h("div", { class: "widget w-agent", "data-agent": id }, head, limits, setup, list, empty, mini);
   const rows = new Map();
+  const reach = () => (list.scrollHeight > list.clientHeight + 1 ? list.setAttribute("tabindex", "0") : list.removeAttribute("tabindex"));
+  let listed = -1;
+  list.addEventListener("keydown", (e) => {
+    if (e.target !== list || state.editing) return;
+    const room = e.key === "ArrowDown" ? list.scrollHeight - list.clientHeight - list.scrollTop : e.key === "ArrowUp" ? list.scrollTop : 0;
+    if (room > 1) e.stopPropagation();
+  });
 
   function paint() {
     const c = snapOf(id);
@@ -193,6 +200,8 @@ export function agentWidget(id) {
     five.set(second.w, second.name, u?.meter);
     week.set(u?.week || null, limitLabel(u?.week, true), u?.meter);
     paintSessions(list, rows, c.sessions, voice);
+    if (listed !== c.sessions.length) requestAnimationFrame(reach);
+    listed = c.sessions.length;
     el.classList.toggle("is-empty", !c.sessions.length);
     setText(empty.firstChild, !c.installed ? voice.missing : off ? tr("Codex jest wyłączony w Deckly") : tr("Brak otwartych sesji"));
     const active = c.counts.busy + c.counts.waiting;
@@ -205,7 +214,9 @@ export function agentWidget(id) {
   }
 
   const stopModes = sizeModes(el, (w, hgt) => (w < 170 || hgt < 70 ? "mini" : hgt < 150 ? "bar" : "list"));
-  const offs = [on(`live:${id}`, paint), onTick(() => el.isConnected && paint()), stopModes];
+  const resized = new ResizeObserver(reach);
+  resized.observe(list);
+  const offs = [on(`live:${id}`, paint), onTick(() => el.isConnected && paint()), stopModes, () => resized.disconnect()];
   paint();
   return { el, destroy: () => offs.forEach((f) => f()) };
 }

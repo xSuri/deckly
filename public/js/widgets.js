@@ -208,7 +208,7 @@ function nowPlayingWidget() {
   const srcIco = h("span", { class: "np-src-ico" });
   const srcName = h("span", { class: "np-src-name" });
   const srcChev = icon("chevrons-up-down");
-  const app = h("button", { class: "np-app", type: "button", "data-tip": tr("Wybierz aplikację") }, srcIco, srcName, srcChev);
+  const app = h("button", { class: "np-app", type: "button", "aria-description": tr("Wybierz aplikację"), "data-tip": tr("Wybierz aplikację") }, srcIco, srcName, srcChev);
   const title = h("div", { class: "np-title" });
   const artist = h("div", { class: "np-artist" });
   const pos = h("span", { text: "0:00" });
