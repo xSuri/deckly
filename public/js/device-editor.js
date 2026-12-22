@@ -1,9 +1,11 @@
-import { h, icon, debounce, haptic, plural, timeAgo } from "./utils.js";
+import { h, icon, animate, debounce, haptic, plural, timeAgo } from "./utils.js";
 import { state, on, pages, DEVICE_ID } from "./state.js";
 import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { createSegmented, toggleRow } from "./ui/controls.js";
 import { sortable, settle } from "./ui/reorder.js";
+import { openMenu } from "./ui/popover.js";
+import { saveMark } from "./ui/save-mark.js";
 import { pageIconName, buttonIconName } from "./glyphs.js";
 import { describeAction, actionIcon } from "./action-types.js";
 import { listDevices, patchDevice, removeDevice, defaultsFor } from "./device.js";
@@ -81,14 +83,21 @@ export async function openDeviceEditor(id) {
   const here = id === DEVICE_ID;
   const defaults = defaultsFor(d.kind);
   let pending = {};
+  let saving = 0;
+  const mark = saveMark();
 
   const flush = debounce(async () => {
     const body = pending;
     pending = {};
     if (!Object.keys(body).length) return;
+    saving += 1;
     try {
       d = await patchDevice(id, body);
+      saving -= 1;
+      if (!saving && !Object.keys(pending).length) mark.saved();
     } catch (err) {
+      saving -= 1;
+      mark.clear();
       toast(tr("Nie udało się zapisać ustawień urządzenia"), { type: "err", detail: err.message });
     }
   }, 350);
@@ -97,6 +106,7 @@ export async function openDeviceEditor(id) {
     if (patch.pages) pending.pages = { ...(pending.pages || {}), ...patch.pages };
     if (patch.hidden) pending.hidden = patch.hidden;
     if (patch.name !== undefined) pending.name = patch.name;
+    mark.saving();
     flush();
   };
 
@@ -120,6 +130,8 @@ export async function openDeviceEditor(id) {
   const lookPane = h("div", { class: "dev-pane" }, ...deps.look(here ? { here: true, editor: true } : { get, set, here: false, kind: d.kind, editor: true }).filter(Boolean));
   const panes = { pages: pagesPane, tiles: tilesPane, look: lookPane };
   const host = h("div", { class: "dev-panes" }, pagesPane);
+  const order = Object.keys(panes);
+  let tab = "pages";
   const seg = createSegmented({
     full: true,
     label: tr("Co ustawić"),
@@ -130,14 +142,17 @@ export async function openDeviceEditor(id) {
       { value: "look", label: tr("Wygląd"), icon: "palette" },
     ],
     onChange: (v) => {
+      const side = order.indexOf(v) > order.indexOf(tab) ? 1 : -1;
+      tab = v;
       host.replaceChildren(panes[v]);
       host.closest(".dlg-body")?.scrollTo({ top: 0 });
+      animate(panes[v], [{ opacity: 0, transform: `translateX(${side * 8}px)` }, { opacity: 1, transform: "none" }], { duration: 180 });
     },
   });
 
   function buildPagesPane() {
     const list = h("div", { class: "list pages-list dev-pages" });
-    const order = toggleRow({
+    const ownOrder = toggleRow({
       title: tr("Własna kolejność stron"),
       desc: tr("Wyłączona: strony idą w tej samej kolejności co na komputerze"),
       iconName: "arrow-down-up",
@@ -147,6 +162,51 @@ export async function openDeviceEditor(id) {
         send({ pages: { order: d.pages.order } });
         paint();
       },
+    });
+    const move = (pageId, to, dropRect) => {
+      const ids = orderedPages(d).map((p) => p.id);
+      const from = ids.indexOf(pageId);
+      const target = Math.max(0, Math.min(ids.length - 1, to));
+      if (from < 0 || from === target) return;
+      const row = () => list.querySelector(`.dev-page[data-page="${CSS.escape(pageId)}"]`);
+      const rect = dropRect || row()?.getBoundingClientRect();
+      ids.splice(from, 1);
+      ids.splice(target, 0, pageId);
+      d.pages.order = ids;
+      send({ pages: { order: ids } });
+      haptic(10);
+      paint();
+      settle(row(), rect);
+    };
+    const grip = (p) => h("button", { class: "drag-handle li-grip", type: "button", "aria-haspopup": "menu", "aria-label": tr`Kolejność strony ${p.name}`, "data-tip": tr("Przeciągnij albo kliknij, aby zmienić kolejność") }, icon("grip-vertical"));
+    const gripOf = (pageId) => list.querySelector(`.dev-page[data-page="${CSS.escape(pageId)}"] .li-grip`);
+    const orderMenu = (pageId) => {
+      const ids = orderedPages(d).map((p) => p.id);
+      const i = ids.indexOf(pageId);
+      const last = ids.length - 1;
+      const go = (to) => () => {
+        move(pageId, to);
+        gripOf(pageId)?.focus({ preventScroll: true });
+      };
+      if (last < 1) return;
+      openMenu(gripOf(pageId), [
+        i > 0 ? { label: tr("Wyżej"), iconNode: icon("chevron-up"), onClick: go(i - 1) } : null,
+        i < last ? { label: tr("Niżej"), iconNode: icon("chevron-down"), onClick: go(i + 1) } : null,
+        i > 1 ? { label: tr("Na początek"), iconNode: icon("chevrons-up"), onClick: go(0) } : null,
+        i < last - 1 ? { label: tr("Na koniec"), iconNode: icon("chevrons-down"), onClick: go(last) } : null,
+      ]);
+    };
+    list.addEventListener("click", (e) => {
+      const page = e.target.closest(".li-grip")?.closest(".dev-page");
+      if (page) orderMenu(page.dataset.page);
+    });
+    list.addEventListener("keydown", (e) => {
+      const page = e.target.closest(".li-grip")?.closest(".dev-page")?.dataset.page;
+      const step = { ArrowUp: -1, ArrowDown: 1, Home: -Infinity, End: Infinity }[e.key];
+      if (!page || !step) return;
+      e.preventDefault();
+      move(page, orderedPages(d).findIndex((p) => p.id === page) + step);
+      gripOf(page)?.focus({ preventScroll: true });
     });
     const paint = () => {
       const own = Boolean(d.pages.order?.length);
@@ -160,7 +220,7 @@ export async function openDeviceEditor(id) {
           return h(
             "div",
             { class: `list-item dev-page${shown ? "" : " is-off"}`, dataset: { page: p.id } },
-            own ? h("span", { class: "drag-handle li-grip", "aria-hidden": "true", "data-tip": tr("Przeciągnij, aby zmienić kolejność") }, icon("grip-vertical")) : null,
+            own ? grip(p) : null,
             h("span", { class: "li-icon" }, icon(pageIconName(p))),
             h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: start ? tr("Otwiera się na start") : shown ? `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` : tr("Ukryta na tym urządzeniu") })),
             h(
@@ -210,16 +270,8 @@ export async function openDeviceEditor(id) {
       axis: "y",
       handle: ".li-grip",
       enabled: () => Boolean(d.pages.order?.length),
-      onMove: (from, to, dropRect) => {
-        const ids = orderedPages(d).map((p) => p.id);
-        const [moved] = ids.splice(from, 1);
-        ids.splice(to, 0, moved);
-        d.pages.order = ids;
-        send({ pages: { order: ids } });
-        haptic(10);
-        paint();
-        settle(list.querySelector(`.dev-page[data-page="${CSS.escape(moved)}"]`), dropRect);
-      },
+      onMove: (from, to, dropRect) => move(orderedPages(d)[from].id, to, dropRect),
+      onTap: (el) => orderMenu(el.dataset.page),
     });
     const auto = toggleRow({
       title: tr("Strona podąża za programem"),
@@ -232,7 +284,7 @@ export async function openDeviceEditor(id) {
       "div",
       { class: "dev-pane" },
       deps.section(tr("Strony na tym urządzeniu"), tr("Przełącznik chowa stronę tylko tutaj. Domek wybiera stronę, która otwiera się na start."), list),
-      deps.section(tr("Kolejność"), "", order.el),
+      deps.section(tr("Kolejność"), "", ownOrder.el),
       here ? null : deps.section(tr("Program na komputerze"), "", auto.el)
     );
   }
@@ -335,6 +387,7 @@ export async function openDeviceEditor(id) {
       h("button", { class: "btn btn-ghost", type: "button", onClick: () => reset(c) }, icon("rotate-ccw"), tr("Przywróć domyślne")),
       d.online ? null : h("button", { class: "btn btn-ghost danger", type: "button", onClick: () => forget(c) }, icon("trash-2"), tr("Zapomnij")),
       h("span", { class: "spacer" }),
+      mark.el,
       h("button", { class: "btn btn-primary", type: "button", onClick: () => c.close() }, tr("Gotowe")),
     ].filter(Boolean),
     onClose: () => flush.flush?.(),

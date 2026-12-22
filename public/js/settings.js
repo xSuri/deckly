@@ -1,7 +1,7 @@
 import { h, icon, animate, EASE, debounce, haptic, isNarrow, stretchMove, plural, reduceMotion } from "./utils.js";
 import { sortable, settle } from "./ui/reorder.js";
 import { state, setPref, pages, emit, on, isGuest, DEVICE } from "./state.js";
-import { api, flushPendingSave, replaceConfig } from "./api.js";
+import { api, flushPendingSave, replaceConfig, settledRev } from "./api.js";
 import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { createSegmented, createSwatches, createChips, toggleRow } from "./ui/controls.js";
@@ -75,9 +75,9 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
       title,
       desc,
       iconName,
-      checked: key === "motion" ? get("motion") === "reduced" : Boolean(get(key)),
+      checked: Boolean(get(key)),
       onChange: (v) => {
-        set(key, key === "motion" ? (v ? "reduced" : "full") : v);
+        set(key, v);
         if (here) extra?.(v);
       },
     }).el;
@@ -105,6 +105,28 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
       { value: "glyph", label: tr("Symbole"), icon: "circle-dot" },
     ],
     onChange: (v) => set("iconStyle", v),
+  });
+  const glow = createSegmented({
+    full: true,
+    label: tr("Poświata"),
+    value: get("glow") || "normal",
+    options: [
+      { value: "soft", label: tr("Delikatna") },
+      { value: "normal", label: tr("Zwykła") },
+      { value: "strong", label: tr("Mocna") },
+    ],
+    onChange: (v) => set("glow", v),
+  });
+  const motion = createSegmented({
+    full: true,
+    label: tr("Ruch"),
+    value: get("motion") || "full",
+    options: [
+      { value: "reduced", label: tr("Minimalny") },
+      { value: "standard", label: tr("Standardowy") },
+      { value: "full", label: tr("Efektowny") },
+    ],
+    onChange: (v) => set("motion", v),
   });
   const idle = createSegmented({
     full: true,
@@ -154,6 +176,8 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
           t("autoPage", tr("Strona podąża za programem"), tr("Gdy na komputerze przejdziesz do programu przypisanego stronie (w oknie edycji strony), panel sam ją pokaże, a potem wróci"), "focus")
         ),
     section(tr("Ikony"), tr("Spójne ikony: neonowa płytka, kolorowa płytka albo sam symbol. Przyciski uruchamiające aplikacje mogą mieć jej prawdziwą ikonę z komputera."), iconStyle.el, unify),
+    section(tr("Poświata"), tr("Jak mocno świecą ikony i obwódki w stylu Neon."), glow.el),
+    section(tr("Ruch"), tr("Minimalny zostawia krótkie przejścia. Standardowy dodaje płynne okna i ruch ikon. Efektowny ma jeszcze iskry, fale i ruchome tło."), motion.el),
     section(tr("Odtwarzacz"), tr("Gdy gra muzyka, a nikt nie dotyka panelu, pokaż odtwarzacz na pełnym ekranie (zamknie się sam po zatrzymaniu muzyki)."), idle.el),
     section(tr("Ekran spoczynku"), tr("Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz."), rest.el, restNow ? h("div", {}, restNow) : null),
     isGuest() && here
@@ -161,6 +185,7 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
       : section(
           tr("Dodatki"),
           "",
+          kind === "phone" ? null : t("sideMini", tr("Wąski panel boczny"), tr("Same ikony stron i więcej miejsca na kafelki. Działa na szerokim ekranie."), "chevrons-left"),
           kind === "desktop" ? null : t("strip", tr("Pasek pracy"), tr("Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera"), "bot"),
           t("miniFloat", tr("Pływający miniodtwarzacz"), tr("Gdy gra muzyka, mały odtwarzacz nad dokiem (telefon, tablet i wąskie okno)"), "music")
         ),
@@ -172,7 +197,6 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
       touch ? t("holdConfirm", tr("Przytrzymaj, aby potwierdzić"), tr("Na ekranie dotykowym przyciski z potwierdzeniem wykonują się po przytrzymaniu, bez okna „Na pewno?”"), "hand") : null,
       touch ? t("haptics", tr("Wibracje"), tr("Krótka wibracja po naciśnięciu (telefony z Androidem)"), "vibrate", (v) => v && haptic(20)) : null,
       t("sounds", tr("Dźwięki"), tr("Ciche kliknięcie i potwierdzenie"), "volume-2"),
-      t("motion", tr("Ograniczony ruch"), tr("Mniej animacji (system też może to wymusić)"), "eye-off"),
       touch ? t("wakeLock", tr("Nie wygaszaj ekranu"), tr("Ekran tabletu zostaje włączony, gdy panel jest otwarty (wymaga HTTPS albo localhost)"), "sun", () => emit("wake-lock")) : null
     ),
   ];
@@ -577,6 +601,8 @@ function tabBackup() {
     }
     if (!Array.isArray(data.pages) || !data.pages.length) return toast(tr("W pliku nie ma stron z przyciskami"), { type: "err" });
     const nb = data.pages.reduce((n, p) => n + (p.buttons?.length || 0), 0);
+    const rev = await settledRev();
+    const layout = { pages: data.pages, schedules: Array.isArray(data.schedules) ? data.schedules : [] };
     const ok = await confirmDialog({
       title: tr("Zastąpić konfigurację?"),
       message: tr`Plik zawiera ${data.pages.length} stron i ${nb} przycisków. Obecne strony i automatyzacje zostaną zastąpione (PIN zostaje bez zmian).`,
@@ -584,21 +610,32 @@ function tabBackup() {
       danger: true,
       iconName: "upload",
     });
-    if (!ok) return;
-    try {
-      const body = { ...state.config, pages: data.pages, schedules: Array.isArray(data.schedules) ? data.schedules : [] };
-      await replaceConfig(body);
-      state.pageIndex = 0;
-      emit("config", { source: "import" });
-      toast(tr("Wczytano konfigurację"), { type: "ok", icon: "upload" });
-    } catch (err) {
-      toast(tr("Plik ma błędy"), { type: "err", detail: err.message });
-    }
+    if (ok) await importLayout(layout, rev);
   });
   return [
     section(tr("Kopia zapasowa"), tr("Plik ze stronami, przyciskami i automatyzacjami (bez PIN-u)."), h("div", { class: "btn-row" }, exportBtn, importBtn, file)),
     h("div", { class: "note" }, icon("info"), h("span", { text: tr("Przy każdym zapisie poprzednia wersja trafia do kopii zapasowej (plik config.bak.json obok programu).") })),
   ];
+}
+
+async function importLayout(layout, rev) {
+  try {
+    await replaceConfig(layout, rev);
+    state.pageIndex = 0;
+    emit("config", { source: "import" });
+    toast(tr("Wczytano konfigurację"), { type: "ok", icon: "upload" });
+  } catch (err) {
+    if (!err.changedElsewhere) return toast(tr("Plik ma błędy"), { type: "err", detail: err.message });
+    const fresh = await settledRev();
+    const anyway = await confirmDialog({
+      title: tr("Panel właśnie się zmienił"),
+      message: tr("Ktoś zapisał zmiany na innym urządzeniu. Wczytanie kopii usunie także te zmiany."),
+      confirmText: tr("Wczytaj mimo to"),
+      danger: true,
+      iconName: "upload",
+    });
+    if (anyway) return importLayout(layout, fresh);
+  }
 }
 
 function tabInfo() {
@@ -773,15 +810,15 @@ export function openSettings(tab) {
       dlg.dragX = 0;
       const p = fromX / w;
       old.style.zIndex = dir > 0 ? "0" : "2";
-      const opts = { duration: dir > 0 ? 440 : 380, easing: EASE.drawer };
+      const opts = { duration: dir > 0 ? 280 : 260, easing: EASE.drawer };
       if (dir > 0) {
-        animate(body, [{ transform: "translateX(100%)" }, { transform: "none" }], opts);
+        animate(body, [{ transform: `translateX(${w}px)` }, { transform: "translateX(0px)" }], opts);
         animate(old, [{ transform: "none", opacity: 1 }, { transform: "translateX(-30%)", opacity: 0 }], opts).finished.catch(() => {}).then(() => old.remove());
       } else {
         animate(body, [{ transform: `translateX(${(-30 * (1 - p)).toFixed(1)}%)`, opacity: 0.3 + 0.7 * p }, { transform: "none", opacity: 1 }], opts);
-        animate(old, [{ transform: `translateX(${fromX}px)` }, { transform: "translateX(100%)" }], opts).finished.catch(() => {}).then(() => old.remove());
+        animate(old, [{ transform: `translateX(${fromX}px)` }, { transform: `translateX(${w}px)` }], opts).finished.catch(() => {}).then(() => old.remove());
       }
-      animate(dlg.panel.querySelector(".dlg-titles"), [{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: EASE.out });
+      animate(dlg.panel.querySelector(".dlg-titles"), [{ opacity: 0, transform: `translateX(${dir * 24}px)` }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE.out });
     } else if (dir) {
       animate(body, nav ? [{ opacity: 0, transform: `translateX(${dir * 36}px)` }, { opacity: 1, transform: "none" }] : [{ opacity: 0.35, transform: `translateY(${dir * 10}px)` }, { opacity: 1, transform: "none" }], { duration: nav ? 300 : 220, easing: EASE.out });
     }

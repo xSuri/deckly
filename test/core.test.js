@@ -3449,6 +3449,82 @@ test("wersja układu nie zależy od czasu ostatniego uruchomienia automatyzacji 
   assert.notEqual(revision(cfg), revision({ ...cfg, settings: { name: "B" } }));
 });
 
+test("dawny skrót przenosimy tylko wtedy, gdy należy do Deckly", () => {
+  const { isOurShortcut } = require("../lib/autostart");
+  const exe = "D:\\Programy\\Deckly\\Deckly.exe";
+  assert.equal(isOurShortcut({ target: "C:\\Program Files\\Elgato\\StreamDeck\\StreamDeck.exe", description: "Elgato Stream Deck" }, exe), false);
+  assert.equal(isOurShortcut({ target: "D:\\Programy\\Deckly\\Vega.exe" }, exe), true);
+  assert.equal(isOurShortcut({ target: "wscript.exe", args: "D:\\stare\\start-hidden.vbs" }, exe), true);
+  assert.equal(isOurShortcut({}, exe), false);
+});
+
+test("pliki tekstowe panelu idą spakowane, ze znacznikiem wersji i bez wychodzenia z folderu", async () => {
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const zlib = require("zlib");
+  const express = require("express");
+  const { staticText } = require("../lib/static-text");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-gzip-"));
+  const root = path.join(dir, "public");
+  fs.mkdirSync(root);
+  const body = "const a = 1;\n".repeat(400);
+  fs.writeFileSync(path.join(root, "a.js"), body);
+  fs.writeFileSync(path.join(root, "maly.js"), "1");
+  fs.writeFileSync(path.join(dir, "tajne.json"), body);
+  const app = express();
+  app.use(staticText(root));
+  app.use((req, res) => res.status(404).send("dalej"));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  const get = (url, headers = {}) =>
+    new Promise((resolve, reject) => {
+      require("http")
+        .get({ port: server.address().port, host: "127.0.0.1", path: url, headers: { "accept-encoding": "gzip", ...headers } }, (res) => {
+          const parts = [];
+          res.on("data", (c) => parts.push(c));
+          res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts) }));
+        })
+        .on("error", reject);
+    });
+  try {
+    const first = await get("/a.js");
+    assert.equal(first.headers["content-encoding"], "gzip");
+    assert.match(first.headers["content-type"], /javascript/);
+    assert.equal(zlib.gunzipSync(first.body).toString(), body);
+    assert.equal((await get("/a.js", { "if-none-match": first.headers.etag })).status, 304);
+    assert.equal((await get("/a.js", { "accept-encoding": "identity" })).status, 404, "bez gzip obsługuje zwykła droga");
+    assert.equal((await get("/maly.js")).status, 404);
+    for (const url of ["/../tajne.json", "/%2e%2e/tajne.json", "/..%2ftajne.json", "/..%5ctajne.json", "/%"]) assert.equal((await get(url)).status, 404, url);
+    fs.writeFileSync(path.join(root, "duzy.js"), body);
+    const readFile = fs.promises.readFile;
+    let reads = 0;
+    fs.promises.readFile = (...args) => (reads++, readFile(...args));
+    try {
+      await Promise.all(["/duzy.js", "/DUZY.js", "/Duzy.js", "/dUzY.js", "/duzy.js"].map((url) => get(url)));
+    } finally {
+      fs.promises.readFile = readFile;
+    }
+    assert.equal(reads, 1, "jeden plik zajmuje jedno miejsce, także przy innej wielkości liter");
+    fs.writeFileSync(path.join(root, "a.js"), `${body}zmiana`);
+    assert.match(zlib.gunzipSync((await get("/a.js")).body).toString(), /zmiana$/);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("panel: okno nie przewija się samo, wygląd zapisuje się w profilu, a rzadkie okna wczytują się dopiero przy użyciu", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", "public", f), "utf8").replace(/\r\n/g, "\n");
+  assert.match(read("css/components.css"), /dialog\.dlg \{[^}]*overflow: clip/, "WebKit przewija okno do fokusu i zabiera animację wjazdu");
+  assert.match(read("js/device.js"), /on\("prefs", [\s\S]{0,160}dirty\.add\(key\)/);
+  const lazy = [...read("js/lazy.js").matchAll(/import\("(\.\/[\w-]+\.js)"\)/g)].map((m) => m[1]);
+  assert.ok(lazy.length >= 8);
+  for (const file of ["js/main.js", "js/deck.js"]) for (const m of lazy) assert.ok(!read(file).includes(`from "${m}"`), `${file} wczytuje ${m} od razu`);
+});
+
 test("serwer startuje na czystych danych, podaje panel i powitanie na żywo, zamyka się sam", async () => {
   const path = require("path");
   const { smoke } = require("../scripts/smoke");

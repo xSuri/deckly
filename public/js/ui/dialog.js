@@ -24,17 +24,7 @@ function openOrigin(panel, from) {
   return `${Math.round(x - p.left)}px ${Math.round(y - p.top)}px`;
 }
 const underAt = (p) => `translateY(${(10 * (1 - p)).toFixed(2)}px) scale(${(0.94 + 0.06 * p).toFixed(4)})`;
-const BEHIND_X = -0.28;
-const behindAt = (p) => `${(BEHIND_X * (1 - p) * innerWidth).toFixed(1)}px 0`;
-const behindParts = () => {
-  const top = topDialog()?.querySelector(":scope > .dlg-panel");
-  if (top) return [top];
-  const app = document.getElementById("app");
-  return app ? [...app.children].filter((el) => el.getClientRects().length) : [];
-};
-const setTranslate = (els, t) => els.forEach((el) => (el.style.translate = t));
-const animateTranslate = (els, from, to, opts) => els.map((el) => animate(el, [{ translate: from }, { translate: to }], opts));
-const cancelAll = (anims) => anims.forEach((a) => a?.cancel());
+const offRight = (panel) => `translateX(${Math.ceil(panel.offsetWidth || innerWidth)}px)`;
 
 function presentation(variant, size) {
   if (variant === "center") return "center";
@@ -108,8 +98,6 @@ export function openDialog(opts = {}) {
 
   const under = page && !push ? topDialog() : null;
   const underPanel = under?.querySelector(":scope > .dlg-panel") || null;
-  const behind = push ? behindParts() : null;
-  let behindAnims = [];
 
   const ctrl = {
     el,
@@ -134,16 +122,10 @@ export function openDialog(opts = {}) {
       const from = cs.transform === "none" ? "translateY(0)" : cs.transform;
       const r0 = cs.borderTopLeftRadius || "0px";
       if (page && !push) panel.classList.add("is-moving");
-      if (behind?.length) {
-        const at = getComputedStyle(behind[0]).translate;
-        cancelAll(behindAnims);
-        setTranslate(behind, "");
-        behindAnims = reduceMotion() ? [] : animateTranslate(behind, !at || at === "none" ? behindAt(0) : at, "0px 0", { duration: 340, easing: EASE.drawer });
-      }
       const out = instant && !sheet
         ? { finished: Promise.resolve() }
         : push
-        ? animate(panel, [{ transform: from === "translateY(0)" ? "none" : from }, { transform: "translateX(100%)" }], { duration: 340, easing: EASE.drawer })
+        ? animate(panel, [{ transform: from === "translateY(0)" ? "translateX(0px)" : from }, { transform: offRight(panel) }], { duration: 260, easing: EASE.drawer, fill: "forwards" })
         : page
         ? animate(panel, [{ transform: from, borderRadius: `${r0} ${r0} 0 0` }, { borderRadius: PAGE_R, offset: 0.3 }, { transform: "translateY(100%)", borderRadius: PAGE_R }], { duration: 300, easing: EASE.drawer })
         : sheet
@@ -158,10 +140,6 @@ export function openDialog(opts = {}) {
           if (toasts) (topDialog() || document.body).append(toasts);
           el.close();
           el.remove();
-          if (behind) {
-            cancelAll(behindAnims);
-            setTranslate(behind, "");
-          }
           if (prevFocus && prevFocus.isConnected && typeof prevFocus.focus === "function") {
             prevFocus.focus({ preventScroll: true });
           }
@@ -242,11 +220,8 @@ export function openDialog(opts = {}) {
   if (push) ctrl.setBack(null);
 
   if (push) {
-    if (!instant && !reduceMotion()) {
-      animate(panel, [{ transform: "translateX(100%)" }, { transform: "none" }], { duration: 460, easing: EASE.drawer });
-      behindAnims = animateTranslate(behind, "0px 0", behindAt(0), { duration: 460, easing: EASE.drawer, fill: "forwards" });
-    } else setTranslate(behind, behindAt(0));
-    if (dismissible) enableEdgeSwipe(ctrl, { behind, getBack: () => userBack, setBehind: (t) => { cancelAll(behindAnims); behindAnims = []; setTranslate(behind, t); } });
+    if (!instant) animate(panel, [{ transform: offRight(panel) }, { transform: "translateX(0px)" }], { duration: 340, easing: EASE.drawer });
+    if (dismissible) enableEdgeSwipe(ctrl, { getBack: () => userBack });
   } else if (sheet) {
     if (!instant) {
       if (page) {
@@ -263,7 +238,7 @@ export function openDialog(opts = {}) {
     const a = animate(panel, [{ opacity: 0, transform: originAt ? "scale(0.9)" : "scale(0.96) translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: originAt ? 320 : 240, easing: EASE.out });
     Promise.resolve(a.finished).catch(() => {}).then(() => !closing && (panel.style.transformOrigin = ""));
   }
-  if (!instant) animate(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: push ? 460 : page ? 320 : 200 });
+  if (!instant) animate(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: page ? 320 : 200 });
 
   if (initialFocus && finePointer()) requestAnimationFrame(() => initialFocus.focus?.());
 
@@ -281,7 +256,7 @@ function revealBody(body) {
   });
 }
 
-function enableEdgeSwipe(ctrl, { behind, getBack, setBehind }) {
+function enableEdgeSwipe(ctrl, { getBack }) {
   const { panel, body } = ctrl;
   const edge = h("div", { class: "dlg-edge", "aria-hidden": "true" });
   panel.append(edge);
@@ -297,7 +272,6 @@ function enableEdgeSwipe(ctrl, { behind, getBack, setBehind }) {
     if (!g || e.pointerId !== g.id) return;
     g.dx = Math.max(0, e.clientX - g.x);
     g.el.style.transform = g.dx ? `translateX(${g.dx}px)` : "";
-    if (!g.back && behind.length) setBehind(behindAt(g.dx / g.w));
   });
   const end = (e) => {
     if (!g || e.pointerId !== g.id) return;
@@ -314,11 +288,7 @@ function enableEdgeSwipe(ctrl, { behind, getBack, setBehind }) {
       return;
     }
     el.style.transform = "";
-    if (behind.length && !back) setBehind(behindAt(0));
-    if (dx && !reduceMotion()) {
-      el.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 300, easing: EASE.spring });
-      if (!back) behind.forEach((b) => b.animate([{ translate: behindAt(dx / w) }, { translate: behindAt(0) }], { duration: 300, easing: EASE.spring }));
-    }
+    if (dx && !reduceMotion()) el.animate([{ transform: `translateX(${dx}px)` }, { transform: "none" }], { duration: 300, easing: EASE.spring });
   };
   edge.addEventListener("pointerup", end);
   edge.addEventListener("pointercancel", end);

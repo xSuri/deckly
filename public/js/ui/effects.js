@@ -1,7 +1,7 @@
-import { h, reduceMotion } from "../utils.js";
+import { h, reduceMotion, richMotion } from "../utils.js";
 
 export function ripple(el, e) {
-  if (reduceMotion() || !el) return;
+  if (!richMotion() || !el) return;
   const r = el.getBoundingClientRect();
   const x = (e?.clientX ?? r.left + r.width / 2) - r.left;
   const y = (e?.clientY ?? r.top + r.height / 2) - r.top;
@@ -14,7 +14,7 @@ export function ripple(el, e) {
 }
 
 export function sparks(el, { count = 10, spread = 46 } = {}) {
-  if (reduceMotion() || !el) return;
+  if (!richMotion() || !el) return;
   const r = el.getBoundingClientRect();
   const cx = r.width / 2;
   const cy = r.height / 2;
@@ -34,7 +34,7 @@ export function sparks(el, { count = 10, spread = 46 } = {}) {
 }
 
 export function confetti({ count = 90, colors = ["#22d3ee", "#a78bfa", "#f472b6", "#fbbf24", "#34d399", "#60a5fa"] } = {}) {
-  if (reduceMotion()) return;
+  if (!richMotion()) return;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const host = document.querySelector("dialog[open]:last-of-type") || document.body;

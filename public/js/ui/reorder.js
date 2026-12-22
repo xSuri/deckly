@@ -18,7 +18,7 @@ function swallowNextClick() {
   setTimeout(() => ac.abort(), 400);
 }
 
-export function sortable(host, { item, axis = "y", handle = "", holdMs = 380, onMove, onHold, enabled = () => true }) {
+export function sortable(host, { item, axis = "y", handle = "", holdMs = 380, onMove, onHold, onTap, enabled = () => true }) {
   let press = null;
   let drag = null;
   const pos = (e) => (axis === "y" ? e.clientY : e.clientX);
@@ -110,9 +110,10 @@ export function sortable(host, { item, axis = "y", handle = "", holdMs = 380, on
     if (!d) return stop();
     const dropRect = d.el.getBoundingClientRect();
     stop();
-    if (d.moved || p.touch) swallowNextClick();
+    if (d.moved || p.touch || onTap) swallowNextClick();
     if (!d.moved) {
       if (p.held && onHold) onHold(p.el);
+      else if (handle) onTap?.(p.el);
       return;
     }
     if (d.to !== d.from) onMove?.(d.from, d.to, dropRect);

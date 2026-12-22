@@ -256,23 +256,23 @@
 @keyframes ico-tilt { 0%, 100% { transform: none; } 40% { transform: rotate(-10deg) scale(1.05); } 70% { transform: rotate(3deg); } }
 @keyframes ico-blinkeye { 0%, 100% { transform: none; } 50% { transform: scaleY(0.1); } }
 
-:root[data-icons="neon"] .tile { border-color: color-mix(in oklab, var(--accent) 24%, var(--line)); }
+:root[data-icons="neon"] .tile { border-color: color-mix(in oklab, var(--accent) var(--glow-line), var(--line)); }
 :root[data-icons="neon"] .vol-mute {
   color: var(--text-accent, color-mix(in oklab, var(--accent) 40%, white));
   background-color: var(--neon-plate);
   background-image: var(--fx-layer), radial-gradient(120% 85% at 50% -15%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 62%);
   box-shadow:
-    inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 88%, white),
-    inset 0 0 12px -3px color-mix(in oklab, var(--accent) 60%, transparent),
-    0 0 16px -5px color-mix(in oklab, var(--accent) 80%, transparent);
+    inset 0 0 0 1.5px color-mix(in oklab, color-mix(in oklab, var(--accent) 88%, white) var(--glow-ring), transparent),
+    inset 0 0 calc(12px * var(--glow)) -3px color-mix(in oklab, var(--accent) 60%, transparent),
+    0 0 calc(16px * var(--glow)) -5px color-mix(in oklab, var(--accent) var(--glow-halo), transparent);
 }
-:root[data-icons="neon"] .vol-mute svg.i { stroke-width: 2.1; filter: drop-shadow(0 0 4px color-mix(in oklab, var(--accent) 85%, transparent)); }
+:root[data-icons="neon"] .vol-mute svg.i { stroke-width: 2.1; filter: drop-shadow(0 0 calc(4px * var(--glow)) color-mix(in oklab, var(--accent) 85%, transparent)); }
 :root[data-icons="neon"] .vol-mute.is-muted {
   color: color-mix(in oklab, var(--rose) 50%, white);
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--rose) 85%, white), 0 0 16px -5px var(--rose);
 }
 :root[data-icons="neon"] .vol-mute.is-muted svg.i { filter: drop-shadow(0 0 4px color-mix(in oklab, var(--rose) 85%, transparent)); }
-:root[data-icons="neon"] .w-title svg.i { color: var(--text-accent, color-mix(in oklab, var(--accent) 45%, white)); filter: drop-shadow(0 0 4px color-mix(in oklab, var(--accent) 75%, transparent)); }
+:root[data-icons="neon"] .w-title svg.i { color: var(--text-accent, color-mix(in oklab, var(--accent) 45%, white)); filter: drop-shadow(0 0 calc(4px * var(--glow)) color-mix(in oklab, var(--accent) 75%, transparent)); }
 :root[data-theme="light"][data-icons="neon"] .vol-mute.is-muted { color: var(--text-rose); }
 :root[data-theme="light"][data-icons="neon"] .vol-mute svg.i, :root[data-theme="light"][data-icons="neon"] .w-title svg.i { filter: none; }
 

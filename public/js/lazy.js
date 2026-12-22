@@ -1,0 +1,55 @@
+import { toast } from "./ui/toast.js";
+import { tr } from "./i18n.js";
+
+const LOADERS = {
+  editor: () => import("./editor.js"),
+  apps: () => import("./apps.js"),
+  settings: () => import("./settings.js"),
+  history: () => import("./history.js"),
+  onboarding: () => import("./onboarding.js"),
+  tour: () => import("./tour.js"),
+  clipboard: () => import("./clipboard.js"),
+  touchpad: () => import("./touchpad.js"),
+  scenes: () => import("./scenes.js"),
+  push: () => import("./push.js"),
+};
+
+function call(part, name) {
+  return async (...args) => {
+    let mod;
+    try {
+      mod = await LOADERS[part]();
+    } catch {
+      toast(tr("Nie udało się otworzyć okna"), {
+        type: "err",
+        detail: tr("Sprawdź połączenie z komputerem i odśwież panel."),
+        action: { label: tr("Odśwież"), onClick: () => location.reload() },
+      });
+      return undefined;
+    }
+    return mod[name](...args);
+  };
+}
+
+export const openButtonEditor = call("editor", "openButtonEditor");
+export const openNewPageDialog = call("editor", "openNewPageDialog");
+export const openPageDialog = call("editor", "openPageDialog");
+export const askDeletePage = call("editor", "askDeletePage");
+export const openAppPicker = call("apps", "openAppPicker");
+export const openSettings = call("settings", "openSettings");
+export const openHistory = call("history", "openHistory");
+export const openOnboarding = call("onboarding", "openOnboarding");
+export const openTour = call("tour", "openTour");
+export const maybeTour = call("tour", "maybeTour");
+export const openClipboard = call("clipboard", "openClipboard");
+export const openTouchpad = call("touchpad", "openTouchpad");
+export const openSceneDialog = call("scenes", "openSceneDialog");
+export const initPushBadge = call("push", "initPushBadge");
+
+export function warmUp(parts) {
+  const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 200));
+  const next = ([part, ...rest]) => {
+    if (part) idle(() => LOADERS[part]().then(() => next(rest), () => {}));
+  };
+  setTimeout(() => next(parts), 1500);
+}

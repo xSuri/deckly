@@ -5,6 +5,7 @@ import { openPlayer } from "./player.js";
 import { morphOpen } from "./morph.js";
 import { onTick } from "./widget-kit.js";
 import { seekBar } from "./ui/seek.js";
+import { swapArt } from "./ui/art-fade.js";
 import { tr } from "./i18n.js";
 
 export function createMiniPlayer(variant = "float") {
@@ -34,8 +35,7 @@ export function createMiniPlayer(variant = "float") {
     const key = a ? `${a.key}|${a.logo ? 1 : 0}` : "";
     if (key === artKey) return;
     artKey = key;
-    art.classList.toggle("is-logo", Boolean(a?.logo));
-    art.replaceChildren(a ? h("img", { alt: "", src: a.data, decoding: "async" }) : icon("music"));
+    swapArt(art, a);
   }
   function paintBar() {
     const v = mediaView();
