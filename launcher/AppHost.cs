@@ -1849,11 +1849,14 @@ namespace AppHost
         {
             var st = L.State;
             var from = L.Version;
+            var previous = st.Previous;
+            var broken = false;
             pendingVersion = null;
             try
             {
                 BackupData(from);
-                L.UseVersion(v);
+                try { L.UseVersion(v); }
+                catch (Exception e) { broken = !DiskTrouble(e); throw; }
                 st.Previous = from;
                 st.Version = v;
                 st.Trial = v;
@@ -1863,13 +1866,19 @@ namespace AppHost
             }
             catch (Exception e)
             {
-                Log.Host("Could not switch to version " + v + ": " + e.Message);
-                if (!st.Bad.Contains(v)) st.Bad.Add(v);
-                try { L.UseVersion(from); st.Version = from; st.Trial = null; st.Save(); } catch { }
+                Log.Host("Could not switch to version " + v + ": " + e.Message + (broken ? "" : " It will be tried again later."));
+                if (broken && !st.Bad.Contains(v)) st.Bad.Add(v);
+                try { L.UseVersion(from); st.Version = from; st.Previous = previous; st.Trial = null; st.Save(); } catch { }
             }
             SetTrayIcon(LoadIcon());
             phase = Phase.Idle;
             StartApp();
+        }
+
+        static bool DiskTrouble(Exception e)
+        {
+            if (e is FileNotFoundException || e is DirectoryNotFoundException) return false;
+            return e is IOException || e is UnauthorizedAccessException;
         }
 
         void CommitTrial()
