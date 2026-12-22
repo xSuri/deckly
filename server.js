@@ -1925,6 +1925,7 @@ const updater =
       });
 
 server.on("error", async (err) => {
+  let code = 1;
   if (err.code === "EADDRINUSE") {
     if (await desktop.isDeckAt(PORT)) {
       await desktop.showAt(PORT);
@@ -1937,12 +1938,13 @@ server.on("error", async (err) => {
     console.error(`\n   ${tr`Port ${PORT} zajmuje inny program.`}`);
     console.error(`   ${tr('Zamknij go albo zmień "port" w config.json.')}\n`);
     host?.fatal(tr`Port ${PORT} zajmuje inny program. Zamknij go albo zmień port w config.json.`);
+    if (!host && desktop.asService()) code = 0;
   } else {
     console.error(err);
     host?.fatal(tr("Serwer panelu nie wystartował."));
   }
   stopAll();
-  setTimeout(() => process.exit(1), 200);
+  setTimeout(() => process.exit(code), 200);
 });
 
 function stopAll() {

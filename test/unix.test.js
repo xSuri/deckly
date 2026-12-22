@@ -256,6 +256,46 @@ test("usługa i menu: pliki systemd, .desktop i launchd ze znakami specjalnymi w
   assert.ok(plist.includes("<string>/srv/&lt;a&gt;&amp;b/server.js</string>"));
 });
 
+test("Linux: deckly stop zatrzymuje też usługę, która właśnie próbuje wstać", async (t) => {
+  const { LinuxLogin } = require("../lib/login");
+  const home = tempDir(t);
+  for (const [state, stopped] of [["active", true], ["activating", true], ["reloading", true], ["inactive", false], ["failed", false]]) {
+    const calls = [];
+    const run = async (file, args) => {
+      calls.push(args[1]);
+      return args[1] === "is-active" ? { ok: state === "active", out: `${state}\n` } : { ok: true, out: "" };
+    };
+    const login = new LinuxLogin({ env: { HOME: home }, node: "/n", root: "/r", run });
+    await login.writeUnit();
+    assert.equal(await login.stopService(), stopped, state);
+    assert.equal(calls.includes("stop"), stopped, state);
+  }
+});
+
+test("zajęty port: usługa kończy się bez błędu, żeby system nie włączał jej w kółko", async (t) => {
+  const { spawn } = require("child_process");
+  const other = require("http").createServer((req, res) => res.end("inny program"));
+  await new Promise((done) => other.listen(0, "0.0.0.0", done));
+  t.after(() => other.close());
+  const dir = tempDir(t);
+  const port = String(other.address().port);
+  const start = (extra) =>
+    new Promise((done) => {
+      const env = { ...process.env, PORT: port, DECK_CONFIG: path.join(dir, "config.json"), DECK_WATCH: "0", ...extra };
+      for (const k of ["APP_HOST_PIPE", "APP_HOST_TOKEN", "APP_HOST_MODE", "APP_HOST_DATA"]) delete env[k];
+      const child = spawn(process.execPath, [path.join(__dirname, "..", "server.js")], { env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, timeout: 30000 });
+      let out = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (out += d));
+      child.on("close", (code) => done({ code, out }));
+    });
+  const service = await start({ DECKLY_SERVICE: "1" });
+  assert.equal(service.code, 0, service.out);
+  assert.ok(service.out.includes(port), service.out);
+  const terminal = await start({ DECKLY_SERVICE: "" });
+  assert.equal(terminal.code, 1, terminal.out);
+});
+
 test("wydanie dla Linuksa i macOS: lista plików, uprawnienia i zawartość paczki", (t) => {
   const { tarGz } = require("../scripts/tar");
   const dir = tempDir(t);
