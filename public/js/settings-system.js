@@ -15,6 +15,10 @@ const PARTS = {
   clipboard: { icon: "clipboard", label: tr("Schowek"), off: tr("Schowek wymaga małego programu.") },
   power: { icon: "gauge", label: tr("Plany zasilania"), off: tr("Zmiana planu zasilania wymaga usługi power-profiles-daemon.") },
 };
+const WHY = {
+  old: tr("Masz za starą wersję programu ydotool. Skróty, wpisywanie tekstu i touchpad wymagają wersji 1.0 albo nowszej."),
+  off: tr("Program ydotool jest zainstalowany, ale nie działa jego usługa ydotoold. Włącz ją i sprawdź ponownie."),
+};
 
 const ACCESS_PANE = "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility";
 
@@ -35,7 +39,7 @@ function row(item) {
     "li",
     { class: `sys-part${item.ok ? " is-ok" : ""}` },
     h("span", { class: "sys-part-ico", "aria-hidden": "true" }, icon(part.icon)),
-    h("span", { class: "sys-part-text" }, h("b", { text: part.label }), item.ok ? null : h("small", { text: part.off })),
+    h("span", { class: "sys-part-text" }, h("b", { text: part.label }), item.ok ? null : h("small", { text: WHY[item.why] || part.off })),
     h("span", { class: "sys-part-mark", role: "img", "aria-label": item.ok ? tr("Działa") : tr("Brakuje") }, icon(item.ok ? "check" : "circle-alert"))
   );
 }

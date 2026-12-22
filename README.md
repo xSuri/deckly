@@ -122,6 +122,9 @@ The panel shows only what works on your computer. **Settings > Computer** lists 
 that installs it. On Wayland, switching to a window works in Sway and Hyprland. GNOME and KDE show Deckly only the windows
 of older X11 apps there.
 
+Hotkeys, typing and the touchpad on Wayland need `ydotool` 1.0 or newer with its `ydotoold` service running. Ubuntu 24.04
+and Debian 13 install version 0.1.8, which is too old. Debian has a newer one in backports.
+
 ## Install
 
 Pick your system. Each guide covers installing, updating and removing Deckly.

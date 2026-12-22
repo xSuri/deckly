@@ -256,6 +256,37 @@ test("usługa i menu: pliki systemd, .desktop i launchd ze znakami specjalnymi w
   assert.ok(plist.includes("<string>/srv/&lt;a&gt;&amp;b/server.js</string>"));
 });
 
+test("Wayland: za stary ydotool i brak usługi ydotoold nie udają działających klawiszy", async (t) => {
+  const { createLinux } = require("../lib/platform/linux");
+  const dir = tempDir(t);
+  const socket = path.join(dir, "gniazdo");
+  const OLD = "Usage: ydotool <cmd> <args>\nAvailable commands:\n  type\n  recorder\n  mousemove\n  key\n  click\n";
+  const NEW = "Usage: ydotool <cmd> <args>\nAvailable commands:\n  click\n  mousemove\n  type\n  key\n  debug\n  bakers\n";
+  const make = (programs, help) =>
+    createLinux({
+      env: { WAYLAND_DISPLAY: "wayland-0", DBUS_SESSION_BUS_ADDRESS: "unix:path=/x", YDOTOOL_SOCKET: socket },
+      finder: (name) => (programs.includes(name) ? `/usr/bin/${name}` : ""),
+      runner: async () => help.text,
+    });
+  const keys = async (pc) => (await pc.needs()).items.find((i) => i.id === "keys");
+  const help = { text: OLD };
+  const pc = make(["apt", "ydotool"], help);
+  assert.deepEqual(await keys(pc), { id: "keys", ok: false, why: "old" });
+  assert.ok(!(await pc.needs()).command.includes("ydotool"), "instalowanie drugi raz nic nie da");
+  assert.equal(pc.can.keys, false);
+  assert.equal(pc.can.mouse, false);
+  help.text = NEW;
+  assert.deepEqual(await keys(pc), { id: "keys", ok: false, why: "off" }, "po aktualizacji sprawdzamy od nowa");
+  assert.equal(pc.can.keys, true);
+  fs.writeFileSync(socket, "");
+  assert.deepEqual(await keys(pc), { id: "keys", ok: true });
+  const none = make(["apt"], help);
+  assert.deepEqual(await keys(none), { id: "keys", ok: false });
+  assert.ok((await none.needs()).command.includes("ydotool"));
+  const typing = make(["apt", "wtype", "ydotool"], { text: OLD });
+  assert.deepEqual(await keys(typing), { id: "keys", ok: true });
+});
+
 test("Linux: deckly stop zatrzymuje też usługę, która właśnie próbuje wstać", async (t) => {
   const { LinuxLogin } = require("../lib/login");
   const home = tempDir(t);

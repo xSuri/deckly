@@ -1643,6 +1643,8 @@
  "Przełączanie głośników i słuchawek wymaga programu SwitchAudioSource.": "Switching between speakers and headphones needs the SwitchAudioSource program.",
  "Klawisze, tekst i mysz": "Keys, text and mouse",
  "Skróty, wpisywanie tekstu i touchpad wymagają małego programu.": "Shortcuts, typing and the touchpad need a small program.",
+ "Masz za starą wersję programu ydotool. Skróty, wpisywanie tekstu i touchpad wymagają wersji 1.0 albo nowszej.": "Your ydotool is too old. Hotkeys, typing and the touchpad need version 1.0 or newer.",
+ "Program ydotool jest zainstalowany, ale nie działa jego usługa ydotoold. Włącz ją i sprawdź ponownie.": "The ydotool program is installed, but its ydotoold service is not running. Start it and check again.",
  "Okna programów": "App windows",
  "Przełączanie okien i strona za programem tu nie działają.": "Switching windows and pages that follow the active app don't work here.",
  "Schowek wymaga małego programu.": "The clipboard needs a small program.",
