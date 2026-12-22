@@ -52,3 +52,23 @@ for (const [name, device] of [["a computer", { viewport: { width: 1280, height: 
     assert.equal(await topDialog(page).evaluate((el) => el.querySelector(".dlg-body").scrollWidth <= el.querySelector(".dlg-body").clientWidth), true);
   });
 }
+
+panelTest("the code in settings greets every phone that connects", async ({ open }) => {
+  const { page } = await open();
+  await page.evaluate(async () => ((await import("/js/state.js")).state.config.settings.pinSet = true));
+  const known = page.waitForResponse("**/api/clients");
+  await openSettings(page, "Urządzenia");
+  await known;
+  const connected = (tabs) =>
+    page.evaluate(async (n) => (await import("/js/state.js")).emit("ws:clients", { list: n ? [{ id: "1", ip: "192.168.1.30", kind: "phone", name: "iPhone", role: "admin", since: Date.now(), tabs: n }] : [] }), tabs);
+  const hello = page.locator(".qr-img .cn-hello");
+  for (const tabs of [1, 2]) {
+    await connected(tabs);
+    await hello.waitFor();
+    if (tabs === 1) await shot(page, "settings-hello");
+    await hello.waitFor({ state: "detached" });
+  }
+  await connected(0);
+  await connected(1);
+  await hello.waitFor();
+});

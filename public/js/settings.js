@@ -13,7 +13,7 @@ import { appIconEl } from "./app-icons.js";
 import { openTour } from "./tour.js";
 import { tabSmarthome } from "./smarthome.js";
 import { pageIconName } from "./glyphs.js";
-import { qrBlock, openConnect, pinFirst } from "./connect.js";
+import { qrBlock, openConnect, pinFirst, greetPhones } from "./connect.js";
 import { hasPin, savePin, pinForm, pinInput } from "./pin-form.js";
 import { pushTab } from "./push.js";
 import { widgetTab } from "./lockwidget.js";
@@ -559,6 +559,7 @@ function appControls(st) {
 
 function tabDevices() {
   const block = hasPin() ? qrBlock() : null;
+  if (block && !isGuest()) greetPhones(block.qr);
   const bigBtn = h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => {
     afterSettings(openConnect);
   } }, icon("maximize"), tr("Duży kod i połączone urządzenia"));
