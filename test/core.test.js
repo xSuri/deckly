@@ -3496,6 +3496,16 @@ test("pliki tekstowe panelu idą spakowane, ze znacznikiem wersji i bez wychodze
     assert.equal((await get("/a.js", { "accept-encoding": "identity" })).status, 404, "bez gzip obsługuje zwykła droga");
     assert.equal((await get("/maly.js")).status, 404);
     for (const url of ["/../tajne.json", "/%2e%2e/tajne.json", "/..%2ftajne.json", "/..%5ctajne.json", "/%"]) assert.equal((await get(url)).status, 404, url);
+    fs.writeFileSync(path.join(root, "duzy.js"), body);
+    const readFile = fs.promises.readFile;
+    let reads = 0;
+    fs.promises.readFile = (...args) => (reads++, readFile(...args));
+    try {
+      await Promise.all(["/duzy.js", "/DUZY.js", "/Duzy.js", "/dUzY.js", "/duzy.js"].map((url) => get(url)));
+    } finally {
+      fs.promises.readFile = readFile;
+    }
+    assert.equal(reads, 1, "jeden plik zajmuje jedno miejsce, także przy innej wielkości liter");
     fs.writeFileSync(path.join(root, "a.js"), `${body}zmiana`);
     assert.match(zlib.gunzipSync((await get("/a.js")).body).toString(), /zmiana$/);
   } finally {
