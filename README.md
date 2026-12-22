@@ -34,8 +34,8 @@ that panel. A small Node server runs on your PC and executes actions; the panel 
 you open on any device in the same Wi-Fi.
 
 <div align="center">
-<img src="docs/media/tour-desktop.webp" alt="Deckly on the desktop: tiles, widgets, page switching and the full screen player" width="100%">
-<img src="docs/media/phones.webp" alt="Deckly on a phone: home page, music page, full screen player and the Claude window" width="100%">
+<img src="docs/media/en/tour-desktop.webp" alt="Deckly on the desktop: tiles, widgets, page switching and the full screen player" width="100%">
+<img src="docs/media/en/phones.webp" alt="Deckly on a phone: home page, music page, full screen player and the Claude window" width="100%">
 </div>
 
 ## Features
@@ -71,8 +71,8 @@ on, **double click** it or rest the mouse on it for five seconds to switch betwe
 see on the taskbar.
 
 <div align="center">
-<img src="docs/media/taskbar-flyouts.webp" alt="Taskbar flyouts: computer details and Claude Code limits" width="78%">
-<img src="docs/media/tray-menu.png" alt="Tray menu" width="20%">
+<img src="docs/media/en/taskbar-flyouts.webp" alt="Taskbar flyouts: computer details and Claude Code limits" width="78%">
+<img src="docs/media/en/tray-menu.png" alt="Tray menu" width="20%">
 </div>
 
 **System monitor**
@@ -80,7 +80,7 @@ Live CPU (per thread), memory, GPU, disks and network with an hour of history, p
 also fan control through an optional admin helper with hard safety limits.
 
 <div align="center">
-<img src="docs/media/monitor-live.webp" alt="System monitor with live charts and the process list" width="100%">
+<img src="docs/media/en/monitor-live.webp" alt="System monitor with live charts and the process list" width="100%">
 </div>
 
 **Arrange it your way**
@@ -88,7 +88,7 @@ Drag tiles to any cell, resize them from 1x1 to 6x6, add pages, pick icons and c
 between pages; tablets and desktops get a sidebar.
 
 <div align="center">
-<img src="docs/media/arrange.webp" alt="Edit mode: dragging a tile to a new place" width="100%">
+<img src="docs/media/en/arrange.webp" alt="Edit mode: dragging a tile to a new place" width="100%">
 </div>
 
 **And more**
@@ -98,8 +98,8 @@ history of actions, light and dark themes, reduced motion support.
 
 | | |
 | --- | --- |
-| <img src="docs/media/claude.webp" alt="Claude window: limits, tokens and sessions"> | <img src="docs/media/editor.webp" alt="New button editor with action types"> |
-| <img src="docs/media/player.webp" alt="Full screen player"> | <img src="docs/media/settings.webp" alt="Settings"> |
+| <img src="docs/media/en/claude.webp" alt="Claude window: limits, tokens and sessions"> | <img src="docs/media/en/editor.webp" alt="New button editor with action types"> |
+| <img src="docs/media/en/player.webp" alt="Full screen player"> | <img src="docs/media/en/settings.webp" alt="Settings"> |
 
 ## Windows, Linux and macOS
 
@@ -304,6 +304,11 @@ Point `update.channel` in `app.json` (and `CHANNEL` in `installer/install.sh`) a
 half they ship with.
 
 </details>
+
+### Something not working?
+
+Open Settings, About, **Copy diagnostics**. You get the version, the system and the last errors from the log, without your PIN,
+addresses, user name or folders. Read it first, then paste it into a [new issue](https://github.com/xSuri/deckly/issues/new/choose).
 
 ## Security
 

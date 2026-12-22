@@ -13,7 +13,7 @@ import { appIconEl } from "./app-icons.js";
 import { openTour } from "./tour.js";
 import { tabSmarthome } from "./smarthome.js";
 import { pageIconName } from "./glyphs.js";
-import { qrBlock, openConnect, pinFirst } from "./connect.js";
+import { qrBlock, openConnect, pinFirst, greetPhones } from "./connect.js";
 import { hasPin, savePin, pinForm, pinInput } from "./pin-form.js";
 import { pushTab } from "./push.js";
 import { widgetTab } from "./lockwidget.js";
@@ -25,6 +25,7 @@ import { langChoice } from "./lang-choice.js";
 import { tr } from "./i18n.js";
 import { can, offers, onWindows } from "./platform.js";
 import { firewallText } from "./settings-system.js";
+import { openDiagnostics } from "./diagnostics.js";
 
 let settingsDlg = null;
 
@@ -558,6 +559,7 @@ function appControls(st) {
 
 function tabDevices() {
   const block = hasPin() ? qrBlock() : null;
+  if (block && !isGuest()) greetPhones(block.qr);
   const bigBtn = h("button", { class: "btn btn-soft btn-sm", type: "button", onClick: () => {
     afterSettings(openConnect);
   } }, icon("maximize"), tr("Duży kod i połączone urządzenia"));
@@ -602,6 +604,15 @@ function tabInfo() {
   return [
     section(tr("Samouczek"), tr("Krótki przewodnik po panelu: kafelki, widżety, strony, monitor, edycja i skróty."), h("div", {}, tourBtn)),
     section(tr("Komputer"), "", h("dl", { class: "kv" }, kv(tr("Nazwa"), i.hostname || "-"), kv(tr("Wersja"), i.version || "-"), kv(tr("Adresy"), (i.addresses || []).join(", ") || "-"), kv("Port", String(i.port || "-")), kv(tr("Szybkie akcje"), i.features?.worker ? tr("Tak") : tr("Nie, działają wolniej")), kv(tr("Teraz odtwarzane"), i.features?.media ? tr("Dostępne") : tr("Niedostępne")))),
+    ...(isGuest()
+      ? []
+      : [
+          section(
+            tr("Coś nie działa?"),
+            tr("Diagnostyka zbiera wersję, system, braki i ostatnie błędy. Zobaczysz ją przed skopiowaniem, nic nie wysyła się samo."),
+            h("div", {}, h("button", { class: "btn btn-ghost", type: "button", onClick: openDiagnostics }, icon("clipboard"), tr("Diagnostyka")))
+          ),
+        ]),
     section(tr("Skróty klawiszowe"), "", h("div", { class: "shortcut-list" }, shortcuts.flatMap(([k, d]) => [h("kbd", { class: "k", text: k }), h("span", { text: d })]))),
     section(tr("Licencje"), "", h("p", { class: "field-hint", text: tr("Deckly: licencja MIT. Ikony: Lucide (ISC). Fonty: Sora, Inter, JetBrains Mono (SIL OFL). Wszystko działa lokalnie, bez internetu.") })),
   ];

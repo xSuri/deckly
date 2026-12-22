@@ -142,6 +142,8 @@ function deviceMode() {
   return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true ? "app" : "browser";
 }
 
+const screenSize = () => [screen.width, screen.height].map(Math.round).sort((a, b) => a - b).join("x");
+
 export function connectWS() {
   clearTimeout(retryTimer);
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
@@ -149,7 +151,7 @@ export function connectWS() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const protocols = ["deck.v2"];
   if (state.pin) protocols.push(`pin.${b64url(state.pin)}`);
-  if (DEVICE_ID) protocols.push(`dev.${DEVICE_ID}.${DEVICE}.${deviceMode()}`);
+  if (DEVICE_ID) protocols.push(`dev.${DEVICE_ID}.${DEVICE}.${deviceMode()}.${screenSize()}`);
   emit("conn", "connecting");
   try {
     ws = new WebSocket(`${proto}://${location.host}/ws`, protocols);

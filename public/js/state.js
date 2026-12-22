@@ -46,7 +46,16 @@ function deviceId() {
     return "";
   }
 }
-export const DEVICE_ID = deviceId();
+export let DEVICE_ID = deviceId();
+
+export function adoptDevice(id) {
+  if (!DEVICE_ID || !DEVICE_RE.test(id || "") || id === DEVICE_ID) return;
+  DEVICE_ID = id;
+  try {
+    localStorage.setItem("deckly-device", id);
+  } catch {
+  }
+}
 
 function cachedProfile() {
   try {

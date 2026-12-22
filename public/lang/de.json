@@ -1291,7 +1291,7 @@
  "brak": "nichts",
  "{0} {1} na Ciebie": "{0} {1} auf dich",
  "sesja czeka|sesje czekają|sesji czeka": "Sitzung wartet|Sitzungen warten",
- "procesor": "Prozessor",
+ "procesor": "CPU",
  "Wpisano {0} cyfr": "{0} Ziffern eingegeben",
  "Usuń cyfrę": "Ziffer löschen",
  "Zatwierdź": "Bestätigen",
@@ -2393,5 +2393,15 @@
  "Nie udało się wczytać kopii. {0}": "Die Sicherungen konnten nicht geladen werden. {0}",
  "Kopie z ostatnich dni, eksport i import": "Sicherungen der letzten Tage, Export und Import",
  "Przywróć kopię z {0}": "Sicherung vom {0} wiederherstellen",
- "Przywrócić kopię z {0}?": "Sicherung vom {0} wiederherstellen?"
+ "Przywrócić kopię z {0}?": "Sicherung vom {0} wiederherstellen?",
+ "Coś nie działa?": "Funktioniert etwas nicht?",
+ "Diagnostyka zbiera wersję, system, braki i ostatnie błędy. Zobaczysz ją przed skopiowaniem, nic nie wysyła się samo.": "Die Diagnose sammelt Version, System, fehlende Teile und letzte Fehler. Du siehst sie vor dem Kopieren, nichts wird von selbst gesendet.",
+ "Diagnostyka": "Diagnose",
+ "Zbieram dane…": "Daten werden gesammelt…",
+ "Skopiowano diagnostykę": "Diagnose kopiert",
+ "Kopiuj diagnostykę": "Diagnose kopieren",
+ "Zgłoś na GitHubie": "Auf GitHub melden",
+ "Do wklejenia w zgłoszeniu problemu": "Zum Einfügen in eine Problemmeldung",
+ "Deckly usuwa stąd PIN, klucze, adresy sieciowe, nazwę komputera, nazwę użytkownika i ścieżki folderów. Zgłoszenia są publiczne, więc przejrzyj tekst przed wklejeniem.": "Deckly entfernt PIN, Schlüssel, Netzwerkadressen, Computernamen, Benutzernamen und Ordnerpfade. Meldungen sind öffentlich, lies den Text also vor dem Einfügen durch.",
+ "Nie udało się zebrać danych. {0}": "Die Daten konnten nicht gesammelt werden. {0}"
 }
