@@ -1,0 +1,32 @@
+name: Problem
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What did you do, what did you expect and what happened instead? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In Deckly open Settings, Information, Diagnostics and press "Copy diagnostics", then paste it here.
+        Deckly removes the PIN, keys, network addresses, computer name and folder paths. This page is public, so read the text before you send it.
+        If the panel does not open, write the version of Deckly and of your system.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happens
+      multiple: true
+      options:
+        - On the computer
+        - On an iPhone or iPad
+        - On an Android phone or tablet
+        - During installation or update

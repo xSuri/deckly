@@ -49,8 +49,9 @@ const { WidgetKeys, widgetData, widgetScript } = require("./lib/widget");
 const { DeviceStore, parseHello } = require("./lib/devices");
 const { createTouchpad } = require("./lib/touchpad");
 const { SecureServer } = require("./lib/secure-server");
+const diagnostics = require("./lib/diagnostics");
 const { imageType } = require("./lib/platform/exec");
-const { RESTART_CODE } = require("./lib/login");
+const { RESTART_CODE, createLogin } = require("./lib/login");
 const i18n = require("./lib/i18n");
 
 const { tr, N, lang } = i18n;
@@ -1002,6 +1003,32 @@ api.get("/system/startup", async (req, res) => {
 api.get("/system/needs", async (req, res) => {
   const needs = await pc.needs().catch(() => ({ session: "", items: [], command: "" }));
   res.json({ ok: true, ...needs });
+});
+
+api.get("/diagnostics", async (req, res) => {
+  const dir = desktop.dataDir();
+  const login = !TRAY && process.platform !== "win32" ? createLogin() : null;
+  const [needs, log] = await Promise.all([pc.needs().catch(() => ({ items: [] })), diagnostics.readLog({ dir, login })]);
+  const hostname = os.hostname();
+  const text = diagnostics.report({
+    version: pkg.version,
+    mode: process.env.APP_HOST_MODE === "installed" ? "installed" : MANAGED ? "project folder, started by the app" : "project folder, started in a console",
+    system: diagnostics.systemName(),
+    lang: lang(),
+    counts: {
+      pages: config.pages.length,
+      buttons: config.pages.reduce((n, p) => n + p.buttons.length, 0),
+      schedules: (config.schedules || []).length,
+      clients: clientList().length,
+    },
+    pin: sec.pinRequired(config.settings),
+    can: pc.can,
+    features: { worker: pc.ready, media: pc.hasMedia, gpu: gpu.available },
+    needs,
+    log,
+    redact: diagnostics.redactor({ names: [hostname, hostname.split(".")[0], diagnostics.userName()] }),
+  });
+  res.json({ ok: true, text });
 });
 
 api.post("/system/startup", async (req, res) => {

@@ -1029,6 +1029,8 @@
 .sys-part.is-ok .sys-part-mark { color: var(--text-green); }
 .sys-part-mark svg.i { width: 18px; height: 18px; }
 .sys-cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface-2); }
+.diag-text { min-height: 220px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .diag-text { font-size: 16px; } }
 .sys-cmd code { flex: 1 1 220px; min-width: 0; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 
 .fan-rename {

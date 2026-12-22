@@ -1291,7 +1291,7 @@
  "brak": "none",
  "{0} {1} na Ciebie": "{0} {1} for you",
  "sesja czeka|sesje czekają|sesji czeka": "session waiting|sessions waiting",
- "procesor": "processor",
+ "procesor": "CPU",
  "Wpisano {0} cyfr": "{0} digits entered",
  "Usuń cyfrę": "Delete digit",
  "Zatwierdź": "Confirm",
@@ -2393,5 +2393,15 @@
  "Nie udało się wczytać kopii. {0}": "Could not load the backups. {0}",
  "Kopie z ostatnich dni, eksport i import": "Backups from recent days, export and import",
  "Przywróć kopię z {0}": "Restore the backup from {0}",
- "Przywrócić kopię z {0}?": "Restore the backup from {0}?"
+ "Przywrócić kopię z {0}?": "Restore the backup from {0}?",
+ "Coś nie działa?": "Something not working?",
+ "Diagnostyka zbiera wersję, system, braki i ostatnie błędy. Zobaczysz ją przed skopiowaniem, nic nie wysyła się samo.": "Diagnostics collect the version, system, missing parts and recent errors. You see them before copying, and nothing is sent on its own.",
+ "Diagnostyka": "Diagnostics",
+ "Zbieram dane…": "Collecting data…",
+ "Skopiowano diagnostykę": "Diagnostics copied",
+ "Kopiuj diagnostykę": "Copy diagnostics",
+ "Zgłoś na GitHubie": "Report on GitHub",
+ "Do wklejenia w zgłoszeniu problemu": "To paste into a problem report",
+ "Deckly usuwa stąd PIN, klucze, adresy sieciowe, nazwę komputera, nazwę użytkownika i ścieżki folderów. Zgłoszenia są publiczne, więc przejrzyj tekst przed wklejeniem.": "Deckly removes the PIN, keys, network addresses, computer name, user name and folder paths. Reports are public, so read the text before you paste it.",
+ "Nie udało się zebrać danych. {0}": "Could not collect the data. {0}"
 }
