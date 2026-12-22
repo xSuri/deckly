@@ -379,7 +379,7 @@ kbd.k { font-family: var(--font-mono); font-size: 11.5px; padding: 1px 6px; bord
 
 dialog.dlg {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
-  margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); overflow: hidden;
+  margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); overflow: hidden; overflow: clip;
 }
 dialog.dlg::backdrop { background: transparent; }
 dialog.dlg[open] { display: grid; }
