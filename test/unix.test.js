@@ -402,6 +402,70 @@ test("deckly update: podpis, suma pliku i cofnięcie", { skip: !UNIX }, async (t
   assert.ok(!fs.existsSync(app.apps));
 });
 
+test("deckly update odświeża własny Node: suma, wersja, cofnięcie, cudzy Node nietknięty", { skip: !UNIX }, async (t) => {
+  const { UnixInstall } = require("../lib/unix-install");
+  const home = tempDir(t);
+  const kind = `${process.platform}-${{ x64: "x64", arm64: "arm64", arm: "armv7l" }[process.arch]}`;
+  const fake = (v) => `#!/bin/sh\necho ${v}\n`;
+  const pack = (v, says = v) => {
+    const src = path.join(home, `src-${v}-${says}`);
+    const top = path.join(src, `node-${v}-${kind}`);
+    fs.mkdirSync(path.join(top, "bin"), { recursive: true });
+    fs.writeFileSync(path.join(top, "bin", "node"), fake(says), { mode: 0o755 });
+    fs.writeFileSync(path.join(top, "LICENSE"), "licencja");
+    const file = path.join(home, `${v}-${says}.tar.gz`);
+    require("child_process").execFileSync("tar", ["-czf", file, "-C", src, `node-${v}-${kind}`]);
+    const bytes = fs.readFileSync(file);
+    return { bytes, sum: crypto.createHash("sha256").update(bytes).digest("hex") };
+  };
+  const good = pack("v22.24.0");
+  const liar = pack("v23.0.0", "v1.0.0");
+  const files = { [`/v22.24.0/node-v22.24.0-${kind}.tar.gz`]: good.bytes, [`/v23.0.0/node-v23.0.0-${kind}.tar.gz`]: liar.bytes };
+  const asked = [];
+  const server = http.createServer((req, res) => (asked.push(req.url), files[req.url] ? res.end(files[req.url]) : res.writeHead(404).end()));
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const app = new UnixInstall({ env: { HOME: home, APP_HOST_MODE: "installed", APP_HOST_DATA: path.join(home, "data"), DECKLY_NODE_SITE: `http://127.0.0.1:${server.address().port}/` } });
+  const node = path.join(app.runtime, "bin", "node");
+  const wants = (version, sum) => {
+    fs.mkdirSync(path.join(app.apps, "9.0.0", "lib"), { recursive: true });
+    fs.writeFileSync(path.join(app.apps, "9.0.0", "lib", "node-runtime.json"), JSON.stringify({ version, sums: { [kind]: sum } }));
+  };
+  fs.mkdirSync(path.dirname(node), { recursive: true });
+  fs.writeFileSync(node, fake("v20.11.0"), { mode: 0o755 });
+
+  assert.equal(await app.refreshNode("9.0.0"), null, "paczka bez wersji Node nic nie zmienia");
+  wants("v22.24.0", good.sum);
+  const first = await app.refreshNode("9.0.0");
+  assert.equal(first.version, "v22.24.0");
+  assert.equal(fs.readFileSync(node, "utf8"), fake("v22.24.0"));
+  first.undo();
+  assert.equal(fs.readFileSync(node, "utf8"), fake("v20.11.0"));
+  (await app.refreshNode("9.0.0")).done();
+  assert.deepEqual(fs.readdirSync(path.dirname(node)), ["node"]);
+  assert.deepEqual(fs.readdirSync(app.runtime).sort(), ["LICENSE", "bin"]);
+
+  const before = asked.length;
+  assert.equal(await app.refreshNode("9.0.0"), null, "ta sama wersja nie pobiera się drugi raz");
+  wants("v20.0.0", good.sum);
+  assert.equal(await app.refreshNode("9.0.0"), null, "nie cofamy do starszej");
+  assert.equal(asked.length, before);
+  wants("v23.0.0", good.sum);
+  await assert.rejects(app.refreshNode("9.0.0"), /uszkodzony/);
+  wants("v23.0.0", liar.sum);
+  await assert.rejects(app.refreshNode("9.0.0"), /uszkodzony/);
+  assert.equal(fs.readFileSync(node, "utf8"), fake("v22.24.0"));
+  assert.deepEqual(fs.readdirSync(app.runtime).sort(), ["LICENSE", "bin"]);
+
+  fs.rmSync(node);
+  const own = path.join(home, "moj-node");
+  fs.writeFileSync(own, fake("v20.11.0"), { mode: 0o755 });
+  fs.symlinkSync(own, node);
+  wants("v22.24.0", good.sum);
+  assert.equal(await app.refreshNode("9.0.0"), null, "Node wskazany przez użytkownika zostaje");
+  assert.equal(fs.readlinkSync(node), own);
+});
+
 test("stała ścieżka programu przeżywa aktualizację", { skip: !UNIX }, (t) => {
   const { stableRoot, stableNode } = require("../lib/login");
   const data = tempDir(t);
@@ -434,6 +498,9 @@ test("zatrzymanie serwera programisty razem z procesami potomnymi", async () => 
 test("instalator: sumy Node dla każdego systemu i wykonanie dopiero po całym pobraniu", () => {
   const script = fs.readFileSync(path.join(ROOT, "installer", "install.sh"), "utf8").replace(/\r\n/g, "\n");
   assert.equal([...script.matchAll(/echo ([0-9a-f]{64}) ;;/g)].length, 5);
+  const runtime = require("../lib/node-runtime.json");
+  assert.equal(/^NODE_VERSION="(.+)"$/m.exec(script)[1], runtime.version, "aktualizacja i instalator biorą tę samą wersję Node");
+  assert.deepEqual(Object.fromEntries([...script.matchAll(/^ +([\w-]+)\) echo ([0-9a-f]{64}) ;;$/gm)].map((m) => [m[1], m[2]])), runtime.sums);
   assert.ok(script.trimEnd().endsWith('main "$@"'));
   assert.match(fs.readFileSync(path.join(ROOT, ".gitattributes"), "utf8"), /^\*\.sh text eol=lf$/m);
 });

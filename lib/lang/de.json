@@ -813,5 +813,7 @@
  "Tej kopii już nie ma albo jest uszkodzona": "Diese Sicherung gibt es nicht mehr oder sie ist beschädigt",
  "Nie udało się zapisać kopii obecnego panelu, więc nic się nie zmieniło. Sprawdź, czy na dysku jest wolne miejsce.": "Das aktuelle Panel konnte nicht gesichert werden, deshalb wurde nichts geändert. Prüfe, ob auf der Festplatte Platz frei ist.",
  "Nie udało się zapisać kopii: {0}": "Die Sicherung konnte nicht gespeichert werden: {0}",
- "Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii ({0}), a PIN trzeba ustawić jeszcze raz.": "Die Einstellungsdatei war beschädigt. Deckly hat Seiten und Automationen aus einer Sicherung geladen ({0}). Die PIN muss neu festgelegt werden."
+ "Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii ({0}), a PIN trzeba ustawić jeszcze raz.": "Die Einstellungsdatei war beschädigt. Deckly hat Seiten und Automationen aus einer Sicherung geladen ({0}). Die PIN muss neu festgelegt werden.",
+ "Pobieram Node.js {0}…": "Node.js {0} wird geladen…",
+ "Node.js zostaje w obecnej wersji. {0}": "Node.js bleibt bei der jetzigen Version. {0}"
 }
