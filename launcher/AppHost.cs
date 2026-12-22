@@ -1169,6 +1169,14 @@ namespace AppHost
         {
             phase = Phase.Failed;
             restartAt = Never;
+            if (pendingVersion != null && L.Installed)
+            {
+                Log.Host("Not running: " + text + " Trying the waiting version " + pendingVersion);
+                SwitchTo(pendingVersion);
+                return;
+            }
+            var soon = DateTime.Now.AddMinutes(1);
+            if (nextCheck > soon) nextCheck = soon;
             SetTip(Lang.T("{0} nie działa", L.M.Name));
             Log.Host("Not running: " + text);
             if (!failNotified)
@@ -1376,6 +1384,7 @@ namespace AppHost
             {
                 menu.Header(title, Lang.T("Nie działa. Szczegóły są w dzienniku"), menu.Bad);
                 TrayMenu.Default(menu.Item(Lang.T("Spróbuj ponownie"), "refresh", Retry));
+                if (L.Installed && L.M.CanUpdate) menu.Item(checking ? Lang.T("Sprawdzam aktualizacje…") : Lang.T("Sprawdź aktualizacje"), "update", () => CheckUpdates(true)).Enabled = !checking;
                 menu.Item(Lang.T("Pokaż dziennik"), "log", OpenLog);
                 menu.Sep();
                 menu.Item(L.M.CloseLabel, "close", BeginQuit);
@@ -1747,7 +1756,7 @@ namespace AppHost
                 if (now > focusUntil || Win.IsFront(titles)) focusUntil = Never;
                 else Win.Focus(titles);
             }
-            if (L.Installed && L.M.CanUpdate && phase == Phase.Running && now >= nextCheck) CheckUpdates(false);
+            if (L.Installed && L.M.CanUpdate && (phase == Phase.Running || phase == Phase.Failed) && now >= nextCheck) CheckUpdates(false);
         }
 
         void StartWatcher()
