@@ -1827,8 +1827,8 @@ namespace AppHost
         {
             if (pendingVersion == v) return;
             pendingVersion = v;
-            Log.Host("Version " + v + " is waiting until the app is idle");
-            if (manual) Notify(L.M.Name, Lang.T("Pobrano wersję {0}. Zainstaluje się sama, gdy nic nie będzie trwało.", v));
+            Log.Host("Version " + v + " is waiting for the button in the panel or the next start");
+            if (manual) Notify(L.M.Name, Lang.T("Pobrano wersję {0}. Zainstalujesz ją przyciskiem w panelu albo zrobi to następne uruchomienie.", v));
             if (proc != null && appReady && link != null) link.Send(J.Msg("t", "update", "version", v));
             else if (proc == null && (phase == Phase.Idle || phase == Phase.Failed)) SwitchTo(v);
         }

@@ -11,7 +11,7 @@ import { initHoverFx } from "./ui/hover-fx.js";
 import { initIconFx } from "./ui/icon-fx.js";
 import { initAppWindow } from "./app-window.js";
 import { initCalm } from "./ui/calm.js";
-import { mountDeck, setEditing, goToPage } from "./deck.js";
+import { mountDeck, setEditing, goToPage, settleGrid } from "./deck.js";
 import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp } from "./lazy.js";
 import { openPalette, setCommands } from "./palette.js";
 import { openSchedules } from "./schedules.js";
@@ -38,6 +38,7 @@ import { mountSysFlip } from "./side-sys.js";
 import { openAgent } from "./agents.js";
 import { noticeButton, addNotice, setNotices } from "./notices.js";
 import { supportButton, refreshLinks, openSponsor, projectLinks } from "./support.js";
+import { updateButton, takeUpdated } from "./update.js";
 import { createPhoneStrip } from "./phone-strip.js";
 import { tr, comma, locale } from "./i18n.js";
 import { can, onWindows } from "./platform.js";
@@ -201,8 +202,13 @@ function brandEl() {
   return h("button", { class: "brand", type: "button", "aria-label": tr("Połączenie i urządzenia"), "data-tip": tr("Połącz telefon lub tablet (kod QR)"), onClick: () => (isGuest() ? openSettings("devices") : openConnect()) }, logo(), h("span", { class: "brand-text" }, name, h("span", { class: "brand-sub" }, dot, text)));
 }
 
+function foldSide() {
+  setPref("sideMini", !state.prefs.sideMini);
+  settleGrid();
+}
+
 function sideToggle() {
-  const el = h("button", { class: "side-toggle fx", type: "button", onClick: () => morphSide(() => setPref("sideMini", !state.prefs.sideMini)) });
+  const el = h("button", { class: "side-toggle fx", type: "button", onClick: () => morphSide(foldSide) });
   const paint = () => {
     const mini = Boolean(state.prefs.sideMini);
     const label = mini ? tr("Rozwiń panel boczny") : tr("Zwiń panel boczny do ikon");
@@ -271,6 +277,7 @@ function buildShell() {
     guest ? null : btn("history", tr("Historia"), () => openHistory(), { class: "icon-btn hide-sm hide-md" }),
     guest ? h("span", { class: "guest-badge", "data-tip": tr("Tryb gościa: tylko wybrane strony, bez edycji") }, icon("user"), h("span", { class: "btn-text", text: tr("Gość") })) : ui.editBtn,
     document.fullscreenEnabled ? ui.fsBtn : null,
+    guest ? null : updateButton(),
     guest ? null : moreSupport(supportButton()),
     guest ? null : moreButton(),
     guest ? null : noticeButton(),
@@ -962,7 +969,8 @@ function openPanel() {
   try {
     if (sessionStorage.getItem("deckly-updated")) {
       sessionStorage.removeItem("deckly-updated");
-      setTimeout(() => toast(tr("Panel jest w nowej wersji"), { type: "ok", icon: "refresh-cw", duration: 2400 }), 500);
+      const version = takeUpdated();
+      setTimeout(() => toast(version ? tr`Masz już Deckly ${version}` : tr("Panel jest w nowej wersji"), { type: "ok", icon: "refresh-cw", duration: 2400 }), 500);
     }
   } catch {
   }

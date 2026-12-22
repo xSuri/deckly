@@ -154,11 +154,11 @@
   --pad: max(14px, env(safe-area-inset-left, 0px));
   --topbar-h: 64px;
   --dock-h: 0px;
-  --side-w: 256px;
   --glow: 1; --glow-ring: 88%; --glow-halo: 80%; --glow-line: 24%;
   --font-ui: var(--font-body);
 }
 
+@property --side-w { syntax: "<length>"; inherits: false; initial-value: 256px; }
 @property --fx-fill { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --fx-glow { syntax: "<length>"; inherits: false; initial-value: 0px; }
 @property --tab-c1 { syntax: "<color>"; inherits: false; initial-value: #22d3ee; }
