@@ -55,7 +55,12 @@ const i18n = require("./lib/i18n");
 
 const { tr, N, lang } = i18n;
 const starterFor = { id: pc.id, can: pc.can, has: (id) => Boolean(pc.apps.has?.(id)) };
-let config = store.load({ starter: (pages) => adaptPages(pages, starterFor) });
+let config = store.load({
+  starter: (pages) => {
+    starterFor.extras = pc.extras();
+    return adaptPages(pages, starterFor);
+  },
+});
 i18n.setLang(i18n.resolveLang(config.settings?.lang));
 function useLangInConfig() {
   if ((config.settings?.textsLang || "pl") === lang()) return false;
