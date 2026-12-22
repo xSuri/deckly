@@ -4,6 +4,7 @@ import { openDialog, topDialog } from "./ui/dialog.js";
 import { sleepTimer, sleepTimerMenu, remaining, clockText } from "./timers.js";
 import { createSlider } from "./ui/controls.js";
 import { seekBar } from "./ui/seek.js";
+import { swapArt } from "./ui/art-fade.js";
 import { mediaView, mediaPosition, mediaCmd, setVolume, toggleMute, chooseSource, canChooseSource, repeatIcon, repeatLabel, currentArt } from "./media.js";
 import { appIconEl } from "./app-icons.js";
 import { artColor } from "./ambient.js";
@@ -104,15 +105,12 @@ export function openPlayer({ auto = false, instant = false } = {}) {
     const key = a ? `${a.key}|${a.logo ? 1 : 0}` : "";
     if (key === artKey) return;
     artKey = key;
-    art.classList.toggle("is-logo", Boolean(a?.logo));
+    swapArt(art, a);
     if (a?.logo) {
-      art.replaceChildren(h("img", { alt: "", src: a.data, decoding: "async" }));
       bg.classList.remove("on");
       bg.style.backgroundImage = "";
       root.style.removeProperty("--pl-c");
     } else if (a) {
-      const img = h("img", { alt: "", src: a.data, decoding: "async" });
-      art.replaceChildren(img);
       bg.style.backgroundImage = `url("${a.data}")`;
       bg.classList.add("on");
       artColor(a.data).then((c) => {
@@ -120,7 +118,6 @@ export function openPlayer({ auto = false, instant = false } = {}) {
         root.style.setProperty("--pl-c", `rgb(${c.join(" ")})`);
       });
     } else {
-      art.replaceChildren(icon("music"));
       bg.classList.remove("on");
       bg.style.backgroundImage = "";
       root.style.removeProperty("--pl-c");

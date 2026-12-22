@@ -137,4 +137,10 @@ export const removeDevice = (id) => api(`/devices/${encodeURIComponent(id)}`, { 
 
 on("ws:hello", (msg) => msg.device && applyDevice(msg.device));
 on("ws:device", ({ device }) => applyDevice(device));
+on("prefs", ({ key }) => {
+  if (applying || !SYNC_KEYS.includes(key)) return;
+  dirty.add(key);
+  keepDirty();
+  queueFlush();
+});
 on("conn", (s) => s === "online" && dirty.size && queueFlush(800));

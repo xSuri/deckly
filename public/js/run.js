@@ -13,9 +13,16 @@ import { tr } from "./i18n.js";
 export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service"];
 const inFlight = new Set();
 
-export function flashTile(tile, ok) {
+const LIGHT_TYPES = ["volume"];
+const BIG_TYPES = ["macro", "fans", "service"];
+
+export function flashTile(tile, ok, type = "") {
   if (!tile) return;
   tile.classList.remove("is-running", "has-progress", "is-ok", "is-err");
+  if (ok && LIGHT_TYPES.includes(type)) {
+    playIcon(tile);
+    return;
+  }
   void tile.offsetWidth;
   tile.classList.add(ok ? "is-ok" : "is-err");
   tile.querySelector(".tile-status")?.remove();
@@ -23,7 +30,7 @@ export function flashTile(tile, ok) {
   tile.append(badge);
   animate(badge, [{ opacity: 0, transform: "scale(0.5)" }, { opacity: 1, transform: "scale(1)" }], { duration: 300, easing: EASE.spring });
   if (ok) {
-    sparks(tile, { count: 9 });
+    if (BIG_TYPES.includes(type)) sparks(tile, { count: 9 });
     playIcon(tile);
   }
   clearTimeout(tile._flashT);
@@ -101,7 +108,7 @@ export async function runButton(button, opts = {}) {
     };
     const res = await api("/action", { method: "POST", body });
     clearTimeout(runT);
-    flashTile(tile, true);
+    flashTile(tile, true, a.type);
     sound.ok();
     emit("action-done", { button, result: res.result });
     const out = shortResult(res.result);
@@ -111,7 +118,7 @@ export async function runButton(button, opts = {}) {
     return true;
   } catch (err) {
     clearTimeout(runT);
-    flashTile(tile, false);
+    flashTile(tile, false, a.type);
     sound.err();
     haptic([30, 50, 30]);
     if (err.status === 429 && !err.pin) toast(tr("Za dużo kliknięć naraz"), { type: "err", detail: tr("Odczekaj chwilę i spróbuj ponownie.") });

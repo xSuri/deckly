@@ -158,7 +158,9 @@ export function createQuickPanel() {
     return r.el;
   }
 
+  let painted = false;
   function paintRows() {
+    const known = new Set([...presetRows.values(), ...timerRows.values()].map((r) => r.el));
     const presets = guest ? [] : activePresets().slice(0, 3);
     const timers = timerList().slice(0, 3);
     for (const id of [...presetRows.keys()]) if (!presets.some((p) => p.buttonId === id)) presetRows.delete(id);
@@ -173,6 +175,12 @@ export function createQuickPanel() {
     }
     syncChildren(rows, [...presets.map(presetRow), ...timers.map(timerRow), schedRow].filter((x) => x && !x.hidden));
     rows.hidden = !rows.childElementCount;
+    if (painted) {
+      for (const { el } of [...presetRows.values(), ...timerRows.values()]) {
+        if (!known.has(el)) animate(el, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 180 });
+      }
+    }
+    painted = true;
   }
 
   const el = h("section", { class: "side-quick", "aria-label": tr("Na skróty") }, h("span", { class: "side-label" }, icon("zap"), tr("Na skróty")), h("div", { class: "qk-card" }, volRow, rows));

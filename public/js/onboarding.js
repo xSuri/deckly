@@ -1,4 +1,4 @@
-import { h, icon, uid } from "./utils.js";
+import { h, icon, uid, animate, EASE } from "./utils.js";
 import { state, pages, emit } from "./state.js";
 import { saveConfig } from "./api.js";
 import { openWizard } from "./ui/wizard.js";
@@ -14,12 +14,6 @@ import { tr, forms, trx } from "./i18n.js";
 
 function logo() {
   return h("div", { class: "logo", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i"));
-}
-
-export function maybeOnboard() {
-  if (!state.config || state.config.settings.onboarded) return false;
-  openOnboarding();
-  return true;
 }
 
 export function openOnboarding() {
@@ -82,20 +76,42 @@ export function openOnboarding() {
     );
   };
 
-  const stepPhone = () => {
-    if (!draft.pin && !hasPin()) {
-      return h("div", { class: "form-stack" }, h("div", { class: "note" }, icon("smartphone"), h("span", { text: tr("Telefon połączysz później: kliknij logo w rogu panelu, ustaw PIN i zeskanuj kod.") })));
+  let savedPin = "";
+  const keepPin = async () => {
+    if (draft.pin === savedPin) return;
+    await savePin(draft.pin);
+    savedPin = draft.pin;
+  };
+
+  const phoneHost = h("div", { class: "form-stack" });
+  const enterPhone = async () => {
+    phoneHost.replaceChildren(h("div", { class: "note" }, icon("shield"), h("span", { text: tr("Zapisuję PIN…") })));
+    const pin = draft.pin;
+    let view;
+    try {
+      await keepPin();
+      view = phoneView();
+    } catch (err) {
+      view = [
+        h("div", { class: "note warn" }, icon("shield-alert"), h("span", { text: tr`Nie udało się ustawić PIN-u. ${err.message}` })),
+        h("div", {}, h("button", { class: "btn btn-soft", type: "button", onClick: enterPhone }, icon("rotate-ccw"), tr("Spróbuj ponownie"))),
+      ];
+    }
+    if (pin !== draft.pin) return;
+    phoneHost.replaceChildren(...view);
+    animate(phoneHost, [{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: EASE.out });
+  };
+
+  const phoneView = () => {
+    if (!hasPin()) {
+      return [h("div", { class: "note" }, icon("smartphone"), h("span", { text: tr("Telefon połączysz później: kliknij logo w rogu panelu, ustaw PIN i zeskanuj kod.") }))];
     }
     const port = state.info?.port || location.port;
     const addr = (state.info?.addresses || [])[0];
     const url = addr ? `http://${addr}:${port}` : location.origin;
     const img = h("img", { alt: tr("Kod QR z adresem panelu"), width: "180", height: "180" });
     loadQr(img, url).catch(() => img.replaceWith(h("div", { class: "field-hint", text: tr("Nie udało się wygenerować kodu") })));
-    return h(
-      "div",
-      { class: "form-stack" },
-      h("div", { class: "qr-card" }, h("div", { class: "qr-img" }, img), h("div", { class: "addr-list" }, h("div", { class: "addr" }, h("span", { text: url })), h("p", { class: "field-hint", text: tr("Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi). Potem dodaj stronę do ekranu głównego.") })))
-    );
+    return [h("div", { class: "qr-card" }, h("div", { class: "qr-img" }, img), h("div", { class: "addr-list" }, h("div", { class: "addr" }, h("span", { text: url })), h("p", { class: "field-hint", text: tr("Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi). Potem dodaj stronę do ekranu głównego.") })))];
   };
 
   openWizard({
@@ -119,15 +135,16 @@ export function openOnboarding() {
         },
       },
       { id: "widgets", title: tr("Widżety"), render: stepWidgets },
-      { id: "phone", title: tr("Telefon"), render: stepPhone },
+      { id: "phone", title: tr("Telefon"), render: () => phoneHost, onEnter: enterPhone },
     ].filter(Boolean),
     onFinish: async () => {
-      if (draft.pin) await savePin(draft.pin);
+      await keepPin();
       state.config.settings.name = draft.name.trim().slice(0, LIMITS.panelName);
       state.config.settings.onboarded = true;
-      if (first && draft.widgets.length) {
+      const target = pages()[0];
+      if (target && draft.widgets.length) {
         const add = WIDGETS.filter((w) => draft.widgets.includes(w.value) && !present.has(w.value)).map((w) => ({ id: uid("b"), label: "", color: w.color, size: w.size, action: { type: "widget", widget: w.value } }));
-        first.buttons.unshift(...add);
+        target.buttons.unshift(...add);
       }
       saveConfig({ now: true });
       emit("config", { source: "onboarding" });

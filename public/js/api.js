@@ -43,8 +43,8 @@ const flushSave = debounce(() => {
   chain = chain.then(saveNow);
 }, 350);
 
-function putConfig(body) {
-  return api("/config", { method: "PUT", body, headers: { "X-Config-Rev": state.configRev }, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
+function putConfig(body, rev = state.configRev) {
+  return api("/config", { method: "PUT", body, headers: { "X-Config-Rev": rev }, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) });
 }
 
 function adoptConfig({ config, rev }, source) {
@@ -94,11 +94,19 @@ async function saveNow() {
   }
 }
 
-export async function replaceConfig(body) {
-  const res = await putConfig(body).catch((err) => {
-    if (!err.data?.rev) throw err;
-    state.configRev = err.data.rev;
-    return putConfig(body);
+export async function settledRev() {
+  flushPendingSave();
+  await chain;
+  return state.configRev;
+}
+
+export async function replaceConfig(layout, rev) {
+  const res = await putConfig({ ...state.config, ...layout }, rev).catch((err) => {
+    if (err.data?.config) {
+      adoptConfig(err.data, "remote");
+      err.changedElsewhere = true;
+    }
+    throw err;
   });
   savedRev = pendingRev;
   state.configRev = res.rev;
@@ -114,7 +122,9 @@ export function saveConfig({ now = false } = {}) {
 export const hasPendingSave = () => pendingRev !== savedRev;
 
 export function flushPendingSave() {
-  if (pendingRev !== savedRev) flushSave.flush();
+  if (pendingRev === savedRev) return;
+  flushSave.cancel();
+  chain = chain.then(saveNow);
 }
 
 let ws = null;

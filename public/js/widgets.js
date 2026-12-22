@@ -4,6 +4,7 @@ import { playIcon } from "./ui/icon-fx.js";
 import { state, on } from "./state.js";
 import { createSlider } from "./ui/controls.js";
 import { seekBar } from "./ui/seek.js";
+import { swapArt } from "./ui/art-fade.js";
 import { createSpark, createRing, createBar, loadColor, fmtGB, fmtRate, fmtBytes, fmtNum } from "./charts.js";
 import { mediaView, mediaPosition, mediaCmd, setVolume, toggleMute, chooseSource, canChooseSource, repeatIcon, repeatLabel, currentArt } from "./media.js";
 import { appIconEl } from "./app-icons.js";
@@ -272,17 +273,14 @@ function nowPlayingWidget() {
     const key = a ? `${a.key}|${a.logo ? 1 : 0}` : "";
     if (key === artKey) return;
     artKey = key;
-    art.classList.toggle("is-logo", Boolean(a?.logo));
+    swapArt(art, a);
     if (a?.logo) {
-      art.replaceChildren(h("img", { alt: "", src: a.data, decoding: "async" }));
       bg.classList.remove("on");
       bg.style.backgroundImage = "";
     } else if (a) {
-      art.replaceChildren(h("img", { alt: "", src: a.data, decoding: "async" }));
       bg.style.backgroundImage = `url("${a.data}")`;
       bg.classList.add("on");
     } else {
-      art.replaceChildren(icon("music"));
       bg.classList.remove("on");
       bg.style.backgroundImage = "";
     }
