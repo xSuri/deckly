@@ -94,11 +94,12 @@ function deviceRow(d) {
   );
 }
 
-function phoneArrived(host, d) {
+export function phoneArrived(host, d) {
   host.querySelector(".cn-hello")?.remove();
   const el = h("div", { class: "cn-hello", role: "status" }, h("span", { class: "cn-hello-ico", "aria-hidden": "true" }, icon("check")), h("b", { text: d.name }), h("small", { text: tr("Połączono") }));
   host.append(el);
   animate(el, [{ opacity: 0, transform: "scale(0.94)" }, { opacity: 1, transform: "none" }], { duration: 280 });
+  animate(el.firstChild, [{ transform: "scale(0.3)" }, { transform: "scale(1.12)", offset: 0.6 }, { transform: "none" }], { duration: 520, delay: 80, fill: "backwards" });
   setTimeout(() => {
     if (!el.isConnected) return;
     const out = animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
@@ -106,13 +107,37 @@ function phoneArrived(host, d) {
   }, 3200);
 }
 
-function devicesSection(onArrive) {
+function arrivals(onArrive) {
+  let tabs = null;
+  return (items) => {
+    const came = tabs ? items.filter((d) => d.tabs > (tabs.get(d.id) || 0)) : [];
+    tabs = new Map(items.map((d) => [d.id, d.tabs]));
+    if (came.length) onArrive(came[came.length - 1]);
+  };
+}
+
+export function greetPhones(host) {
+  const see = arrivals((d) => phoneArrived(host, d));
+  let shown = false;
+  const off = on("ws:clients", ({ list }) => {
+    if (!host.isConnected) return shown && off();
+    shown = true;
+    see(list || []);
+  });
+  api("/clients")
+    .then((res) => see(res.list || []))
+    .catch(() => {});
+  return off;
+}
+
+export function devicesSection(onArrive) {
   const count = h("span", { class: "cn-count", text: "0" });
   const list = h("div", { class: "cn-dev-list", role: "list", "aria-live": "polite" });
   const empty = h("div", { class: "cn-empty" }, h("span", { class: "cn-pulse", "aria-hidden": "true" }), h("span", { text: tr("Czekam na telefon. Zeskanuj kod, a pojawi się tutaj.") }));
   const el = h("section", { class: "cn-devices" }, h("div", { class: "cn-devices-head" }, icon("wifi"), h("span", { text: tr("Połączone teraz") }), count), list, empty);
   const rows = new Map();
-  let seen = null;
+  const see = arrivals(onArrive);
+  let ready = false;
 
   function render(items) {
     const fresh = [];
@@ -125,7 +150,7 @@ function devicesSection(onArrive) {
         row.dataset.sig = sig;
         row.setAttribute("role", "listitem");
         rows.set(d.id, row);
-        if (!old && seen && !seen.has(d.id)) fresh.push([row, d]);
+        if (!old && ready) fresh.push(row);
       }
       return row;
     });
@@ -133,13 +158,12 @@ function devicesSection(onArrive) {
     list.replaceChildren(...next);
     count.textContent = String(items.length);
     empty.hidden = items.length > 0;
-    if (!seen) seen = new Set(items.map((d) => d.id));
-    for (const [row, d] of fresh) {
-      seen.add(d.id);
+    ready = true;
+    for (const row of fresh) {
       row.classList.add("is-new");
       animate(row, [{ opacity: 0, transform: "translateY(8px) scale(0.98)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE.out });
     }
-    if (fresh.length) onArrive(fresh[fresh.length - 1][1]);
+    see(items);
   }
 
   api("/clients")

@@ -125,3 +125,37 @@ panelTest("the PIN screen works above an open window, a guest sees only the chos
   await openSettings(guest.page);
   assert.equal(await guest.page.locator(".set-nav-item").count(), 2);
 });
+
+panelTest("the side panel slides when it folds and unfolds", async ({ open }) => {
+  const { page } = await open();
+  const width = () => page.locator(".side").evaluate((el) => el.offsetWidth);
+  const full = await width();
+  const slide = () =>
+    page.evaluate(async () => {
+      document.querySelector(".side-toggle").click();
+      let move;
+      for (let i = 0; i < 60 && !move; i++) {
+        await new Promise(requestAnimationFrame);
+        move = document.getAnimations().find((a) => a.effect.pseudoElement === "::view-transition-group(side-panel)");
+      }
+      if (!move) return null;
+      move.pause();
+      const widths = [0, 0.5, 1].map((part) => {
+        move.currentTime = part * (move.effect.getComputedTiming().duration - 1);
+        return Math.round(parseFloat(getComputedStyle(document.documentElement, "::view-transition-group(side-panel)").width));
+      });
+      move.play();
+      return widths;
+    });
+  const settled = () => page.waitForFunction(() => !document.documentElement.classList.contains("vt-side"));
+  const closing = await slide();
+  await settled();
+  const mini = await width();
+  assert.ok(mini < full / 2, `${mini} ${full}`);
+  assert.ok(closing && closing[0] > closing[1] && closing[1] > closing[2], String(closing));
+  const opening = await slide();
+  await settled();
+  assert.equal(await width(), full);
+  assert.ok(opening && opening[0] < opening[1] && opening[1] < opening[2], String(opening));
+  assert.equal(await page.locator(".tile").first().evaluate((el) => el.style.viewTransitionName), "");
+});

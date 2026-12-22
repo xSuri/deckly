@@ -742,7 +742,7 @@ button.list-item:active { transform: scale(0.985); }
 .wiz-spacer { flex: 1; }
 .wiz-dlg .dlg-foot { flex-wrap: nowrap; }
 @media (max-width: 420px) {
-  .wiz-dlg .dlg-foot .btn-ghost .btn-text, .wiz-dlg .dlg-foot .btn-soft .btn-text { display: none; }
+  .wiz-dlg .dlg-foot .btn-ghost .btn-text, .wiz-dlg .dlg-foot .btn-soft .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wiz-dlg .dlg-foot .btn-ghost { padding-inline: 14px; }
 }
 .wiz-extra { display: contents; }

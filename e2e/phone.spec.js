@@ -66,3 +66,18 @@ for (const [lang, backup] of [["pl", "Kopia"], ["de", "Sicherung"]]) {
     assert.equal(await wide(), 0, "kopie zapasowe");
   }, { lang });
 }
+
+panelTest("phone: the browser and the home screen app are one device", async ({ base, open }) => {
+  const own = (page) => page.evaluate(() => localStorage.getItem("deckly-device"));
+  const list = async () => (await call(base, "GET", "/devices")).list;
+  const first = await open({ device: "iPhone 14" });
+  await first.page.waitForFunction(async () => (await import("/js/state.js")).state.device);
+  const id = await own(first.page);
+  assert.equal((await list()).length, 1);
+  const second = await open({ device: "iPhone 14" });
+  await second.page.waitForFunction((want) => localStorage.getItem("deckly-device") === want, id);
+  const devices = await list();
+  assert.deepEqual(devices.map((d) => [d.id, d.name, d.online]), [[id, "iPhone", true]]);
+  await open({ device: "iPhone 14 Pro Max" });
+  await second.page.waitForFunction(async () => (await (await fetch("/api/devices")).json()).list.length === 2);
+});

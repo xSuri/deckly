@@ -7,7 +7,8 @@ import { confetti } from "./ui/effects.js";
 import { toast } from "./ui/toast.js";
 import { LIMITS, WIDGETS } from "./action-types.js";
 import { maybeTour } from "./tour.js";
-import { loadQr } from "./connect.js";
+import { loadQr, devicesSection, phoneArrived } from "./connect.js";
+import { firewallText } from "./settings-system.js";
 import { hasPin, pinInput, savePin } from "./pin-form.js";
 import { langChoice } from "./lang-choice.js";
 import { tr, forms, trx } from "./i18n.js";
@@ -84,7 +85,9 @@ export function openOnboarding() {
   };
 
   const phoneHost = h("div", { class: "form-stack" });
+  let leavePhone = () => {};
   const enterPhone = async () => {
+    leavePhone();
     phoneHost.replaceChildren(h("div", { class: "note" }, icon("shield"), h("span", { text: tr("Zapisuję PIN…") })));
     const pin = draft.pin;
     let view;
@@ -103,6 +106,7 @@ export function openOnboarding() {
   };
 
   const phoneView = () => {
+    leavePhone = () => {};
     if (!hasPin()) {
       return [h("div", { class: "note" }, icon("smartphone"), h("span", { text: tr("Telefon połączysz później: kliknij logo w rogu panelu, ustaw PIN i zeskanuj kod.") }))];
     }
@@ -111,7 +115,10 @@ export function openOnboarding() {
     const url = addr ? `http://${addr}:${port}` : location.origin;
     const img = h("img", { alt: tr("Kod QR z adresem panelu"), width: "180", height: "180" });
     loadQr(img, url).catch(() => img.replaceWith(h("div", { class: "field-hint", text: tr("Nie udało się wygenerować kodu") })));
-    return [h("div", { class: "qr-card" }, h("div", { class: "qr-img" }, img), h("div", { class: "addr-list" }, h("div", { class: "addr" }, h("span", { text: url })), h("p", { class: "field-hint", text: tr("Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi). Potem dodaj stronę do ekranu głównego.") })))];
+    const qr = h("div", { class: "qr-img" }, img);
+    const devices = devicesSection((d) => phoneArrived(qr, d));
+    leavePhone = devices.off;
+    return [h("div", { class: "qr-card" }, qr, h("div", { class: "addr-list" }, h("div", { class: "addr" }, h("span", { text: url })), h("p", { class: "field-hint", text: tr("Zeskanuj aparatem telefonu (ta sama sieć Wi-Fi). Potem dodaj stronę do ekranu głównego.") }))), devices.el, h("p", { class: "field-hint cn-hint", text: firewallText() })];
   };
 
   openWizard({
@@ -158,6 +165,7 @@ export function openOnboarding() {
       return true;
     },
     onClose: (done) => {
+      leavePhone();
       if (!done && !state.config.settings.onboarded) {
         state.config.settings.onboarded = true;
         saveConfig();

@@ -125,7 +125,12 @@
 .grid.is-swiping { will-change: transform, opacity; }
 .grid.is-swiping .tile { transition: none; }
 
-.vt-morph .grid { view-transition-name: none; }
+.vt-morph .grid, .vt-side .grid { view-transition-name: none; }
+:root.vt-side::view-transition-group(*) { animation-duration: 380ms; animation-timing-function: var(--ease-drawer); }
+:root.vt-side::view-transition-old(*), :root.vt-side::view-transition-new(*) { height: 100%; animation-duration: 240ms; animation-timing-function: ease; }
+:root.vt-side::view-transition-group(side-panel) { overflow: clip; border-right: 1px solid var(--line); }
+:root.vt-side::view-transition-old(side-panel), :root.vt-side::view-transition-new(side-panel) { width: auto; }
+:root.vt-side::view-transition-old(side-head), :root.vt-side::view-transition-new(side-head) { width: auto; }
 :root.vt-morph::view-transition-group(root) { animation-duration: 320ms; }
 ::view-transition-group(np-art), ::view-transition-group(sys-morph) {
   animation-duration: 460ms; animation-timing-function: var(--ease-drawer);
@@ -1029,6 +1034,8 @@
 .sys-part.is-ok .sys-part-mark { color: var(--text-green); }
 .sys-part-mark svg.i { width: 18px; height: 18px; }
 .sys-cmd { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--surface-2); }
+.diag-text { min-height: 220px; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .diag-text { font-size: 16px; } }
 .sys-cmd code { flex: 1 1 220px; min-width: 0; font-family: var(--font-mono); font-size: 13px; overflow-wrap: anywhere; user-select: all; }
 
 .fan-rename {
@@ -1440,11 +1447,11 @@ html.is-calm .w-sheen::before { animation-play-state: paused; }
 @media (pointer: coarse) { .lw-code { font-size: 16px; } }
 
 .side-sys-head { padding: 4px 6px; margin: -4px -6px 0; width: calc(100% + 12px); border-radius: 9px; text-align: left; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease; }
-.side-sys .meter { width: calc(100% + 12px); padding: 4px 6px; margin: -4px -6px; border-radius: 8px; text-align: left; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease; }
+.side-sys .meter { width: calc(100% + 12px); padding: 6px; margin: -6px; border-radius: 8px; text-align: left; transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-fast) ease; }
 .side-sys .meter small { transition: color var(--dur-fast) ease; }
 .ss-body { display: grid; }
 .ss-front, .ss-back { grid-area: 1 / 1; min-width: 0; }
-.ss-front { display: flex; flex-direction: column; gap: 9px; }
+.ss-front { display: flex; flex-direction: column; gap: 12px; }
 .ss-back { display: flex; flex-direction: column; gap: 2px; visibility: hidden; opacity: 0; --dc: var(--text-3); }
 .side-sys.is-flipped .ss-back { visibility: visible; opacity: 1; }
 .side-sys.is-flipped .ss-front { visibility: hidden; }

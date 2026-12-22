@@ -187,7 +187,7 @@ function liveTab() {
   const cpuBig = bigValue(tr("obciążenia"));
   const cpuSpark = createSpark({ className: "sm-spark", points: 120, inspect: { format: pct, label: tr("Procesor"), times: () => timesOf("cpu") } });
   const cpuPeak = h("p", { class: "sm-peak", hidden: true });
-  const cores = h("div", { class: "sm-cores", "aria-label": tr("Obciążenie rdzeni") });
+  const cores = h("div", { class: "sm-cores", role: "group", "aria-label": tr("Obciążenie rdzeni") });
   const cpuTemp = metric(tr("Temperatura"));
   cpuTemp.el.hidden = true;
   cpuTemp.el.dataset.tip = tr("Ciepło od 80°C, gorąco od 90°C");

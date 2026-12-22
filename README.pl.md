@@ -340,6 +340,11 @@ konta aplikacji kodem QR, potem **Access ID** i **Access Secret** w panelu. Kluc
 <img src="docs/media/arrange.webp" alt="Tryb edycji: przeciąganie kafelka" width="100%">
 </div>
 
+### Coś nie działa?
+
+Otwórz Ustawienia, Informacje, **Kopiuj diagnostykę**. Dostaniesz wersję, system i ostatnie błędy z dziennika, bez PIN-u, adresów,
+nazwy użytkownika i folderów. Przeczytaj, a potem wklej do [nowego zgłoszenia](https://github.com/xSuri/deckly/issues/new/choose).
+
 ## Bezpieczeństwo
 
 - **Tylko sieć lokalna.** Nie wystawiaj portu 7788 (ani 7789) do internetu.

@@ -38,7 +38,7 @@ function mixRow({ key, master = false }) {
       else setAppLevel(key, v, { name: row.app?.name || "", final: true });
     },
   });
-  const el = h("div", { class: `mx-row${master ? " is-master" : ""}`, dataset: { key } }, ico, h("span", { class: "mx-text" }, name, val), slider.el, mute);
+  const el = h("div", { class: `mx-row${master ? " is-master" : ""}`, role: "listitem", dataset: { key } }, ico, h("span", { class: "mx-text" }, name, val), slider.el, mute);
   mute.addEventListener("click", (e) => {
     e.stopPropagation();
     haptic(10);

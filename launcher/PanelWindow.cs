@@ -203,6 +203,21 @@ namespace AppHost
             catch { }
         }
 
+        static bool oldProfileChecked;
+
+        void RemoveOldProfile()
+        {
+            if (oldProfileChecked) return;
+            oldProfileChecked = true;
+            var profile = Path.Combine(L.DataDir, L.M.Profile);
+            var replacement = Path.Combine(L.DataDir, "webview", "EBWebView", "Default", "Local Storage", "leveldb");
+            Task.Delay(TimeSpan.FromMinutes(1)).ContinueWith(_ =>
+            {
+                try { if (OldProfile.Remove(profile, replacement, DateTime.Now)) Log.Host("Removed the unused profile of the previous window"); }
+                catch (Exception e) { Log.Host("Previous window profile: " + e.Message); }
+            });
+        }
+
         async void Init()
         {
             try
@@ -235,7 +250,8 @@ namespace AppHost
                 };
                 core.NavigationCompleted += (s, e) =>
                 {
-                    if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) retry.Start();
+                    if (e.IsSuccess) RemoveOldProfile();
+                    else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) retry.Start();
                 };
                 core.PermissionRequested += (s, e) =>
                 {

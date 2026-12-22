@@ -1689,6 +1689,54 @@ test("seed: strona Szybkie akcje i automatyzacje dodane raz, bez nadpisywania", 
   assert.equal(seed({ ...base, settings: { ...base.settings, seeded: [QUICK] } }), null, "drugi raz nic");
 });
 
+test("pierwszy start: tylko przyciski, które zadziałają na tym komputerze", () => {
+  const { seed } = require("../lib/seed");
+  const { adaptPages } = require("../lib/starter");
+  const { createComputer } = require("../lib/platform");
+  const first = (id, extras, has) => {
+    const computer = { id, can: createComputer(id, { log: () => {} }).can, has, extras };
+    const cfg = validateConfig({ ...JSON.parse(JSON.stringify(defaults)), pages: adaptPages(JSON.parse(JSON.stringify(defaults.pages)), computer) });
+    const { seededNow, ...out } = seed(cfg, computer);
+    const valid = validateConfig(out);
+    const buttons = valid.pages.flatMap((p) => p.buttons);
+    const ids = buttons.map((b) => b.id);
+    assert.equal(new Set(ids).size, ids.length, "bez powtórzonych identyfikatorów");
+    const actions = buttons.map((b) => JSON.stringify(b.action));
+    assert.equal(new Set(actions).size, actions.length, "żadna akcja nie jest dwa razy");
+    assert.ok(valid.schedules.every((s) => s.buttons.every((b) => ids.includes(b))), "automatyzacje wskazują istniejące przyciski");
+    return { ...valid, ids, by: (x) => buttons.find((b) => b.id === x) };
+  };
+  const plain = first("windows", ["terminal"]);
+  assert.deepEqual(plain.pages.map((p) => p.id), ["p-media", "p-apps", "p-keys", "p-system"], "bez osobnej strony na same powtórki");
+  for (const id of ["b8", "b37", "qa-audio", "qa-docker", "qa-wsl", "qa-perf", "qa-balanced", "qa-fan-quiet", "qa-fan-full", "qa-fan-auto", "qa-lock", "qa-bin"]) assert.ok(!plain.ids.includes(id), id);
+  assert.ok(plain.ids.includes("qa-dns") && plain.ids.includes("qa-explorer"));
+  assert.equal(plain.by("b20").tray, true, "blokada zostaje w menu ikony");
+  assert.equal(plain.by("b15").action.target, "wt.exe");
+  assert.deepEqual(plain.schedules.find((s) => s.id === "s-auto-idle-lock").buttons, ["b20"]);
+  assert.ok(!plain.schedules.some((s) => s.id === "s-auto-boot-quiet"));
+  assert.equal(first("windows", []).by("b15").action.type, "terminal", "Windows 10 bez Windows Terminal");
+  const full = first("windows", ["spotify", "terminal", "wsl", "docker", "plans", "admin"]);
+  for (const id of ["b8", "qa-audio", "qa-docker", "qa-wsl", "qa-perf", "qa-fan-full"]) assert.ok(full.ids.includes(id), id);
+  assert.ok(!first("windows", ["docker"]).ids.includes("qa-docker"), "restart Dockera wymaga trybu administratora");
+  for (const id of ["linux", "macos"]) {
+    assert.ok(!first(id, ["terminal", "plans"], () => false).ids.includes("b8"));
+    assert.ok(first(id, ["terminal", "plans", "spotify"], () => false).ids.includes("b8"));
+  }
+});
+
+test("Windows: programy do stron startowych rozpoznane po plikach i odpowiedziach systemu", () => {
+  const { windowsExtras } = require("../lib/platform/windows-extras");
+  const env = { SystemRoot: "C:\\Windows", ProgramFiles: "C:\\Program Files", APPDATA: "C:\\R", LOCALAPPDATA: "C:\\L" };
+  const fail = () => {
+    throw new Error("brak");
+  };
+  assert.deepEqual(windowsExtras({ env, exists: () => false, list: fail, run: fail }), [], "nieudane pytanie = nie ma");
+  const run = (file, args) => (file.endsWith("reg.exe") ? `${args[1]}\r\n    DefaultVersion    REG_DWORD    0x2\r\n` : "381b4222-f694-41f0-9685-ff5bb260df2e");
+  assert.deepEqual(windowsExtras({ env, exists: () => false, list: () => ["wt.exe", "Spotify.exe"], run }), ["spotify", "terminal"], "WSL bez systemu i sam plan zrównoważony się nie liczą");
+  const all = (file, args) => (file.endsWith("reg.exe") ? `${args[1]}\\{6e594ff1-23ea-4bae-90c4-b38cdd218495}\r\n` : "GUID: 8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C");
+  assert.deepEqual(windowsExtras({ env, exists: () => true, list: () => ["WT.exe"], run: all }), ["spotify", "terminal", "wsl", "docker", "plans", "admin"]);
+});
+
 test("fans: krzywa i nazwy (czyszczenie), zadanie bez UAC i zapas przez okno Windows", { skip: process.platform !== "win32" }, async () => {
   const net = require("net");
   const { FanControl, cleanCurve, cleanName } = require("../lib/fans");
@@ -3337,6 +3385,38 @@ test("profile urządzeń: identyfikator z protokołu, nazwy, zapis i walidacja",
   assert.equal(fresh.get("dzz000000044").kind, "phone");
   fresh.flush();
   fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test("profile urządzeń: jeden telefon to jeden wpis, także z innego adresu i z aplikacji", () => {
+  const { DeviceStore, parseHello } = require("../lib/devices");
+  let now = 1000;
+  const store = new DeviceStore({ now: () => (now += 1000) });
+  const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+  const connect = (id, { ip = "192.168.1.30", screen = "390x844", mode = "browser", ...rest } = {}) => store.touch(parseHello(`deck.v2, dev.${id}.phone.${mode}${screen && `.${screen}`}`), { ua, ip, ...rest }).device;
+  const names = () => store.list.map((d) => store.view(d).name);
+  const look = { theme: "dark", cols: 0 };
+
+  for (const id of ["dold00000001", "dold00000002", "dold00000003"]) connect(id, { screen: "", ip: "" });
+  for (const d of store.list) store.update(d.id, { prefs: look });
+  store.update("dold00000002", { prefs: { theme: "light" } });
+  assert.deepEqual(names(), ["iPhone", "iPhone 2", "iPhone 3"]);
+
+  connect("dold00000003");
+  assert.equal(store.tidy("dold00000003", new Set(["dold00000001"])), false);
+  assert.equal(store.tidy("dold00000003"), true);
+  assert.deepEqual(store.list.map((d) => d.id), ["dold00000002", "dold00000003"]);
+  assert.deepEqual(names(), ["iPhone 2", "iPhone"]);
+
+  const app = connect("dnew00000001", { mode: "app" });
+  assert.deepEqual([app.id, app.name, store.list.length], ["dold00000003", "iPhone", 2]);
+  assert.equal(Object.hasOwn(store.view(app), "ip"), false);
+
+  assert.equal(connect("dnew00000002", { screen: "430x932" }).id, "dnew00000002");
+  assert.equal(connect("dnew00000003", { ip: "192.168.1.31" }).id, "dnew00000003");
+  assert.equal(connect("dnew00000004", { guest: true }).id, "dnew00000004");
+  store.update("dold00000003", { name: "Telefon Ani" });
+  assert.equal(connect("dnew00000005").name, "Telefon Ani");
+  assert.equal(parseHello("deck.v2, dev.dabcdefghij12.phone.app.<b>").screen, undefined);
 });
 
 test("profile urządzeń: gość nie zapełni listy ani nie wypchnie profili administratora", () => {

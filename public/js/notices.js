@@ -87,7 +87,7 @@ function renderList() {
 
 export function openNotices() {
   haptic(6);
-  listEl = h("div", { class: "nt-list", role: "list" });
+  listEl = h("div", { class: "nt-list" });
   renderList();
   const head = h("div", { class: "nt-head" }, h("b", { text: tr("Powiadomienia") }), h("span", { class: "nt-sub" }));
   setText(head.lastChild, unread() ? tr`${unread()} nowe` : "");

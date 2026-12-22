@@ -49,13 +49,19 @@ const { WidgetKeys, widgetData, widgetScript } = require("./lib/widget");
 const { DeviceStore, parseHello } = require("./lib/devices");
 const { createTouchpad } = require("./lib/touchpad");
 const { SecureServer } = require("./lib/secure-server");
+const diagnostics = require("./lib/diagnostics");
 const { imageType } = require("./lib/platform/exec");
 const { RESTART_CODE } = require("./lib/login");
 const i18n = require("./lib/i18n");
 
 const { tr, N, lang } = i18n;
 const starterFor = { id: pc.id, can: pc.can, has: (id) => Boolean(pc.apps.has?.(id)) };
-let config = store.load({ starter: (pages) => adaptPages(pages, starterFor) });
+let config = store.load({
+  starter: (pages) => {
+    starterFor.extras = pc.extras();
+    return adaptPages(pages, starterFor);
+  },
+});
 i18n.setLang(i18n.resolveLang(config.settings?.lang));
 function useLangInConfig() {
   if ((config.settings?.textsLang || "pl") === lang()) return false;
@@ -999,6 +1005,31 @@ api.get("/system/needs", async (req, res) => {
   res.json({ ok: true, ...needs });
 });
 
+api.get("/diagnostics", async (req, res) => {
+  if (overLimit(req, res)) return;
+  const [needs, log] = await Promise.all([pc.needs().catch(() => ({ items: [] })), diagnostics.serviceLog({ dir: desktop.dataDir(), tray: TRAY })]);
+  const hostname = os.hostname();
+  const text = diagnostics.report({
+    version: pkg.version,
+    mode: process.env.APP_HOST_MODE === "installed" ? "installed" : MANAGED ? "project folder, started by the app" : "project folder, started in a console",
+    system: diagnostics.systemName(),
+    lang: lang(),
+    counts: {
+      pages: config.pages.length,
+      buttons: config.pages.reduce((n, p) => n + p.buttons.length, 0),
+      schedules: (config.schedules || []).length,
+      clients: clientList().length,
+    },
+    pin: sec.pinRequired(config.settings),
+    can: pc.can,
+    features: { worker: pc.ready, media: pc.hasMedia, gpu: gpu.available },
+    needs,
+    log,
+    redact: diagnostics.redactor({ names: [hostname, hostname.split(".")[0], diagnostics.userName()] }),
+  });
+  res.json({ ok: true, text });
+});
+
 api.post("/system/startup", async (req, res) => {
   if (!isLocal(req)) return res.status(403).json({ ok: false, error: tr("Tę opcję można zmienić tylko na komputerze z panelem") });
   const { autostart: on, desktop: desk, startmenu } = req.body || {};
@@ -1039,6 +1070,7 @@ api.patch("/devices/:id", (req, res) => {
   } catch {
     return res.status(500).json({ ok: false, error: tr("Nie udało się zapisać ustawień urządzenia") });
   }
+  devices.tidy(id, onlineDevices());
   deviceChanged(id);
   res.json({ ok: true, device: devices.view(d, onlineDevices().has(id)) });
 });
@@ -1189,6 +1221,7 @@ wss.on("connection", (ws, req) => {
   ws.since = Date.now();
   const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local, guest: role === "guest", online: onlineDevices(), ip: ws.ip });
   ws.deviceId = known?.device.id || "";
+  if (role === "admin") devices.tidy(ws.deviceId, onlineDevices());
   ws.on("close", () => {
     handleInput.release(ws);
     viz.drop(ws);
