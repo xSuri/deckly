@@ -1751,6 +1751,7 @@ const scheduler = createScheduler({
 const automations = new Automations({
   getConfig: () => config,
   sense: () => pc.sense(),
+  bootTime: () => pc.bootTime(),
   temps: () => ({ cpu: live.stats?.cpuTemp, gpu: live.stats?.gpu?.temp }),
   fire: (s, detail) => {
     const cur = (config.schedules || []).find((x) => x.id === s.id);
