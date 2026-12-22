@@ -22,7 +22,7 @@ test("trzy systemy dają ten sam zestaw części i te same znaczniki możliwośc
   const quiet = { log: () => {} };
   const [win, linux, mac] = ["windows", "linux", "macos"].map((id) => createComputer(id, quiet));
   assert.deepEqual([win.id, linux.id, mac.id], ["windows", "linux", "macos"]);
-  for (const part of ["needs", "start", "stop", "media", "live", "volume", "audio", "windows", "programs", "keys", "mouse", "clipboard", "script", "terminal", "system", "sense", "bootTime", "openUrl", "openVolume", "apps", "sys", "ports", "services", "runElevated"]) {
+  for (const part of ["needs", "start", "stop", "media", "live", "volume", "audio", "windows", "programs", "keys", "mouse", "clipboard", "script", "terminal", "system", "sense", "bootTime", "extras", "openUrl", "openVolume", "apps", "sys", "ports", "services", "runElevated"]) {
     for (const pc of [win, linux, mac]) assert.ok(part in pc, `${pc.id}: ${part}`);
   }
   for (const pc of [win, linux, mac]) assert.deepEqual(Object.keys(pc.programs).sort(), ["close", "open", "openAdmin", "pids"], pc.id);
