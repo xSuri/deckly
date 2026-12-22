@@ -21,6 +21,9 @@ npm test
 ## Before you open a pull request
 
 - `npm test` passes.
+- After changes in the panel, the browser tests pass too. They have their own dependencies:
+  `npm ci --prefix e2e`, once `npx --prefix e2e playwright install chromium webkit`, then `npm run test:browser`.
+- GitHub runs both on every pull request, on Windows and Linux.
 - When you test actions on a live server, use harmless and reversible ones (for example a media key), never shutdown,
   file or process actions. Browser tests should intercept `/api/action`, because clicking a tile runs it for real.
 - One topic per pull request, with a short description of what changes for the user.
