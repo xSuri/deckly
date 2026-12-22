@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: Server (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 22
+          - os: ubuntu-latest
+            node: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - name: Build the Windows programs
+        if: runner.os == 'Windows'
+        run: |
+          node launcher/build.js
+          if ($LASTEXITCODE) { exit 1 }
+          node admin/build.js
+          if ($LASTEXITCODE) { exit 1 }
+          node audio/build.js
+      - run: npm test
+
+  browser:
+    name: Panel (Chromium and WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm ci --prefix e2e
+      - run: npx --prefix e2e playwright install --with-deps --only-shell chromium webkit
+      - run: npm run test:browser

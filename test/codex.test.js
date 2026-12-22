@@ -170,7 +170,7 @@ test("Codex: nothing private leaves the reader or reaches the disk", async (t) =
   assert.equal(agents.snapshot().usage, null);
   assert.deepEqual(agents.snapshot().sessions, []);
   assert.equal(sent.at(-1).on, false);
-  await new Promise((r) => setTimeout(r, 100));
+  for (const until = Date.now() + 5000; fs.existsSync(cache) && Date.now() < until; ) await new Promise((r) => setTimeout(r, 10));
   assert.ok(!fs.existsSync(cache), "turning it off removes the counts");
 });
 

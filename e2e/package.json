@@ -1,0 +1,12 @@
+{
+  "name": "deckly-e2e",
+  "private": true,
+  "description": "Browser tests for the Deckly panel",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}
