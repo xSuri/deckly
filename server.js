@@ -36,6 +36,7 @@ const { adaptPages } = require("./lib/starter");
 const { AppsService } = require("./lib/apps");
 const { SysMonitor, NetRate, hardwareInfo, lanAddresses } = require("./lib/sysinfo");
 const autostart = require("./lib/autostart");
+const { staticText } = require("./lib/static-text");
 const desktop = require("./lib/desktop");
 const taskbar = require("./lib/taskbar");
 const flyout = require("./lib/flyout");
@@ -1079,6 +1080,7 @@ app.get("/manifest.webmanifest", (req, res) => {
   res.type("application/manifest+json; charset=utf-8").send(JSON.stringify(webManifest()));
 });
 
+app.use(staticText(path.join(__dirname, "public")));
 app.use(
   express.static(path.join(__dirname, "public"), {
     setHeaders(res, filePath) {
