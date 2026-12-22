@@ -118,6 +118,8 @@ export const EASE = {
 const mqReduce = matchMedia("(prefers-reduced-motion: reduce)");
 export const reduceMotion = () => mqReduce.matches || document.documentElement.dataset.motion === "reduced";
 
+export const richMotion = () => !reduceMotion() && document.documentElement.dataset.motion !== "standard";
+
 export function animate(el, keyframes, opts = {}) {
   if (!el || !el.animate) return { finished: Promise.resolve(), cancel() {} };
   if (reduceMotion()) {

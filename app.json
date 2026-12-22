@@ -27,6 +27,7 @@
   "startTimeout": 40,
   "watchIgnore": [
     "node_modules",
+    "config-backups",
     ".git",
     ".cache",
     ".claude",

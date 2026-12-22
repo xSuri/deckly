@@ -808,5 +808,10 @@
  "Komputer wtedy spał, więc Deckly nic nie zrobił.": "The computer was asleep at that time, so Deckly did nothing.",
  "{0}: czas minął": "{0}: time is up",
  "Karta graficzna nie odpowiada. Deckly spróbuje ponownie za chwilę.": "The graphics card is not responding. Deckly will try again in a moment.",
- "Akcja się nie udała": "The action did not work"
+ "Akcja się nie udała": "The action did not work",
+ "Nie udało się zapisać kopii. Sprawdź, czy na dysku jest wolne miejsce.": "Could not save the backup. Check that the disk has free space.",
+ "Tej kopii już nie ma albo jest uszkodzona": "This backup is gone or damaged",
+ "Nie udało się zapisać kopii obecnego panelu, więc nic się nie zmieniło. Sprawdź, czy na dysku jest wolne miejsce.": "Could not back up the current panel, so nothing has changed. Check that the disk has free space.",
+ "Nie udało się zapisać kopii: {0}": "Could not save the backup: {0}",
+ "Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii ({0}), a PIN trzeba ustawić jeszcze raz.": "The settings file was damaged. Deckly loaded the pages and automations from a backup ({0}). The PIN has to be set again."
 }

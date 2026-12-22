@@ -155,6 +155,7 @@
   --topbar-h: 64px;
   --dock-h: 0px;
   --side-w: 256px;
+  --glow: 1; --glow-ring: 88%; --glow-halo: 80%; --glow-line: 24%;
   --font-ui: var(--font-body);
 }
 
@@ -261,3 +262,6 @@
   :root[data-density="compact"] { --tile-min: clamp(108px, 6.6vw, 168px); --tile-max: 210px; }
   :root[data-density="large"] { --tile-min: clamp(170px, 11vw, 270px); --tile-max: 320px; --gap: 18px; }
 }
+
+:root[data-glow="soft"] { --glow: 0.45; --glow-ring: 55%; --glow-halo: 45%; --glow-line: 12%; }
+:root[data-glow="strong"] { --glow: 1.5; --glow-ring: 100%; --glow-halo: 100%; --glow-line: 38%; }

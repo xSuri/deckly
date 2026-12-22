@@ -10,7 +10,7 @@ const { tarGz } = require("./tar");
 const { VERSION_RE, verifyRelease, compareVersions } = require("../lib/release-info");
 
 const PROJECT = path.join(__dirname, "..");
-const NEVER = [/^config\.json$/i, /\.smarthome\.json$/i, /^config\.bak\.json$/i, /\.tmp$/i, /\.log$/i, /^\.env/i, /\.pem$/i, /\.uszkodzony-/i];
+const NEVER = [/^config\.json$/i, /\.smarthome\.json$/i, /^config\.bak\.json$/i, /^config-backups$/i, /\.tmp$/i, /\.log$/i, /^\.env/i, /\.pem$/i, /\.uszkodzony-/i];
 
 function signRelease(bytes, privateKeyPem) {
   return crypto.sign("sha384", bytes, { key: privateKeyPem, padding: crypto.constants.RSA_PKCS1_PADDING }).toString("base64");

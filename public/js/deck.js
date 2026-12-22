@@ -14,12 +14,11 @@ import { accentVar, describeAction, actionDetail, ACTION_TYPES, parseSize, sizeL
 import { presetActive, presetRestoreDialog } from "./presets.js";
 import { deleteButton, duplicateButton, moveButtonToPage, reorderButtons, resizeButton, placeButtons, movePage } from "./mutations.js";
 import { placeItems, rowsOf, FREE_MIN_COLS } from "./placement.js";
-import { openButtonEditor, openPageDialog, openNewPageDialog, askDeletePage } from "./editor.js";
+import { openButtonEditor, openPageDialog, openNewPageDialog, askDeletePage, openAppPicker } from "./lazy.js";
 import { sortable, settle } from "./ui/reorder.js";
 import { tileIcon } from "./app-icons.js";
 import { pageIconName, buttonIconName } from "./glyphs.js";
 import { createSizePicker } from "./ui/size-picker.js";
-import { openAppPicker } from "./apps.js";
 import { tr, lowerFirst } from "./i18n.js";
 import { can } from "./platform.js";
 
@@ -42,6 +41,8 @@ export function renderTabs() {
           "aria-selected": String(i === state.pageIndex),
           tabindex: i === state.pageIndex ? "0" : "-1",
           dataset: { page: p.id },
+          ...(vertical ? { "aria-label": p.name } : {}),
+          ...(vertical && state.prefs.sideMini ? { "data-tip": p.name, "data-tip-place": "right" } : {}),
           onClick: () => {
             if (state.editing && i === state.pageIndex) openPageDialog(p.id);
             else goToPage(i);
@@ -481,7 +482,7 @@ function syncEditOverlay() {
   });
 }
 
-export function goToPage(index, { focus = false, swipeDir = 0, quiet = false } = {}) {
+export function goToPage(index, { focus = false, swipeDir = 0, quiet = false, instant = false } = {}) {
   const list = viewPages();
   if (!list.length) return;
   index = (index + list.length) % list.length;
@@ -493,7 +494,11 @@ export function goToPage(index, { focus = false, swipeDir = 0, quiet = false } =
   if (!quiet) haptic(6);
 
   const sign = dir === "next" ? 1 : -1;
-  if (swipeDir) {
+  if (instant) {
+    switching?.cancel();
+    switching = null;
+    renderGrid();
+  } else if (swipeDir) {
     switching?.cancel();
     switching = null;
     renderGrid();
@@ -516,7 +521,7 @@ function switchPage(sign) {
     renderGrid();
     return;
   }
-  const out = grid.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(${-sign * 18}px, 0, 0)` }], { duration: 110, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
+  const out = grid.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translate3d(${-sign * 14}px, 0, 0)` }], { duration: 80, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" });
   switching = out;
   out.finished.then(
     () => {
@@ -532,17 +537,17 @@ function switchPage(sign) {
 
 function enterPage(sign, scale = 1) {
   if (reduceMotion()) return;
-  const dx = 26 * sign * scale;
+  const dx = 18 * sign * scale;
   [...els.grid.children].slice(0, 24).forEach((tile, i) => {
-    tile.animate([{ opacity: 0, transform: `translate3d(${dx}px, 8px, 0) scale(0.96)` }, { opacity: 1, transform: "none" }], {
-      duration: 460,
-      delay: Math.min(i, 10) * 22,
+    tile.animate([{ opacity: 0, transform: `translate3d(${dx}px, 0, 0) scale(0.98)` }, { opacity: 1, transform: "none" }], {
+      duration: 180,
+      delay: Math.min(i, 8) * 5,
       easing: EASE.out,
       fill: "backwards",
     });
   });
   for (const el of [els.pageTitle, els.pageCount]) {
-    el?.animate([{ opacity: 0, transform: `translate3d(${dx * 0.5}px, 0, 0)` }, { opacity: 1, transform: "none" }], { duration: 380, easing: EASE.out });
+    el?.animate([{ opacity: 0, transform: `translate3d(${dx * 0.5}px, 0, 0)` }, { opacity: 1, transform: "none" }], { duration: 200, easing: EASE.out });
   }
 }
 
@@ -1097,14 +1102,14 @@ function startDrag(e) {
   const ghost = tile.cloneNode(true);
   ghost.classList.add("drag-ghost");
   ghost.removeAttribute("data-id");
-  Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+  Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, translate: "0px 0px", width: `${r.width}px`, height: `${r.height}px` });
   document.body.append(ghost);
   tile.classList.add("is-placeholder");
   try {
     els.grid.setPointerCapture(press.pointerId);
   } catch {
   }
-  drag = { tile, ghost, id: press.id, ox: press.x - r.left, oy: press.y - r.top, x: e.clientX, y: e.clientY, lastTarget: null, tab: null, scrollT: 0, free: null };
+  drag = { tile, ghost, id: press.id, ox: press.x - r.left, oy: press.y - r.top, left: r.left, top: r.top, x: e.clientX, y: e.clientY, lastTarget: null, tab: null, scrollT: 0, free: null };
   if (freeCapable()) {
     const rest = isFreePage() ? restLayout() : measuredLayout();
     const from = rest.get(press.id);
@@ -1120,8 +1125,7 @@ function moveDrag(e) {
   const d = drag;
   d.x = e.clientX;
   d.y = e.clientY;
-  d.ghost.style.left = `${e.clientX - d.ox}px`;
-  d.ghost.style.top = `${e.clientY - d.oy}px`;
+  d.ghost.style.translate = `${e.clientX - d.ox - d.left}px ${e.clientY - d.oy - d.top}px`;
 
   const edge = 70;
   const bottomLimit = window.innerHeight - css("--dock-h") - edge;
@@ -1209,8 +1213,10 @@ function endDrag() {
     const step = gridStep();
     r = { left: gr.left + spot.x * step, top: gr.top + spot.y * step };
   }
-  const g = d.ghost.getBoundingClientRect();
-  const a = animate(d.ghost, [{ transform: "scale(1.06) rotate(-1.5deg)", left: `${g.left}px`, top: `${g.top}px` }, { transform: "none", left: `${r.left}px`, top: `${r.top}px` }], { duration: 220, easing: EASE.out });
+  const from = d.ghost.style.translate;
+  const to = `${r.left - d.left}px ${r.top - d.top}px`;
+  d.ghost.style.translate = to;
+  const a = animate(d.ghost, [{ transform: "scale(1.06) rotate(-1.5deg)", translate: from }, { transform: "none", translate: to }], { duration: 220, easing: EASE.out });
   Promise.resolve(a.finished).catch(() => {}).then(() => {
     d.ghost.remove();
     d.tile.classList.remove("is-placeholder");
@@ -1342,10 +1348,10 @@ function onKeyDown(e) {
     }
   } else if (e.key === "PageDown" || (e.key === "ArrowRight" && !inGrid)) {
     e.preventDefault();
-    goToPage(state.pageIndex + 1);
+    goToPage(state.pageIndex + 1, { instant: true });
   } else if (e.key === "PageUp" || (e.key === "ArrowLeft" && !inGrid)) {
     e.preventDefault();
-    goToPage(state.pageIndex - 1);
+    goToPage(state.pageIndex - 1, { instant: true });
   } else if (e.key === "e" || e.key === "E") {
     e.preventDefault();
     setEditing(!state.editing);
@@ -1510,7 +1516,7 @@ function onTabsKey(e) {
     return;
   }
   const target = d === -Infinity ? 0 : d === Infinity ? n - 1 : state.pageIndex + d;
-  goToPage(clamp(target, 0, n - 1), { focus: true });
+  goToPage(clamp(target, 0, n - 1), { focus: true, instant: true });
 }
 
 export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
@@ -1559,6 +1565,8 @@ export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
       fresh.scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "instant" : "smooth" });
       animate(fresh, [{ transform: "scale(0.6)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, easing: EASE.spring });
     }
+    const back = detail.restored && els.grid.querySelector(`.tile[data-id="${CSS.escape(detail.restored)}"]`);
+    if (back) animate(back, [{ transform: "scale(0.94)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 220 });
   });
   on("goto-page", ({ id }) => {
     const i = viewPages().findIndex((p) => p.id === id);
@@ -1566,6 +1574,7 @@ export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
     else toast(pages().some((p) => p.id === id) ? tr("Ta strona jest ukryta na tym urządzeniu") : tr("Ta strona już nie istnieje"), { type: "err" });
   });
   on("prefs", ({ key }) => {
+    if (key === "sideMini") renderTabs();
     if (key === "density" || key === "cols" || key === "fit") requestAnimationFrame(() => layoutGrid());
     if (key === "labels" || key === "density" || key === "iconStyle") renderGrid();
   });

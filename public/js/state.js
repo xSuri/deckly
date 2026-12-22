@@ -24,9 +24,11 @@ const DEFAULT_PREFS = {
   padSpeed: 1.6,
   strip: true,
   miniFloat: true,
+  glow: "normal",
+  sideMini: false,
 };
 
-export const SYNC_KEYS = ["theme", "accent", "density", "labels", "cols", "fit", "iconStyle", "bgImage", "artColor", "motion", "haptics", "sounds", "holdConfirm", "wakeLock", "autoPage", "playerIdle", "restIdle", "strip", "miniFloat"];
+export const SYNC_KEYS = ["theme", "accent", "density", "labels", "cols", "fit", "iconStyle", "bgImage", "artColor", "motion", "haptics", "sounds", "holdConfirm", "wakeLock", "autoPage", "playerIdle", "restIdle", "strip", "miniFloat", "glow", "sideMini"];
 export const DEFAULTS = DEFAULT_PREFS;
 const PROFILE_KEY = "deckly-device-profile";
 const DEVICE_RE = /^d[a-z0-9]{10,24}$/;
@@ -166,6 +168,8 @@ export function applyPrefs() {
   root.dataset.density = p.density;
   root.dataset.labels = p.labels ? "on" : "off";
   root.dataset.motion = p.motion;
+  root.dataset.glow = p.glow;
+  root.dataset.side = p.sideMini ? "mini" : "full";
   root.dataset.icons = p.iconStyle === "glyph" || p.iconStyle === "plate" ? p.iconStyle : "neon";
   root.dataset.bgimg = p.bgImage === false ? "off" : "on";
   root.dataset.strip = p.strip === false ? "off" : "on";

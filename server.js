@@ -36,6 +36,7 @@ const { adaptPages } = require("./lib/starter");
 const { AppsService } = require("./lib/apps");
 const { SysMonitor, NetRate, hardwareInfo, lanAddresses } = require("./lib/sysinfo");
 const autostart = require("./lib/autostart");
+const { staticText } = require("./lib/static-text");
 const desktop = require("./lib/desktop");
 const taskbar = require("./lib/taskbar");
 const flyout = require("./lib/flyout");
@@ -119,6 +120,13 @@ let agentPick = "";
 let agentSave = null;
 
 function saveConfig(next) {
+  if (store.revision(next) !== store.revision(config)) {
+    try {
+      store.backups.daily(config);
+    } catch (err) {
+      log(tr`Nie udało się zapisać kopii: ${err.message}`);
+    }
+  }
   store.write(next);
   config = next;
   broadcastConfig();
@@ -419,6 +427,43 @@ api.put("/config", (req, res) => {
   const now = store.revision(config);
   if (store.revision(next) !== now) {
     if (base !== now) return res.status(409).json({ ok: false, error: tr("Panel zmienił się w tym czasie na innym urządzeniu"), ...configFor("admin") });
+    saveConfig(next);
+  }
+  res.json({ ok: true, ...configFor("admin") });
+});
+
+const backupList = () => store.backups.list();
+
+api.get("/backups", (req, res) => res.json({ ok: true, backups: backupList() }));
+
+api.post("/backups", (req, res) => {
+  if (overLimit(req, res)) return;
+  try {
+    const { created } = store.backups.save(config, "manual");
+    res.json({ ok: true, created, backups: backupList() });
+  } catch (err) {
+    log(tr`Nie udało się zapisać kopii: ${err.message}`);
+    res.status(500).json({ ok: false, error: tr("Nie udało się zapisać kopii. Sprawdź, czy na dysku jest wolne miejsce.") });
+  }
+});
+
+api.post("/backups/restore", (req, res) => {
+  if (overLimit(req, res)) return;
+  const { id, data } = req.body || {};
+  const from = id === undefined ? data : store.backups.read(String(id))?.data;
+  if (!from) return res.status(404).json({ ok: false, error: tr("Tej kopii już nie ma albo jest uszkodzona") });
+  const now = store.revision(config);
+  if (req.get("x-config-rev") !== now) return res.status(409).json({ ok: false, error: tr("Panel zmienił się w tym czasie na innym urządzeniu"), ...configFor("admin") });
+  const name = from.settings?.name;
+  let next = validateConfig({ pages: from.pages, schedules: from.schedules, settings: name ? { name } : {} }, config);
+  if (from.settings?.textsLang && from.settings.textsLang !== lang()) next = relabelConfig(next);
+  if (store.revision(next) !== now) {
+    try {
+      store.backups.save(config, "before");
+    } catch (err) {
+      log(tr`Nie udało się zapisać kopii: ${err.message}`);
+      return res.status(500).json({ ok: false, error: tr("Nie udało się zapisać kopii obecnego panelu, więc nic się nie zmieniło. Sprawdź, czy na dysku jest wolne miejsce.") });
+    }
     saveConfig(next);
   }
   res.json({ ok: true, ...configFor("admin") });
@@ -1048,9 +1093,10 @@ api.get("/qr", async (req, res) => {
 
 api.get("/export", (req, res) => {
   const { pages, schedules, settings } = store.publicConfig(config);
+  const { name, textsLang } = settings;
   const day = new Date().toISOString().slice(0, 10);
   res.set("Content-Disposition", `attachment; filename="${tr`deckly-kopia-${day}.json`}"`);
-  res.json({ version: 2, exportedAt: new Date().toISOString(), settings: { name: settings.name }, pages, schedules });
+  res.json({ version: 2, exportedAt: new Date().toISOString(), settings: { name, textsLang }, pages, schedules });
 });
 
 api.use((req, res) => res.status(404).json({ ok: false, error: tr("Nie znaleziono") }));
@@ -1079,6 +1125,7 @@ app.get("/manifest.webmanifest", (req, res) => {
   res.type("application/manifest+json; charset=utf-8").send(JSON.stringify(webManifest()));
 });
 
+app.use(staticText(path.join(__dirname, "public")));
 app.use(
   express.static(path.join(__dirname, "public"), {
     setHeaders(res, filePath) {
@@ -1938,11 +1985,13 @@ function boot() {
 function tellRecovery() {
   const found = store.recovery();
   if (!found) return;
-  const title = found.from === "backup" ? tr("Przywrócone ustawienia z kopii") : tr("Ustawienia zaczynają się od nowa");
+  const title = found.from !== "defaults" ? tr("Przywrócone ustawienia z kopii") : tr("Ustawienia zaczynają się od nowa");
   const text =
     found.from === "backup"
       ? tr`Plik ustawień był uszkodzony. Deckly wczytał kopię (${fmt.dayTime(found.at)}), więc ostatnia zmiana mogła przepaść.`
-      : tr("Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.");
+      : found.from === "dated"
+        ? tr`Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii (${fmt.dayTime(found.at)}), a PIN trzeba ustawić jeszcze raz.`
+        : tr("Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.");
   console.warn(`   ${title}. ${text}`);
   pushNotice({ icon: "triangle-alert", title, text });
   host?.notify(title, text);

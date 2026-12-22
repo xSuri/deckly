@@ -94,7 +94,19 @@ function deviceRow(d) {
   );
 }
 
-function devicesSection() {
+function phoneArrived(host, d) {
+  host.querySelector(".cn-hello")?.remove();
+  const el = h("div", { class: "cn-hello", role: "status" }, h("span", { class: "cn-hello-ico", "aria-hidden": "true" }, icon("check")), h("b", { text: d.name }), h("small", { text: tr("Połączono") }));
+  host.append(el);
+  animate(el, [{ opacity: 0, transform: "scale(0.94)" }, { opacity: 1, transform: "none" }], { duration: 280 });
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    const out = animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: "forwards" });
+    Promise.resolve(out.finished).catch(() => {}).then(() => el.remove());
+  }, 3200);
+}
+
+function devicesSection(onArrive) {
   const count = h("span", { class: "cn-count", text: "0" });
   const list = h("div", { class: "cn-dev-list", role: "list", "aria-live": "polite" });
   const empty = h("div", { class: "cn-empty" }, h("span", { class: "cn-pulse", "aria-hidden": "true" }), h("span", { text: tr("Czekam na telefon. Zeskanuj kod, a pojawi się tutaj.") }));
@@ -126,8 +138,8 @@ function devicesSection() {
       seen.add(d.id);
       row.classList.add("is-new");
       animate(row, [{ opacity: 0, transform: "translateY(8px) scale(0.98)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: EASE.out });
-      toast(tr`Połączono: ${d.name}`, { type: "ok", icon: KIND_ICON[d.kind] || "wifi", detail: d.ip });
     }
+    if (fresh.length) onArrive(fresh[fresh.length - 1][1]);
   }
 
   api("/clients")
@@ -187,7 +199,7 @@ function scanView() {
     h("ol", { class: "cn-steps" }, step("wifi", tr("Telefon w tej samej sieci Wi-Fi co komputer")), step("scan-line", tr("Aparat pokaże link. Dotknij go, a panel się otworzy")), step("shield", tr("Wpisz PIN panelu"))),
     block.addrs
   );
-  const devices = devicesSection();
+  const devices = devicesSection((d) => phoneArrived(block.qr, d));
   const hint = h("p", { class: "field-hint cn-hint", text: firewallText() });
   return {
     body: [h("div", { class: "cn-top" }, block.qr, info), devices.el, hint],

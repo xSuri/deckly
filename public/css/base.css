@@ -140,7 +140,7 @@ html.is-calm .aurora span { animation-play-state: paused; }
   .aurora span { animation: none; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
 }
-:root[data-motion="reduced"] .aurora span { animation: none; }
+:root:is([data-motion="reduced"], [data-motion="standard"]) .aurora span { animation: none; }
 :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after {
   animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
 }

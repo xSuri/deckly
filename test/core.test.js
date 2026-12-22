@@ -911,7 +911,7 @@ test("wydania: podpis RSA-SHA384, porównanie wersji, pliki nigdy w paczce", () 
   assert.equal(rel.compareVersions("2.10.0", "2.9.9"), 1);
   assert.equal(rel.compareVersions("2.0", "2.0.0"), 0);
   assert.equal(rel.compareVersions("1.9.9", "2.0.0"), -1);
-  for (const f of ["config.json", "config.smarthome.json", "config.bak.json", "deck.log", ".env", "klucz.pem"]) assert.ok(rel.blocked(f), f);
+  for (const f of ["config.json", "config.smarthome.json", "config.bak.json", "config-backups", "deck.log", ".env", "klucz.pem"]) assert.ok(rel.blocked(f), f);
   for (const f of ["config.default.json", "server.js", "app.json"]) assert.ok(!rel.blocked(f), f);
 });
 
@@ -2943,6 +2943,63 @@ test("bez dobrej kopii ustawienia zaczynają się od nowa, a oba uszkodzone plik
   }
 });
 
+test("gdy plik ustawień i jego kopia są uszkodzone, wracają strony z kopii z datą, ale bez PIN-u", () => {
+  const box = configIn({ "config.json": savedConfig("Salon") });
+  try {
+    box.store.backups.save(box.store.load(), "manual");
+    const fs = require("fs");
+    fs.writeFileSync(box.store.CONFIG_PATH, "{");
+    fs.writeFileSync(box.store.CONFIG_PATH.replace(".json", ".bak.json"), "null");
+    const cfg = box.store.load();
+    assert.equal(cfg.settings.name, "Salon");
+    assert.equal(cfg.pages[0].name, "Dom");
+    assert.equal(cfg.settings.pinHash, undefined);
+    assert.equal(box.store.recovery().from, "dated");
+    assert.equal(box.read("config.json").pages[0].name, "Dom");
+  } finally {
+    box.remove();
+  }
+});
+
+test("kopie z datą: jedna dziennie, bez PIN-u, bez powtórek, najstarsze znikają", () => {
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const { Backups, KEEP } = require("../lib/backups");
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-kopie-"));
+  let clock = new Date(2026, 11, 1, 12).getTime();
+  const copies = new Backups({ dir: path.join(root, "kopie"), write: (file, text) => fs.writeFileSync(file, text), now: () => clock });
+  const cfg = (name, extra = {}) => ({ settings: { name, pinHash: "aa", pinSalt: "bb", guest: { pinHash: "cc" }, port: 1 }, pages: [{ id: "p", name: "P", buttons: [{ id: "b" }] }], schedules: [{ id: "s", ...extra }] });
+  try {
+    assert.deepEqual(copies.list(), []);
+    assert.equal(copies.daily(cfg("A")).created, true);
+    assert.equal(copies.daily(cfg("B")), null, "druga zmiana tego samego dnia");
+    const [only] = copies.list();
+    assert.deepEqual([only.kind, only.pages, only.buttons, only.schedules], ["day", 1, 1, 1]);
+    assert.doesNotMatch(fs.readFileSync(path.join(copies.dir, `${only.id}.json`), "utf8"), /pin|"port"|guest/i);
+    clock += 864e5;
+    assert.equal(copies.daily(cfg("A", { lastRun: 5 })), null, "sam czas uruchomienia to nie zmiana");
+    assert.equal(copies.save(cfg("A"), "manual").created, true);
+    assert.equal(copies.save(cfg("A"), "manual").created, false);
+    assert.equal(copies.save(cfg("C"), "manual").created, true, "ta sama milisekunda");
+    for (let i = 0; i < KEEP.day + 5; i++) {
+      clock += 864e5;
+      assert.equal(copies.daily(cfg(`dzień ${i}`)).created, true);
+    }
+    const days = copies.list().filter((c) => c.kind === "day");
+    assert.equal(days.length, KEEP.day);
+    assert.equal(copies.read(days[0].id).data.settings.name, `dzień ${KEEP.day + 4}`);
+    assert.equal(copies.list().filter((c) => c.kind === "manual").length, 2);
+    fs.writeFileSync(path.join(copies.dir, `${clock + 1}-day.json`), "{ urwane");
+    fs.writeFileSync(path.join(copies.dir, "obcy.json"), "{}");
+    assert.equal(copies.list().length, KEEP.day + 2);
+    assert.equal(copies.latest("day").id, days[0].id);
+    for (const id of ["../config", "obcy", "", `${clock + 1}-day`]) assert.equal(copies.read(id), null, id);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("zapis nie nadpisuje dobrej kopii uszkodzonym plikiem, a brak pliku i znacznik BOM to nie uszkodzenie", () => {
   const fs = require("fs");
   const box = configIn({ "config.json": `\uFEFF${savedConfig("Notatnik")}` });
@@ -3339,6 +3396,58 @@ test("zapis ze starej wersji układu nie kasuje zmian z innego urządzenia", asy
   });
 });
 
+test("przywrócenie kopii wraca strony, zostawia PIN i najpierw zapisuje obecny panel", async () => {
+  const path = require("path");
+  const { withServer } = require("../scripts/smoke");
+  await withServer({ dir: path.join(__dirname, "..") }, async ({ base }) => {
+    let pin = "";
+    const call = async (method, url, body, rev) => {
+      const r = await fetch(`${base}/api${url}`, { method, headers: { "content-type": "application/json", ...(pin && { "x-pin": pin }), ...(rev && { "x-config-rev": rev }) }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const names = (res) => res.config.pages.map((p) => p.name);
+    const first = await call("GET", "/config");
+    assert.deepEqual((await call("GET", "/backups")).backups, []);
+    const file = await call("GET", "/export");
+    const only = { ...first.config, pages: [{ ...first.config.pages[0], name: "Tylko ta" }], schedules: [] };
+    const cut = await call("PUT", "/config", only, first.rev);
+    assert.deepEqual(names(cut), ["Tylko ta"]);
+    const [day] = (await call("GET", "/backups")).backups;
+    assert.deepEqual([day.kind, day.pages], ["day", first.config.pages.length]);
+    assert.deepEqual(Object.keys(day).sort(), ["at", "buttons", "id", "kind", "pages", "schedules"]);
+
+    await call("POST", "/pin", { pin: "4321" });
+    pin = "4321";
+    assert.equal((await call("POST", "/backups/restore", { id: day.id }, first.rev)).status, 409, "stara wersja układu");
+    assert.equal((await call("POST", "/backups/restore", { id: "../config" }, cut.rev)).status, 404);
+    assert.equal((await call("POST", "/backups/restore", {}, cut.rev)).status, 404);
+    assert.equal((await call("POST", "/backups/restore", { data: { pages: [] } }, cut.rev)).status, 400);
+    assert.deepEqual(names(await call("GET", "/config")), ["Tylko ta"]);
+
+    const back = await call("POST", "/backups/restore", { id: day.id }, cut.rev);
+    assert.equal(back.status, 200);
+    assert.deepEqual(names(back), names(first));
+    assert.equal(back.config.schedules.length, first.config.schedules.length);
+    assert.equal(back.config.settings.pinSet, true);
+    const list = (await call("GET", "/backups")).backups;
+    assert.deepEqual(list.map((b) => b.kind), ["before", "day"]);
+    const undone = await call("POST", "/backups/restore", { id: list[0].id }, back.rev);
+    assert.deepEqual(names(undone), ["Tylko ta"]);
+    const imported = await call("POST", "/backups/restore", { data: { settings: file.settings, pages: file.pages, schedules: file.schedules } }, undone.rev);
+    assert.deepEqual(names(imported), names(first));
+
+    const made = await call("POST", "/backups", {});
+    assert.deepEqual([made.created, made.backups[0].kind], [true, "manual"]);
+    assert.equal((await call("POST", "/backups", {})).created, false);
+    await call("POST", "/guest", { pin: "5555", pages: [first.config.pages[0].id] });
+    pin = "5555";
+    assert.equal((await call("GET", "/backups")).status, 403);
+    assert.equal((await call("POST", "/backups/restore", { id: day.id }, imported.rev)).status, 403);
+    pin = "";
+    assert.equal((await call("GET", "/backups")).status, 401);
+  });
+});
+
 test("gość nie widzi programów na komputerze ani wyników akcji", async () => {
   const path = require("path");
   const { withServer } = require("../scripts/smoke");
@@ -3447,6 +3556,82 @@ test("wersja układu nie zależy od czasu ostatniego uruchomienia automatyzacji 
   assert.equal(revision(cfg), revision(same));
   assert.notEqual(revision(cfg), revision({ ...cfg, schedules: [{ ...cfg.schedules[0], enabled: false }] }));
   assert.notEqual(revision(cfg), revision({ ...cfg, settings: { name: "B" } }));
+});
+
+test("dawny skrót przenosimy tylko wtedy, gdy należy do Deckly", () => {
+  const { isOurShortcut } = require("../lib/autostart");
+  const exe = "D:\\Programy\\Deckly\\Deckly.exe";
+  assert.equal(isOurShortcut({ target: "C:\\Program Files\\Elgato\\StreamDeck\\StreamDeck.exe", description: "Elgato Stream Deck" }, exe), false);
+  assert.equal(isOurShortcut({ target: "D:\\Programy\\Deckly\\Vega.exe" }, exe), true);
+  assert.equal(isOurShortcut({ target: "wscript.exe", args: "D:\\stare\\start-hidden.vbs" }, exe), true);
+  assert.equal(isOurShortcut({}, exe), false);
+});
+
+test("pliki tekstowe panelu idą spakowane, ze znacznikiem wersji i bez wychodzenia z folderu", async () => {
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const zlib = require("zlib");
+  const express = require("express");
+  const { staticText } = require("../lib/static-text");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-gzip-"));
+  const root = path.join(dir, "public");
+  fs.mkdirSync(root);
+  const body = "const a = 1;\n".repeat(400);
+  fs.writeFileSync(path.join(root, "a.js"), body);
+  fs.writeFileSync(path.join(root, "maly.js"), "1");
+  fs.writeFileSync(path.join(dir, "tajne.json"), body);
+  const app = express();
+  app.use(staticText(root));
+  app.use((req, res) => res.status(404).send("dalej"));
+  const server = app.listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  const get = (url, headers = {}) =>
+    new Promise((resolve, reject) => {
+      require("http")
+        .get({ port: server.address().port, host: "127.0.0.1", path: url, headers: { "accept-encoding": "gzip", ...headers } }, (res) => {
+          const parts = [];
+          res.on("data", (c) => parts.push(c));
+          res.on("end", () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(parts) }));
+        })
+        .on("error", reject);
+    });
+  try {
+    const first = await get("/a.js");
+    assert.equal(first.headers["content-encoding"], "gzip");
+    assert.match(first.headers["content-type"], /javascript/);
+    assert.equal(zlib.gunzipSync(first.body).toString(), body);
+    assert.equal((await get("/a.js", { "if-none-match": first.headers.etag })).status, 304);
+    assert.equal((await get("/a.js", { "accept-encoding": "identity" })).status, 404, "bez gzip obsługuje zwykła droga");
+    assert.equal((await get("/maly.js")).status, 404);
+    for (const url of ["/../tajne.json", "/%2e%2e/tajne.json", "/..%2ftajne.json", "/..%5ctajne.json", "/%"]) assert.equal((await get(url)).status, 404, url);
+    fs.writeFileSync(path.join(root, "duzy.js"), body);
+    const readFile = fs.promises.readFile;
+    let reads = 0;
+    fs.promises.readFile = (...args) => (reads++, readFile(...args));
+    try {
+      await Promise.all(["/duzy.js", "/DUZY.js", "/Duzy.js", "/dUzY.js", "/duzy.js"].map((url) => get(url)));
+    } finally {
+      fs.promises.readFile = readFile;
+    }
+    assert.equal(reads, 1, "jeden plik zajmuje jedno miejsce, także przy innej wielkości liter");
+    fs.writeFileSync(path.join(root, "a.js"), `${body}zmiana`);
+    assert.match(zlib.gunzipSync((await get("/a.js")).body).toString(), /zmiana$/);
+  } finally {
+    server.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("panel: okno nie przewija się samo, wygląd zapisuje się w profilu, a rzadkie okna wczytują się dopiero przy użyciu", () => {
+  const fs = require("fs");
+  const path = require("path");
+  const read = (f) => fs.readFileSync(path.join(__dirname, "..", "public", f), "utf8").replace(/\r\n/g, "\n");
+  assert.match(read("css/components.css"), /dialog\.dlg \{[^}]*overflow: clip/, "WebKit przewija okno do fokusu i zabiera animację wjazdu");
+  assert.match(read("js/device.js"), /on\("prefs", [\s\S]{0,160}dirty\.add\(key\)/);
+  const lazy = [...read("js/lazy.js").matchAll(/import\("(\.\/[\w-]+\.js)"\)/g)].map((m) => m[1]);
+  assert.ok(lazy.length >= 8);
+  for (const file of ["js/main.js", "js/deck.js"]) for (const m of lazy) assert.ok(!read(file).includes(`from "${m}"`), `${file} wczytuje ${m} od razu`);
 });
 
 test("serwer startuje na czystych danych, podaje panel i powitanie na żywo, zamyka się sam", async () => {

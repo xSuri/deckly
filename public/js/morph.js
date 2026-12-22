@@ -1,10 +1,10 @@
-import { reduceMotion } from "./utils.js";
+import { richMotion } from "./utils.js";
 
 let running = null;
 
 export function morphOpen(fromEl, name, open, target) {
   const visible = fromEl?.isConnected && fromEl.getClientRects().length && fromEl.getBoundingClientRect().bottom > 0;
-  if (!document.startViewTransition || reduceMotion() || !visible || running) return open({ instant: false });
+  if (!document.startViewTransition || !richMotion() || !visible || running) return open({ instant: false });
   const root = document.documentElement;
   root.classList.add("vt-morph");
   fromEl.style.viewTransitionName = name;

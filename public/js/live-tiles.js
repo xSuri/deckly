@@ -104,6 +104,11 @@ function paintTile(tile) {
   }
 }
 
+function stopProgress(tile) {
+  tile.classList.remove("is-running", "has-progress");
+  tile.style.removeProperty("--p");
+}
+
 export function paintLiveTiles() {
   if (!grid) return;
   for (const t of grid.querySelectorAll(".tile[data-live]")) paintTile(t);
@@ -184,12 +189,14 @@ export function mountLiveTiles(gridEl) {
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && pageHasLamps() && pollSmart());
 
   on("action-done", ({ button }) => smartOptimistic(button?.action));
+  on("ws:hello", () => grid?.querySelectorAll(".tile.has-progress").forEach(stopProgress));
   on("ws:executed", ({ entry }) => {
     if (!entry?.buttonId) return;
     const tile = tileOf(entry.buttonId);
     if (!tile) return;
-    if (entry.source === "harmonogram" || entry.source === "minutnik") {
-      flashTile(tile, entry.ok);
+    stopProgress(tile);
+    if (!entry.client && entry.source !== "panel") {
+      flashTile(tile, entry.ok, entry.type);
       return;
     }
     if (entry.client && entry.client !== CLIENT_ID) {

@@ -12,26 +12,17 @@ import { initIconFx } from "./ui/icon-fx.js";
 import { initAppWindow } from "./app-window.js";
 import { initCalm } from "./ui/calm.js";
 import { mountDeck, setEditing, goToPage } from "./deck.js";
-import { openButtonEditor, openNewPageDialog } from "./editor.js";
+import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp } from "./lazy.js";
 import { openPalette, setCommands } from "./palette.js";
-import { openSettings } from "./settings.js";
-import { initPushBadge } from "./push.js";
 import { openSchedules } from "./schedules.js";
-import { openHistory } from "./history.js";
 import { askPin, pinOpen, waitForPin } from "./pin.js";
-import { maybeOnboard } from "./onboarding.js";
-import { maybeTour, openTour } from "./tour.js";
 import { reconcileMedia, statusOf, mediaView, setVolume, toggleMute, artIsLogo } from "./media.js";
 import { openPlayer, playerOpen } from "./player.js";
 import { openSysMonitor, prewarmSys, subscribeSys } from "./sysmon.js";
 import { fmtBytes } from "./charts.js";
-import { openAppPicker } from "./apps.js";
 import { initAmbient } from "./ambient.js";
 import { mountTimers, openTimers, startTimer } from "./timers.js";
 import { openMixer } from "./mixer.js";
-import { openClipboard } from "./clipboard.js";
-import { openTouchpad } from "./touchpad.js";
-import { openSceneDialog } from "./scenes.js";
 import { watchRest, openRest } from "./rest.js";
 import { morphOpen } from "./morph.js";
 import { setMic } from "./audio.js";
@@ -210,6 +201,21 @@ function brandEl() {
   return h("button", { class: "brand", type: "button", "aria-label": tr("Połączenie i urządzenia"), "data-tip": tr("Połącz telefon lub tablet (kod QR)"), onClick: () => (isGuest() ? openSettings("devices") : openConnect()) }, logo(), h("span", { class: "brand-text" }, name, h("span", { class: "brand-sub" }, dot, text)));
 }
 
+function sideToggle() {
+  const el = h("button", { class: "side-toggle fx", type: "button", onClick: () => setPref("sideMini", !state.prefs.sideMini) });
+  const paint = () => {
+    const mini = Boolean(state.prefs.sideMini);
+    const label = mini ? tr("Rozwiń panel boczny") : tr("Zwiń panel boczny do ikon");
+    el.setAttribute("aria-label", label);
+    el.setAttribute("aria-expanded", String(!mini));
+    el.dataset.tip = label;
+    el.replaceChildren(icon(mini ? "chevrons-right" : "chevrons-left"));
+  };
+  paint();
+  on("prefs", ({ key }) => key === "sideMini" && paint());
+  return el;
+}
+
 function buildShell() {
   const app = $("#app");
   const guest = isGuest();
@@ -278,7 +284,7 @@ function buildShell() {
     "aside",
     { class: "side", "aria-label": tr("Nawigacja") },
     brandEl(),
-    h("div", { class: "side-pages" }, h("span", { class: "side-label" }, icon("layers"), tr("Strony")), ui.tabsSide),
+    h("div", { class: "side-pages" }, h("div", { class: "side-top" }, h("span", { class: "side-label" }, icon("layers"), tr("Strony")), sideToggle()), ui.tabsSide),
     ui.quick?.el,
     h("div", { class: "side-foot" }, ui.miniSide.el, sysCard)
   );
@@ -946,8 +952,12 @@ function openPanel() {
     history.replaceState(null, "", location.pathname);
     if (shortcutRun(shortcut)) setTimeout(() => openShortcut(shortcut), 300);
   } else if (!isGuest()) {
-    setTimeout(() => maybeOnboard() || setTimeout(() => maybeTour(), 500), 450);
+    setTimeout(() => {
+      if (!state.config.settings.onboarded) openOnboarding();
+      else if (!state.prefs.tourDone) setTimeout(() => maybeTour(), 500);
+    }, 450);
   }
+  warmUp(isGuest() ? ["settings"] : ["settings", "editor"]);
   if (!pages().length) toast(tr("Konfiguracja jest pusta"), { type: "err" });
   try {
     if (sessionStorage.getItem("deckly-updated")) {

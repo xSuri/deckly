@@ -18,7 +18,9 @@
     if (p.accent) r.dataset.accent = p.accent;
     if (p.density) r.dataset.density = p.density;
     if (p.labels === false) r.dataset.labels = "off";
-    if (p.motion === "reduced") r.dataset.motion = "reduced";
+    if (p.motion && p.motion !== "full") r.dataset.motion = p.motion;
+    if (p.glow && p.glow !== "normal") r.dataset.glow = p.glow;
+    if (p.sideMini) r.dataset.side = "mini";
     r.dataset.icons = p.iconStyle === "glyph" ? "glyph" : p.iconStyle === "plate" && p.iconsV >= 2 ? "plate" : "neon";
     if (p.bgImage === false) r.dataset.bgimg = "off";
     var col = function (x) { return x === "light" ? "#eef2fb" : "#08090d"; };
