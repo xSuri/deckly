@@ -1,4 +1,4 @@
-import { state, emit, on, setPref, SYNC_KEYS, DEFAULTS, DEVICE_ID, viewPages, currentPage, keepProfile, isGuest } from "./state.js";
+import { state, emit, on, setPref, SYNC_KEYS, DEFAULTS, DEVICE_ID, adoptDevice, viewPages, currentPage, keepProfile, isGuest } from "./state.js";
 import { api } from "./api.js";
 
 const DIRTY_KEY = "deckly-device-dirty";
@@ -135,7 +135,11 @@ export const listDevices = () => api("/devices").then((r) => r.list || []);
 export const patchDevice = (id, body) => api(`/devices/${encodeURIComponent(id)}`, { method: "PATCH", body }).then((r) => r.device);
 export const removeDevice = (id) => api(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-on("ws:hello", (msg) => msg.device && applyDevice(msg.device));
+on("ws:hello", ({ device }) => {
+  if (!device) return;
+  adoptDevice(device.id);
+  applyDevice(device);
+});
 on("ws:device", ({ device }) => applyDevice(device));
 on("prefs", ({ key }) => {
   if (applying || !SYNC_KEYS.includes(key)) return;

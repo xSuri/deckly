@@ -1071,6 +1071,7 @@ api.patch("/devices/:id", (req, res) => {
   } catch {
     return res.status(500).json({ ok: false, error: tr("Nie udało się zapisać ustawień urządzenia") });
   }
+  devices.tidy(id, onlineDevices());
   deviceChanged(id);
   res.json({ ok: true, device: devices.view(d, onlineDevices().has(id)) });
 });
@@ -1221,6 +1222,7 @@ wss.on("connection", (ws, req) => {
   ws.since = Date.now();
   const known = devices.touch(parseHello(req.headers["sec-websocket-protocol"]), { ua: req.headers["user-agent"], local: ws.local, guest: role === "guest", online: onlineDevices(), ip: ws.ip });
   ws.deviceId = known?.device.id || "";
+  if (role === "admin") devices.tidy(ws.deviceId, onlineDevices());
   ws.on("close", () => {
     handleInput.release(ws);
     viz.drop(ws);
