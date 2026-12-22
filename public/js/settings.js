@@ -1,7 +1,8 @@
 import { h, icon, animate, EASE, debounce, haptic, isNarrow, stretchMove, plural, reduceMotion } from "./utils.js";
 import { sortable, settle } from "./ui/reorder.js";
 import { state, setPref, pages, emit, on, isGuest, DEVICE } from "./state.js";
-import { api, flushPendingSave, replaceConfig, settledRev } from "./api.js";
+import { api, flushPendingSave } from "./api.js";
+import { backupTab } from "./settings-backup.js";
 import { openDialog, confirmDialog } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { createSegmented, createSwatches, createChips, toggleRow } from "./ui/controls.js";
@@ -569,75 +570,6 @@ function tabDevices() {
   ];
 }
 
-function tabBackup() {
-  const exportBtn = h("button", { class: "btn btn-soft", type: "button" }, icon("download"), tr("Pobierz kopię"));
-  exportBtn.addEventListener("click", async () => {
-    try {
-      const res = await fetch("/api/export", { headers: state.pin ? { "X-Pin": state.pin } : {} });
-      if (!res.ok) throw new Error(tr`Błąd ${res.status}`);
-      const blob = await res.blob();
-      const a = h("a", { href: URL.createObjectURL(blob), download: tr`deckly-kopia-${new Date().toISOString().slice(0, 10)}.json` });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      toast(tr("Pobrano kopię"), { type: "ok", icon: "download" });
-    } catch (err) {
-      toast(tr("Nie udało się pobrać kopii"), { type: "err", detail: err.message });
-    }
-  });
-  const file = h("input", { type: "file", accept: "application/json,.json", hidden: true });
-  const importBtn = h("button", { class: "btn btn-soft", type: "button", onClick: () => file.click() }, icon("upload"), tr("Wczytaj z pliku"));
-  file.addEventListener("change", async () => {
-    const f = file.files?.[0];
-    file.value = "";
-    if (!f) return;
-    if (f.size > 1024 * 1024) return toast(tr("Plik jest za duży (maks. 1 MB)"), { type: "err" });
-    let data;
-    try {
-      data = JSON.parse(await f.text());
-    } catch {
-      return toast(tr("Ten plik nie wygląda na kopię ustawień panelu"), { type: "err" });
-    }
-    if (!Array.isArray(data.pages) || !data.pages.length) return toast(tr("W pliku nie ma stron z przyciskami"), { type: "err" });
-    const nb = data.pages.reduce((n, p) => n + (p.buttons?.length || 0), 0);
-    const rev = await settledRev();
-    const layout = { pages: data.pages, schedules: Array.isArray(data.schedules) ? data.schedules : [] };
-    const ok = await confirmDialog({
-      title: tr("Zastąpić konfigurację?"),
-      message: tr`Plik zawiera ${data.pages.length} stron i ${nb} przycisków. Obecne strony i automatyzacje zostaną zastąpione (PIN zostaje bez zmian).`,
-      confirmText: tr("Wczytaj"),
-      danger: true,
-      iconName: "upload",
-    });
-    if (ok) await importLayout(layout, rev);
-  });
-  return [
-    section(tr("Kopia zapasowa"), tr("Plik ze stronami, przyciskami i automatyzacjami (bez PIN-u)."), h("div", { class: "btn-row" }, exportBtn, importBtn, file)),
-    h("div", { class: "note" }, icon("info"), h("span", { text: tr("Przy każdym zapisie poprzednia wersja trafia do kopii zapasowej (plik config.bak.json obok programu).") })),
-  ];
-}
-
-async function importLayout(layout, rev) {
-  try {
-    await replaceConfig(layout, rev);
-    state.pageIndex = 0;
-    emit("config", { source: "import" });
-    toast(tr("Wczytano konfigurację"), { type: "ok", icon: "upload" });
-  } catch (err) {
-    if (!err.changedElsewhere) return toast(tr("Plik ma błędy"), { type: "err", detail: err.message });
-    const fresh = await settledRev();
-    const anyway = await confirmDialog({
-      title: tr("Panel właśnie się zmienił"),
-      message: tr("Ktoś zapisał zmiany na innym urządzeniu. Wczytanie kopii usunie także te zmiany."),
-      confirmText: tr("Wczytaj mimo to"),
-      danger: true,
-      iconName: "upload",
-    });
-    if (anyway) return importLayout(layout, fresh);
-  }
-}
-
 function tabInfo() {
   const i = state.info || {};
   const kv = (k, v) => [h("dt", { text: k }), h("dd", { text: v })];
@@ -687,7 +619,7 @@ const TABS = [
   { value: "push", label: tr("Powiadomienia"), icon: "bell-ring", color: "rose", desc: tr("Claude i limity na telefonie: powiadomienia i widżet"), render: tabPush },
   { value: "pc", label: tr("Komputer"), icon: "monitor-cog", color: "cyan", desc: onWindows ? tr("Pasek zadań, tryb administratora") : tr("Co tu działa i czego brakuje"), render: () => computerTab({ section, afterSettings }) },
   { value: "smarthome", label: tr("Smarthome"), icon: "lightbulb", color: "orange", desc: tr("Smart Life: lampki LED, gniazdka"), render: tabSmarthome },
-  { value: "backup", label: tr("Kopia"), icon: "archive", color: "gold", desc: tr("Eksport i import konfiguracji"), render: tabBackup },
+  { value: "backup", label: tr("Kopia"), icon: "archive", color: "gold", desc: tr("Kopie z ostatnich dni, eksport i import"), render: () => backupTab(section) },
   { value: "info", label: tr("Informacje"), icon: "info", color: "slate", desc: tr("Samouczek, komputer, skróty klawiszowe"), render: tabInfo },
   { value: "support", label: tr("Wesprzyj"), icon: "heart", color: "rose", desc: tr("Dobrowolne wsparcie na GitHubie"), render: () => supportTab(section) },
 ];

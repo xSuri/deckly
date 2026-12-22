@@ -808,5 +808,10 @@
  "Komputer wtedy spał, więc Deckly nic nie zrobił.": "Der Computer hat zu der Zeit geschlafen, deshalb hat Deckly nichts gemacht.",
  "{0}: czas minął": "{0}: Zeit ist um",
  "Karta graficzna nie odpowiada. Deckly spróbuje ponownie za chwilę.": "Die Grafikkarte antwortet nicht. Deckly versucht es gleich noch einmal.",
- "Akcja się nie udała": "Die Aktion hat nicht geklappt"
+ "Akcja się nie udała": "Die Aktion hat nicht geklappt",
+ "Nie udało się zapisać kopii. Sprawdź, czy na dysku jest wolne miejsce.": "Die Sicherung konnte nicht gespeichert werden. Prüfe, ob auf der Festplatte Platz frei ist.",
+ "Tej kopii już nie ma albo jest uszkodzona": "Diese Sicherung gibt es nicht mehr oder sie ist beschädigt",
+ "Nie udało się zapisać kopii obecnego panelu, więc nic się nie zmieniło. Sprawdź, czy na dysku jest wolne miejsce.": "Das aktuelle Panel konnte nicht gesichert werden, deshalb wurde nichts geändert. Prüfe, ob auf der Festplatte Platz frei ist.",
+ "Nie udało się zapisać kopii: {0}": "Die Sicherung konnte nicht gespeichert werden: {0}",
+ "Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii ({0}), a PIN trzeba ustawić jeszcze raz.": "Die Einstellungsdatei war beschädigt. Deckly hat Seiten und Automationen aus einer Sicherung geladen ({0}). Die PIN muss neu festgelegt werden."
 }

@@ -1669,6 +1669,13 @@ html.is-calm .w-sheen::before { animation-play-state: paused; }
 .dev-row > svg.i:last-child { flex: none; color: var(--text-3); }
 .dev-empty { padding: 14px 4px; font-size: 13.5px; color: var(--text-3); }
 
+.bk-row .btn { flex: none; }
+.bk-sub { display: block; white-space: normal; line-height: 1.4; }
+@media (max-width: 380px) {
+  .bk-row { flex-wrap: wrap; }
+  .bk-row .btn { flex: 1 0 100%; }
+}
+
 .dev-dlg .dlg-body { gap: 18px; }
 .dev-head { display: flex; flex-direction: column; gap: 6px; }
 .dev-name-field { margin: 0; }

@@ -1,6 +1,7 @@
 node_modules/
 config.json
 config.bak.json
+config-backups/
 config.json.tmp
 *.uszkodzony-*.json
 *.log
