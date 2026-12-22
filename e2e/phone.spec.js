@@ -2,32 +2,50 @@
 
 const { assert, call, openSettings, panelTest, topDialog } = require("./harness");
 
-const frames = (page, trigger) =>
+const slide = (page, trigger) =>
   page.evaluate(async (selector) => {
     const parts = [...document.querySelectorAll("#app > *")].filter((el) => el.getBoundingClientRect().width > 0);
     const places = () => parts.map((el) => Math.round(el.getBoundingClientRect().x));
     const before = places();
+    const start = Element.prototype.animate;
+    const held = new Promise((found) => {
+      Element.prototype.animate = function (...args) {
+        const animation = start.apply(this, args);
+        if (this.matches("dialog.dlg .dlg-panel")) {
+          Element.prototype.animate = start;
+          animation.pause();
+          found({ animation, panel: this });
+        }
+        return animation;
+      };
+    });
     document.querySelector(selector).click();
+    const { animation, panel } = await held;
     const seen = [];
-    const until = performance.now() + 700;
-    while (performance.now() < until) {
-      await new Promise((next) => requestAnimationFrame(next));
-      const dialog = document.querySelector("dialog.dlg[open]");
-      const panel = dialog?.querySelector(".dlg-panel");
-      seen.push({ moved: places().some((x, i) => x !== before[i]), scroll: dialog ? dialog.scrollLeft : 0, x: panel ? Math.round(panel.getBoundingClientRect().x) : null });
+    const look = async () => {
+      for (let i = 0; i < 3; i++) await new Promise((next) => requestAnimationFrame(next));
+      seen.push({ moved: places().some((x, i) => x !== before[i]), scroll: panel.closest("dialog").scrollLeft, x: Math.round(panel.getBoundingClientRect().x) });
+    };
+    for (const part of [0, 0.1, 0.3]) {
+      animation.currentTime = animation.effect.getComputedTiming().endTime * part;
+      await look();
     }
-    return seen;
+    animation.finish();
+    await look();
+    return { seen, width: window.innerWidth };
   }, trigger);
 
 for (const on of ["webkit", "chromium"]) {
   panelTest(`phone: settings slide in and the screen underneath stays still (${on})`, async ({ open }) => {
     const { page } = await open({ on, device: on === "webkit" ? "iPhone 15" : "Pixel 7" });
-    const seen = await frames(page, ".act-settings");
-    assert.equal(seen.filter((f) => f.moved).length, 0, "ekran pod spodem się przesunął");
-    assert.equal(seen.filter((f) => f.scroll).length, 0, "okno przewinęło się w bok");
-    const places = seen.map((f) => f.x).filter((x) => x !== null);
-    assert.equal(places.at(-1), 0);
-    assert.ok(places.some((x) => x > 0), "okno nie wjechało z boku");
+    const { seen, width } = await slide(page, ".act-settings");
+    const trace = JSON.stringify(seen);
+    assert.ok(seen.every((f) => !f.moved), `ekran pod spodem się przesunął: ${trace}`);
+    assert.ok(seen.every((f) => f.scroll === 0), `okno przewinęło się w bok: ${trace}`);
+    const places = seen.map((f) => f.x);
+    assert.equal(places[0], width, `okno nie zaczyna za prawą krawędzią: ${trace}`);
+    assert.ok(places.every((x, i) => i === 0 || x < places[i - 1]), `okno nie wjechało z boku: ${trace}`);
+    assert.equal(places.at(-1), 0, trace);
     await topDialog(page).locator(".set-menu button").first().click();
     await topDialog(page).getByText("Motyw", { exact: true }).first().waitFor();
   });
