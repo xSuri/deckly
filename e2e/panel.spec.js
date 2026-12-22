@@ -126,36 +126,113 @@ panelTest("the PIN screen works above an open window, a guest sees only the chos
   assert.equal(await guest.page.locator(".set-nav-item").count(), 2);
 });
 
-panelTest("the side panel slides when it folds and unfolds", async ({ open }) => {
-  const { page } = await open();
-  const width = () => page.locator(".side").evaluate((el) => el.offsetWidth);
-  const full = await width();
-  const slide = () =>
-    page.evaluate(async () => {
-      document.querySelector(".side-toggle").click();
-      let move;
-      for (let i = 0; i < 60 && !move; i++) {
-        await new Promise(requestAnimationFrame);
-        move = document.getAnimations().find((a) => a.effect.pseudoElement === "::view-transition-group(side-panel)");
-      }
-      if (!move) return null;
-      move.pause();
-      const widths = [0, 0.5, 1].map((part) => {
-        move.currentTime = part * (move.effect.getComputedTiming().duration - 1);
-        return Math.round(parseFloat(getComputedStyle(document.documentElement, "::view-transition-group(side-panel)").width));
+const SLIDES = [["a normal screen", 1280, 800], ["a big screen", 2560, 1440]];
+for (const [name, width, height] of SLIDES) {
+  panelTest(`the side panel slides when it folds and unfolds on ${name}`, async ({ open }) => {
+    const { page } = await open({ device: { viewport: { width, height } } });
+    const edge = () => page.locator(".side").evaluate((el) => Math.round(el.getBoundingClientRect().right));
+    await page.waitForFunction(() => !document.querySelector(".grid > .tile").getAnimations().length);
+    const full = await edge();
+    const slide = () =>
+      page.evaluate(() => {
+        const at = (el) => Math.round(el.getBoundingClientRect().left);
+        const tile = document.querySelector(".grid > .tile");
+        const search = document.querySelector(".search-btn");
+        const before = [at(tile), at(search)];
+        document.querySelector(".side-toggle").click();
+        const list = document.getAnimations().filter((a) => a.id === "side");
+        const sheet = document.querySelector(".is-sheet");
+        const seen = [0, 200, 419].map((ms) => {
+          list.forEach((a) => {
+            a.pause();
+            a.currentTime = ms;
+          });
+          return { edge: Math.round(sheet.getBoundingClientRect().right), tile: at(tile), search: at(search) };
+        });
+        list.forEach((a) => a.play());
+        return { before, seen };
       });
-      move.play();
-      return widths;
+    const settled = () => page.waitForFunction(() => !document.querySelector(".side-ghost, .grid-ghost, .is-sliding, .is-sheet, .is-under") && !document.getAnimations().some((a) => a.id === "side"));
+    const near = (a, b) => assert.ok(Math.abs(a - b) <= 2, `${a} ${b}`);
+
+    const closing = await slide();
+    await settled();
+    const mini = await edge();
+    assert.ok(mini < full / 2, `${mini} ${full}`);
+    near(closing.seen[0].edge, full);
+    near(closing.seen[2].edge, mini);
+    near(closing.seen[0].tile, closing.before[0]);
+    near(closing.seen[0].search, closing.before[1]);
+    assert.ok(closing.seen[1].edge < full && closing.seen[1].edge > mini, JSON.stringify(closing));
+
+    const opening = await slide();
+    await settled();
+    near(await edge(), full);
+    near(opening.seen[0].edge, mini);
+    near(opening.seen[0].tile, opening.before[0]);
+    near(opening.seen[0].search, opening.before[1]);
+    near(opening.seen[2].edge, full);
+
+    await page.evaluate(async () => {
+      const toggle = document.querySelector(".side-toggle");
+      for (let i = 0; i < 5; i++) {
+        toggle.click();
+        await new Promise((r) => setTimeout(r, 60));
+      }
     });
-  const settled = () => page.waitForFunction(() => !document.documentElement.classList.contains("vt-side"));
-  const closing = await slide();
-  await settled();
-  const mini = await width();
-  assert.ok(mini < full / 2, `${mini} ${full}`);
-  assert.ok(closing && closing[0] > closing[1] && closing[1] > closing[2], String(closing));
-  const opening = await slide();
-  await settled();
-  assert.equal(await width(), full);
-  assert.ok(opening && opening[0] < opening[1] && opening[1] < opening[2], String(opening));
-  assert.equal(await page.locator(".tile").first().evaluate((el) => el.style.viewTransitionName), "");
-});
+    await settled();
+    near(await edge(), mini);
+    assert.equal(await page.locator(".side").count(), 1);
+  });
+}
+
+for (const [name, device] of [["a computer", { viewport: { width: 1280, height: 800 } }], ["a small phone", { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }]]) {
+  panelTest(`the update button waits for the right moment on ${name}`, async ({ open }) => {
+    let tell;
+    let greeted;
+    const hello = new Promise((resolve) => (greeted = resolve));
+    const { page } = await open({
+      device,
+      socket: (ws) => {
+        const server = ws.connectToServer();
+        server.onMessage((message) => {
+          ws.send(message);
+          if (String(message).startsWith('{"type":"hello"')) greeted();
+        });
+        ws.onMessage((message) => server.send(message));
+        tell = (update) => ws.send(JSON.stringify({ type: "update", update }));
+      },
+    });
+    const sent = [];
+    await page.route("**/api/app/update", (route) => {
+      sent.push(route.request().method());
+      return route.fulfill({ json: { ok: true, update: { version: "99.0.0", state: "installing" } } });
+    });
+    const button = page.locator(".update-btn");
+    await hello;
+    assert.equal(await button.isVisible(), false);
+    tell({ version: "99.0.0", state: "ready" });
+    await button.waitFor();
+    await page.waitForTimeout(400);
+    assert.ok((await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0);
+    const box = await button.boundingBox();
+    assert.ok(box.width >= 44 && box.height >= 44 && box.x + box.width <= device.viewport.width, JSON.stringify(box));
+
+    await button.click();
+    await topDialog(page).getByText("Deckly 99.0.0 jest gotowy").waitFor();
+    await topDialog(page).getByRole("button", { name: "Później" }).click();
+    await topDialog(page).waitFor({ state: "detached" });
+    assert.deepEqual(sent, []);
+    assert.equal(await button.isVisible(), true);
+
+    await button.click();
+    await topDialog(page).getByRole("button", { name: "Zainstaluj teraz" }).click();
+    await page.locator('.update-btn[aria-busy="true"]').waitFor();
+    assert.deepEqual(sent, ["POST"]);
+    tell({ version: "99.0.0", state: "failed", error: "Brak miejsca" });
+    await page.getByText("Aktualizacja się nie udała").waitFor();
+    assert.equal(await button.getAttribute("aria-busy"), "false");
+    tell(null);
+    await button.waitFor({ state: "hidden" });
+  });
+}

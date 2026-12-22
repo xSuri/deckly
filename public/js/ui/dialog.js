@@ -349,7 +349,7 @@ function enableSheetDrag(ctrl, handles) {
   }
 }
 
-export function confirmDialog({ title = tr("Na pewno?"), message = "", confirmText = tr("Tak"), cancelText = tr("Anuluj"), danger = false, emoji, iconName } = {}) {
+export function confirmDialog({ title = tr("Na pewno?"), message = "", confirmText = tr("Tak"), cancelText = tr("Anuluj"), danger = false, emoji, iconName, extra = null } = {}) {
   let answer = false;
   const yes = h(
     "button",
@@ -368,10 +368,11 @@ export function confirmDialog({ title = tr("Na pewno?"), message = "", confirmTe
     ariaLabel: title,
     body: h(
       "div",
-      { class: "confirm-box", role: "alertdialog" },
+      { class: "confirm-box", role: "alertdialog", "aria-label": title },
       h("div", { class: `confirm-icon${danger ? " danger" : ""}`, "aria-hidden": "true" }, emoji || icon(iconName || (danger ? "triangle-alert" : "circle-help"))),
       h("h3", { text: title }),
-      message ? h("p", { text: message }) : null
+      message ? h("p", { text: message }) : null,
+      extra
     ),
     footer: [h("button", { class: "btn btn-ghost btn-block", type: "button", onClick: () => ctrl.close(false) }, cancelText), yes],
   });

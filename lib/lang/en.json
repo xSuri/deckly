@@ -82,7 +82,6 @@
  "Przycisk": "Button",
  "Tryb administratora": "Administrator mode",
  "Muzyka": "Music",
- "wersja {0}": "version {0}",
  "Poprawiono skróty: {0}": "Shortcuts fixed: {0}",
  "Deckly działa w tle": "Deckly is running in the background",
  "Ikona jest w zasobniku obok zegara (pod strzałką). Kliknij ją, aby otworzyć panel. Zamkniesz go z menu ikony.": "The icon is in the notification area next to the clock (under the arrow). Click it to open the panel. Close Deckly from the icon menu.",
@@ -815,5 +814,8 @@
  "Nie udało się zapisać kopii: {0}": "Could not save the backup: {0}",
  "Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii ({0}), a PIN trzeba ustawić jeszcze raz.": "The settings file was damaged. Deckly loaded the pages and automations from a backup ({0}). The PIN has to be set again.",
  "Pobieram Node.js {0}…": "Downloading Node.js {0}…",
- "Node.js zostaje w obecnej wersji. {0}": "Node.js stays at the current version. {0}"
+ "Node.js zostaje w obecnej wersji. {0}": "Node.js stays at the current version. {0}",
+ "Nie ma teraz nowej wersji do zainstalowania": "There is no new version to install right now",
+ "Wersja {0} jest gotowa. Zainstaluje ją przycisk w panelu albo następne uruchomienie Deckly.": "Version {0} is ready. The button in the panel installs it, or the next start of Deckly does.",
+ "Nie udało się zainstalować nowej wersji": "The new version could not be installed"
 }

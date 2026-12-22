@@ -34,7 +34,7 @@ async function editConfig(base, change, options) {
   return call(base, "PUT", "/config", config, { ...options, rev });
 }
 
-async function openPanel(base, opened, { on = "chromium", device = { viewport: { width: 1280, height: 800 } }, wait = ".tile" } = {}) {
+async function openPanel(base, opened, { on = "chromium", device = { viewport: { width: 1280, height: 800 } }, wait = ".tile", socket } = {}) {
   const browser = await engine(on);
   const context = await browser.newContext({ locale: "pl-PL", ...(typeof device === "string" ? playwright.devices[device] : device) });
   context.setDefaultTimeout(10000);
@@ -59,6 +59,7 @@ async function openPanel(base, opened, { on = "chromium", device = { viewport: {
     problems.push(`nieoczekiwane ${request.method()} ${pathname}`);
     return route.abort();
   });
+  if (socket) await page.routeWebSocket(/\/ws$/, socket);
   await page.goto(base);
   await page.locator(wait).first().waitFor();
   return { page, actions };

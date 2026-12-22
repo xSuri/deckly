@@ -3750,3 +3750,117 @@ test("serwer startuje na czystych danych, podaje panel i powitanie na żywo, zam
   const { smoke } = require("../scripts/smoke");
   assert.equal(await smoke({ dir: path.join(__dirname, "..") }), require("../package.json").version);
 });
+
+test("aktualizacja: tylko nowsza wersja, start na życzenie, błąd zostawia przycisk", async () => {
+  const path = require("path");
+  const { AppUpdate, runUpdateCommand } = require("../lib/app-update");
+  const seen = [];
+  let outcome = () => new Promise(() => {});
+  const update = new AppUpdate({ version: "2.4.0", install: (v) => outcome(v), onChange: (item) => seen.push(item?.state || null) });
+  assert.equal(update.run(), false, "bez nowej wersji nie ma czego instalować");
+  for (const wrong of ["2.4.0", "2.3.9", "", "x", "2.5.0; rm", undefined]) assert.equal(update.offer(wrong), false, String(wrong));
+  assert.equal(update.snapshot(), null);
+  assert.equal(update.offer("2.5.0"), true);
+  assert.equal(update.offer("2.5.0"), false, "ta sama wersja nie budzi panelu drugi raz");
+  assert.deepEqual(seen, ["ready"], "samo pojawienie się wersji niczego nie instaluje");
+  outcome = () => Promise.reject(new Error("Brak miejsca"));
+  assert.equal(update.run(), true);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(update.snapshot(), { version: "2.5.0", state: "failed", error: "Brak miejsca" });
+  outcome = () => new Promise(() => {});
+  update.run();
+  update.run();
+  assert.equal(update.offer("2.6.0"), false, "w trakcie instalacji nic się nie podmienia");
+  assert.deepEqual(seen, ["ready", "installing", "failed", "installing"]);
+
+  const asked = [];
+  const finder = new AppUpdate({ version: "2.4.0", install: () => {}, firstMs: 1, find: async () => (asked.push(1), asked.length === 1 ? { version: "2.5.0", newer: true } : { version: "2.5.0", newer: true, unix: {} }) });
+  await finder.check();
+  assert.equal(finder.snapshot(), null, "wydanie bez paczki dla systemu się nie pokazuje");
+  await finder.check();
+  assert.equal(finder.snapshot().version, "2.5.0");
+  finder.find = async () => { throw new Error("brak sieci"); };
+  await finder.check();
+  assert.equal(finder.snapshot().version, "2.5.0", "chwilowy brak sieci nie chowa przycisku");
+  finder.stop();
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deckly-update-"));
+  try {
+    const run = (code) => runUpdateCommand({ dir, node: process.execPath, command: ["-e", code] });
+    await run("process.exit(process.env.DECKLY_SERVICE ? 1 : 0)");
+    await assert.rejects(run('console.log("Pobieram"); console.error("Podpis się nie zgadza"); process.exit(1)'), /^Error: Podpis się nie zgadza$/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+test("aktualizacja od programu startowego czeka na przycisk, a gość jej nie widzi", { skip: process.platform !== "win32" }, async () => {
+  const net = require("net");
+  const path = require("path");
+  const WebSocket = require("ws");
+  const { withServer } = require("../scripts/smoke");
+  const name = `\\\\.\\pipe\\deckly-test-${process.pid}-${Date.now()}`;
+  const got = [];
+  let host = null;
+  const pipe = net.createServer((sock) => {
+    host = sock;
+    let buf = "";
+    sock.setEncoding("utf8");
+    sock.on("error", () => {});
+    sock.on("data", (chunk) => {
+      buf += chunk;
+      let i;
+      while ((i = buf.indexOf("\n")) > -1) {
+        got.push(JSON.parse(buf.slice(0, i)).t);
+        buf = buf.slice(i + 1);
+      }
+    });
+  });
+  await new Promise((r) => pipe.listen(name, r));
+  const until = async (fn, what) => {
+    for (let i = 0; i < 250 && !fn(); i++) await new Promise((r) => setTimeout(r, 20));
+    assert.ok(fn(), what);
+  };
+  try {
+    await withServer({ dir: path.join(__dirname, ".."), env: { APP_HOST_PIPE: name, APP_HOST_TOKEN: "abcdef0123456789" } }, async ({ base, port, state, closed }) => {
+      const post = async (url, body, pin) => {
+        const r = await fetch(`${base}/api${url}`, { method: "POST", headers: { "content-type": "application/json", ...(pin && { "x-pin": pin }) }, body: JSON.stringify(body || {}) });
+        return { status: r.status, ...(await r.json()) };
+      };
+      const listen = (pin) => {
+        const messages = [];
+        const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, ["deck.v2", ...(pin ? [`pin.${Buffer.from(pin).toString("base64url")}`] : [])]);
+        socket.on("message", (data) => messages.push(JSON.parse(String(data))));
+        socket.on("error", () => {});
+        return messages;
+      };
+      await until(() => got.includes("ready"), "serwer zgłosił się programowi startowemu");
+      assert.equal((await post("/app/update")).status, 404);
+      assert.equal((await post("/pin", { pin: "4321" })).status, 200);
+      const pages = (await (await fetch(`${base}/api/config`, { headers: { "x-pin": "4321" } })).json()).config.pages;
+      assert.equal((await post("/guest", { on: true, pin: "5678", pages: [pages[0].id] }, "4321")).status, 200);
+      const admin = listen("4321");
+      const guest = listen("5678");
+      await until(() => admin.length && guest.length, "powitania");
+      host.write('{"t":"update","version":"99.0.0"}\n');
+      await until(() => admin.some((m) => m.type === "update"), "wiadomość o wersji");
+      assert.deepEqual(admin.find((m) => m.type === "update").update, { version: "99.0.0", state: "ready" });
+      const late = [listen("4321"), listen("5678")];
+      await until(() => late.every((l) => l.length), "drugie powitania");
+      assert.equal(late[0][0].update.version, "99.0.0");
+      assert.equal("update" in late[1][0], false);
+      assert.equal(guest.some((m) => m.type === "update"), false);
+      assert.equal((await post("/app/update", {}, "5678")).status, 403);
+      await new Promise((r) => setTimeout(r, 700));
+      assert.equal(got.includes("restart"), false, "bez kliknięcia Deckly działa dalej");
+      const started = await post("/app/update", {}, "4321");
+      assert.deepEqual([started.status, started.update.state], [200, "installing"]);
+      await until(() => got.includes("restart"), "prośba o restart");
+      await closed;
+      assert.equal(state.code, 0);
+    });
+  } finally {
+    host?.destroy();
+    pipe.close();
+  }
+});

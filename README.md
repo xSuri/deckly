@@ -146,9 +146,10 @@ For Windows 10 and 11. No admin rights needed, Node.js is included.
 
 **Start with Windows:** the switch is in the tray menu.
 
-**Update:** Deckly does it on its own. It checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours,
-and right away with *Check for updates* in the tray menu. It accepts only releases signed with the project key, starts the
-new version on trial and goes back to the previous one if it does not come up.
+**Update:** Deckly checks [GitHub Releases](https://github.com/xSuri/deckly/releases) every 6 hours, and right away with
+*Check for updates* in the tray menu. When a new version is ready, an *Update* button appears in the top right of the panel,
+so you choose the moment. If you leave it, the version is installed the next time Deckly starts. It accepts only releases
+signed with the project key, starts the new version on trial and goes back to the previous one if it does not come up.
 
 **Remove:** Windows Settings > Apps > Deckly. Your pages, settings and logs stay in `%LOCALAPPDATA%\Deckly` until you delete
 that folder.
@@ -208,8 +209,8 @@ For x64, arm64 and armv7 with glibc 2.28 or newer (Ubuntu 20.04, Debian 11, Fedo
 
 **Start with your computer:** `deckly autostart on`
 
-**Update:** `deckly update`. It accepts only releases signed with the project key and goes back to the previous version if the
-new one does not start.
+**Update:** an *Update* button appears in the top right of the panel when a new version is out, or run `deckly update`. Deckly
+accepts only releases signed with the project key and goes back to the previous version if the new one does not start.
 
 **Remove:** `deckly uninstall`. Your pages and settings stay in `~/.local/share/deckly` until you delete that folder.
 
@@ -253,8 +254,8 @@ please [open an issue](https://github.com/xSuri/deckly/issues) when something br
 
 **Start with your Mac:** `deckly autostart on`
 
-**Update:** `deckly update`. It accepts only releases signed with the project key and goes back to the previous version if the
-new one does not start.
+**Update:** an *Update* button appears in the top right of the panel when a new version is out, or run `deckly update`. Deckly
+accepts only releases signed with the project key and goes back to the previous version if the new one does not start.
 
 **Remove:** `deckly uninstall`. Your pages and settings stay in `~/Library/Application Support/Deckly` until you delete that
 folder.
@@ -326,8 +327,7 @@ Deckly runs real commands on your computer, so the server is strict by design:
   On Windows fan control and service restarts go through a tiny helper (`admin/`) with a closed list of commands, started
   once through UAC by a person at the PC.
 - **No telemetry.** The only outgoing requests are the ones you enable: smart home (Tuya cloud), push notifications,
-  Claude account limits (below), and the update check of the installed copy (on Linux and macOS only when you run
-  `deckly update`).
+  Claude account limits (below), and the update check of the installed copy (a signed file on GitHub, every 6 hours).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 

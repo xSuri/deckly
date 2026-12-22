@@ -78,7 +78,7 @@ namespace AppHost
             { "Działa", new[] { "Running", "Läuft" } },
             { "Aplikacja nie odpowiedziała w ciągu {0} s.", new[] { "The app did not respond within {0} s.", "Die App hat nicht innerhalb von {0} s geantwortet." } },
             { "Nie udało się sprawdzić aktualizacji.", new[] { "Could not check for updates.", "Die Suche nach Updates ist fehlgeschlagen." } },
-            { "Pobrano wersję {0}. Zainstaluje się sama, gdy nic nie będzie trwało.", new[] { "Version {0} is downloaded. It installs itself when nothing is running.", "Version {0} ist heruntergeladen. Sie installiert sich selbst, sobald nichts mehr läuft." } },
+            { "Pobrano wersję {0}. Zainstalujesz ją przyciskiem w panelu albo zrobi to następne uruchomienie.", new[] { "Version {0} is downloaded. Install it with the button in the panel, or the next start does it.", "Version {0} ist heruntergeladen. Installiere sie mit der Taste im Panel, sonst macht es der nächste Start." } },
             { "Zaktualizowano do wersji {0}.", new[] { "Updated to version {0}.", "Auf Version {0} aktualisiert." } },
             { "Nowa wersja {0} nie uruchomiła się. Przywrócono wersję {1}.", new[] { "The new version {0} did not start. Version {1} is back.", "Die neue Version {0} ist nicht gestartet. Version {1} ist wieder aktiv." } },
             { "1 godz.", new[] { "1 h", "1 Std." } },
