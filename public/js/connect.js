@@ -94,7 +94,7 @@ function deviceRow(d) {
   );
 }
 
-function phoneArrived(host, d) {
+export function phoneArrived(host, d) {
   host.querySelector(".cn-hello")?.remove();
   const el = h("div", { class: "cn-hello", role: "status" }, h("span", { class: "cn-hello-ico", "aria-hidden": "true" }, icon("check")), h("b", { text: d.name }), h("small", { text: tr("Połączono") }));
   host.append(el);
@@ -106,7 +106,7 @@ function phoneArrived(host, d) {
   }, 3200);
 }
 
-function devicesSection(onArrive) {
+export function devicesSection(onArrive) {
   const count = h("span", { class: "cn-count", text: "0" });
   const list = h("div", { class: "cn-dev-list", role: "list", "aria-live": "polite" });
   const empty = h("div", { class: "cn-empty" }, h("span", { class: "cn-pulse", "aria-hidden": "true" }), h("span", { text: tr("Czekam na telefon. Zeskanuj kod, a pojawi się tutaj.") }));
