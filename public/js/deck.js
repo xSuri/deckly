@@ -11,8 +11,10 @@ import { openMenu, openPopover } from "./ui/popover.js";
 import { dialogOpen } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { ripple } from "./ui/effects.js";
-import { accentVar, contentsText, describeAction, actionDetail, ACTION_TYPES, parseSize, sizeLabel, MAX_SPAN, TERM_SHELLS } from "./action-types.js";
+import { accentVar, actionIcon, contentsText, describeAction, actionDetail, ACTION_TYPES, parseSize, sizeLabel, MAX_SPAN, TERM_SHELLS } from "./action-types.js";
 import { presetActive, presetRestoreDialog } from "./presets.js";
+import { buttonOf, holdButton, showResult, taskOf } from "./tasks.js";
+import { api } from "./api.js";
 import { deleteButton, duplicateButton, moveButtonToPage, reorderButtons, resizeButton, placeButtons, movePage } from "./mutations.js";
 import { placeItems, rowsOf, FREE_MIN_COLS } from "./placement.js";
 import { openButtonEditor, openPageDialog, openNewPageDialog, askDeletePage, openAppPicker } from "./lazy.js";
@@ -360,13 +362,15 @@ function tileFor(b, i) {
   const pageName = (id) => pages().find((p) => p.id === id)?.name;
   const desc = isWidget ? "" : describeAction(a, { pageName });
   const hidden = hiddenHere(b.id);
+  const holds = holdOf(b);
+  const held = holds ? tr`Przytrzymaj: ${describeAction(holds, { pageName })}` : "";
   const tile = h("div", {
     class: `tile${isWidget ? " tile--widget" : ""}${b.appIcon ? " tile--app" : ""}${hidden ? " is-hidden-here" : ""}`,
     role: isWidget || state.editing ? "group" : "button",
     tabindex: "0",
     "aria-label": isWidget ? label || ACTION_TYPES.widget.label : label,
-    "aria-description": desc && desc !== label ? desc : null,
-    "data-tip": isWidget ? null : `${desc || label}${i < 9 && finePointer() ? `|${i + 1}` : ""}`,
+    "aria-description": [desc !== label && desc, held].filter(Boolean).join(". ") || null,
+    "data-tip": isWidget ? null : `${desc || label}${held ? ` · ${held}` : ""}${i < 9 && finePointer() ? `|${i + 1}` : ""}`,
     "data-tip-delay": "700",
     dataset: { id: b.id, size: b.size || "1x1", ...(a.type === "media" ? { media: a.key } : {}) },
     style: { "--accent": accentVar(b.color), "--i": String(i) },
@@ -386,6 +390,7 @@ function tileFor(b, i) {
       h("span", { class: "tile-ring", "aria-hidden": "true" }),
       h("span", { class: "tile-body" }, ic, b.label ? h("span", { class: "tile-text" }, h("span", { class: "tile-label", text: b.label }), sub) : null)
     );
+    if (holds) tile.append(h("span", { class: "tile-second", "aria-hidden": "true" }));
     if (a.type === "terminal") tile.dataset.kind = "term";
     if (b.confirm) tile.append(h("span", { class: "tile-badge", "data-tip": tr("Z potwierdzeniem"), "aria-hidden": "true" }, icon("shield-check")));
     if (a.type === "macro") tile.append(h("span", { class: "tile-badge left", "data-tip": "Preset", "aria-hidden": "true" }, icon("workflow")));
@@ -621,6 +626,25 @@ function removeTile(id) {
   });
 }
 
+const holdOf = (b) => (b.hold && !isGuest() && b.action?.type !== "widget" && !slideKind(b) ? b.hold : null);
+
+function runHold(tile, b) {
+  const mark = tile.querySelector(".tile-second");
+  if (mark) animate(mark, [{ transform: "scaleX(1)" }, { transform: "scaleX(2.6)" }, { transform: "scaleX(1)" }], { duration: 420, easing: EASE.out });
+  return runButton(holdButton(b), { tile, source: "hold" });
+}
+
+function taskItems(id) {
+  const t = taskOf(id);
+  if (!t) return [];
+  const show = showResult(id);
+  return [
+    { label: show.label, iconNode: icon("list-checks"), onClick: show.onClick },
+    t.state === "run" ? { label: tr("Zatrzymaj"), iconNode: icon("square"), onClick: () => api(`/tasks/${encodeURIComponent(id)}`, { method: "DELETE" }).catch((err) => toast(tr("Nie udało się zatrzymać"), { type: "err", detail: err.message })) } : null,
+    t.state === "fail" ? { label: tr("Uruchom ponownie"), iconNode: icon("rotate-cw"), onClick: () => runButton(buttonOf(id), { source: "menu", again: true }) } : null,
+  ].filter(Boolean);
+}
+
 function tileVariants(tile, b) {
   const a = b.action || {};
   const run = (action, what) => runButton({ ...b, id: "", label: `${b.label || describeAction(a)}: ${what}`, action, confirm: false }, { tile, source: "menu" });
@@ -647,6 +671,8 @@ function tileVariants(tile, b) {
     if (st !== "running") out.push(item(tr("Włącz"), "play", { ...a, op: "start" }));
     if (st !== "stopped") out.push(item(tr("Wyłącz"), "square", { ...a, op: "stop" }));
     if (st === "running") out.push(item(tr("Uruchom ponownie"), "rotate-cw", { ...a, op: "restart" }));
+  } else if (a.type === "task") {
+    out.push(...taskItems(b.id));
   } else if (a.type === "macro" && presetActive(b.id)) {
     out.push({ label: tr("Wróć do stanu sprzed presetu"), iconNode: icon("undo-2"), onClick: () => presetRestoreDialog(b, { tile }) });
   }
@@ -656,7 +682,11 @@ function tileVariants(tile, b) {
 function openTileMenu(tile, b) {
   if (isGuest()) return;
   const otherPages = pages().filter((p) => p.id !== currentPage()?.id);
-  const variants = tileVariants(tile, b);
+  const holds = holdOf(b);
+  const variants = [
+    ...(holds ? [{ label: describeAction(holds, { pageName: (id) => pages().find((p) => p.id === id)?.name }), iconNode: icon(actionIcon(holds)), onClick: () => runHold(tile, b) }, ...taskItems(holdButton(b).id)] : []),
+    ...tileVariants(tile, b),
+  ];
   openMenu(tile, [
     { head: h("span", { class: "menu-title" }, icon(buttonIconName(b)), h("span", { text: b.label || describeAction(b.action) })) },
     b.action?.type !== "widget" ? { label: tr("Uruchom"), iconNode: icon("play"), onClick: () => runButton(b, { tile }) } : null,
@@ -837,12 +867,14 @@ function onPointerDown(e) {
     press.timer = setTimeout(() => startHold(tile, button, e.pointerId), 90);
   } else if (touch && press.slide) {
     press.timer = setTimeout(() => beginSlide(e), SLIDE_HOLD);
-  } else if (touch && !isGuest()) {
+  } else if ((touch || (button && holdOf(button))) && !isGuest()) {
     press.timer = setTimeout(() => {
       if (!press) return;
       press.long = true;
       haptic(22);
-      if (button) openTileMenu(tile, button);
+      if (!button) return;
+      if (holdOf(button)) runHold(tile, button);
+      else openTileMenu(tile, button);
     }, LONG_PRESS);
   }
 }
@@ -973,7 +1005,7 @@ function beginSlide(e) {
 }
 
 function wantsHoldConfirm(b) {
-  return state.prefs.holdConfirm && b.confirm && SERVER_TYPES.includes(b.action?.type);
+  return state.prefs.holdConfirm && !holdOf(b) && b.confirm && SERVER_TYPES.includes(b.action?.type);
 }
 
 function startHold(tile, button, pointerId) {
@@ -1091,7 +1123,7 @@ function onContextMenu(e) {
   const tile = tileFromEvent(e);
   if (!tile) return;
   e.preventDefault();
-  if (slide || hold || (press && press.type !== "mouse" && (press.slide || press.hold))) return;
+  if (slide || hold || (press && press.type !== "mouse" && (press.slide || press.hold || press.long || holdOf(findButton(press.id)?.button || {})))) return;
   clearTimeout(press?.timer);
   press = null;
   const hit = findButton(tile.dataset.id);
@@ -1285,7 +1317,10 @@ function onKeyDown(e) {
 
   if (inGrid && (e.key === "Enter" || e.key === " ") && e.target === tile) {
     e.preventDefault();
-    if (e.key === "Enter" || !e.repeat) tile.click();
+    const second = e.shiftKey && !state.editing && findButton(tile.dataset.id)?.button;
+    if (second && holdOf(second)) {
+      if (!e.repeat) runHold(tile, second);
+    } else if (e.key === "Enter" || !e.repeat) tile.click();
     return;
   }
   if (inGrid && e.key.startsWith("Arrow")) {

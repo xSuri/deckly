@@ -122,14 +122,37 @@ export function morphOpen(fromEl, name, open, target) {
     ctrl = open({ instant: true });
     to = ctrl && target(ctrl);
     if (to) to.style.viewTransitionName = name;
+    if (to && to === ctrl.panel && !ctrl.sheet) ctrl.leave = (finish) => morphBack(to, fromEl, name, finish);
   });
-  running.finished
+  settle(running, [fromEl, () => to]);
+  return null;
+}
+
+function settle(run, els) {
+  run.finished
     .catch(() => {})
     .finally(() => {
-      root.classList.remove("vt-morph");
-      if (to) to.style.viewTransitionName = "";
-      fromEl.style.viewTransitionName = "";
-      running = null;
+      document.documentElement.classList.remove("vt-morph");
+      for (const el of els) {
+        const node = typeof el === "function" ? el() : el;
+        if (node) node.style.viewTransitionName = "";
+      }
+      if (running === run) running = null;
     });
-  return null;
+}
+
+function morphBack(panel, fromEl, name, finish) {
+  const id = fromEl.dataset.id;
+  const home = fromEl.isConnected || !id ? fromEl : document.querySelector(`.grid .tile[data-id="${CSS.escape(id)}"]`);
+  const box = home?.isConnected && home.getClientRects().length ? home.getBoundingClientRect() : null;
+  if (!box || !onScreen(box) || !richMotion() || running) return false;
+  document.documentElement.classList.add("vt-morph");
+  panel.style.viewTransitionName = name;
+  running = document.startViewTransition(() => {
+    panel.style.viewTransitionName = "";
+    finish();
+    home.style.viewTransitionName = name;
+  });
+  settle(running, [home]);
+  return true;
 }

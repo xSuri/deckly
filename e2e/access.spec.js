@@ -8,6 +8,7 @@ const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "de
 const WINDOWS = [
   ["connect", "openConnect"], ["mixer", "openMixer"], ["palette", "openPalette"], ["schedules", "openSchedules"], ["timers", "openTimers"], ["history", "openHistory"],
   ["agents", "openAgent"], ["sysmon", "openSysMonitor"], ["clipboard", "openClipboard"], ["apps", "openAppPicker"], ["editor", "openNewPageDialog"], ["diagnostics", "openDiagnostics"], ["update", "openUpdate"],
+  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
 ];
 const DEVICES = [
   ["a computer", "dark", { viewport: { width: 1280, height: 800 } }],
@@ -40,8 +41,8 @@ for (const [name, theme, device] of DEVICES) {
       await page.evaluate(async () => (await import("/js/deck.js")).setEditing(true));
       found.push(...(await scan(page, "editing")));
       await page.evaluate(async () => (await import("/js/deck.js")).setEditing(false));
-      for (const [file, opener] of WINDOWS) {
-        await page.evaluate(async ([f, o]) => void (await import(`/js/${f}.js`))[o](), [file, opener]);
+      for (const [file, opener, given] of WINDOWS) {
+        await page.evaluate(async ([f, o, g]) => void (await import(`/js/${f}.js`))[o](g), [file, opener, given]);
         await page.locator("dialog[open], .popover").first().waitFor();
         found.push(...(await scan(page, opener)));
         for (let i = 0; i < 4 && (await page.locator("dialog[open]").count()); i++) {

@@ -8,6 +8,7 @@ import { timerList, remaining, clockText } from "./timers.js";
 import { onTick } from "./widget-kit.js";
 import { waitingOn, waitingText } from "./page-marks.js";
 import { showStep, clearSteps } from "./tile-steps.js";
+import { taskOf, taskText } from "./tasks.js";
 import { tr } from "./i18n.js";
 
 let grid = null;
@@ -39,6 +40,9 @@ export function decorateTile(tile, b) {
     tile.dataset.live = "mute";
   } else if (a.type === "timer") {
     tile.dataset.live = "timer";
+  } else if (a.type === "task") {
+    tile.dataset.live = "task";
+    tile.append(h("span", { class: "tile-dot", "aria-hidden": "true" }));
   } else if (a.type === "page") {
     tile.dataset.live = "page";
     tile.dataset.to = a.page;
@@ -96,6 +100,13 @@ function paintTile(tile) {
     const t = timerList().find((x) => x.from === tile.dataset.id);
     tile.classList.toggle("is-on", Boolean(t));
     setSub(tile, t ? clockText(remaining(t)) : "", t ? "accent" : "");
+  } else if (kind === "task") {
+    const t = taskOf(tile.dataset.id);
+    tile.classList.toggle("is-running", t?.state === "run");
+    tile.classList.toggle("is-on", t?.state === "run");
+    tile.classList.toggle("is-live", t?.state === "ok" || t?.state === "fail");
+    tile.classList.toggle("is-bad", t?.state === "fail");
+    setSub(tile, taskText(t), { run: "accent", ok: "ok", fail: "alert" }[t?.state] || "");
   } else if (kind === "page") {
     const n = waitingOn(pages().find((p) => p.id === tile.dataset.to));
     setSub(tile, waitingText(n), n ? "alert" : "");
@@ -217,7 +228,12 @@ export function mountLiveTiles(gridEl) {
   on("live:timers", () => paintKind("timer"));
   on("live:claude", () => paintKind("page"));
   on("live:codex", () => paintKind("page"));
-  onTick(() => paintKind("timer"));
+  onTick(() => {
+    paintKind("timer");
+    if (state.live.tasks.some((t) => t.state === "run")) paintKind("task");
+  });
+  on("live:tasks", () => paintKind("task"));
+  on("live:task-done", (t) => t.state !== "stop" && flashTile(tileOf(t.id), t.state === "ok", "task"));
   on("ws:progress", onProgress);
   on("grid-rendered", () => {
     paintLiveTiles();
@@ -236,7 +252,7 @@ export function mountLiveTiles(gridEl) {
   on("ws:executed", ({ entry }) => {
     if (!entry?.buttonId) return;
     const tile = tileOf(entry.buttonId);
-    if (!tile) return;
+    if (!tile || entry.type === "task") return;
     stopProgress(tile);
     if (!entry.client && entry.source !== "panel") {
       flashTile(tile, entry.ok, entry.type);

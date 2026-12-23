@@ -118,6 +118,7 @@ export const state = {
     liveApps: new Set(),
     timers: [],
     presets: [],
+    tasks: [],
     focus: null,
     recentApps: [],
     services: {},

@@ -118,6 +118,7 @@ export function openDialog(opts = {}) {
         underPanel.style.transition = "";
         under.classList.remove("is-under");
       }
+      if (ctrl.leave?.(finish)) return;
       const cs = getComputedStyle(panel);
       const from = cs.transform === "none" ? "translateY(0)" : cs.transform;
       const r0 = cs.borderTopLeftRadius || "0px";
@@ -133,19 +134,19 @@ export function openDialog(opts = {}) {
         : (originAt && (panel.style.transformOrigin = originAt),
           animate(panel, [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: originAt ? "scale(0.94)" : "scale(0.97)" }], { duration: originAt ? 170 : 140, easing: "ease-in" }));
       if (!(instant && !sheet)) animate(scrim, [{ opacity: 1 }, { opacity: 0 }], { duration: sheet ? 260 : 160, fill: "forwards" });
-      Promise.resolve(out.finished)
-        .catch(() => {})
-        .then(() => {
-          const toasts = el.querySelector(":scope > .toasts");
-          if (toasts) (topDialog() || document.body).append(toasts);
-          el.close();
-          el.remove();
-          if (prevFocus && prevFocus.isConnected && typeof prevFocus.focus === "function") {
-            prevFocus.focus({ preventScroll: true });
-          }
-          onClose?.(result);
-          resolveClosed(result);
-        });
+      Promise.resolve(out.finished).catch(() => {}).then(finish);
+
+      function finish() {
+        const toasts = el.querySelector(":scope > .toasts");
+        if (toasts) (topDialog() || document.body).append(toasts);
+        el.close();
+        el.remove();
+        if (prevFocus && prevFocus.isConnected && typeof prevFocus.focus === "function") {
+          prevFocus.focus({ preventScroll: true });
+        }
+        onClose?.(result);
+        resolveClosed(result);
+      }
     },
     setFooter(nodes) {
       foot.replaceChildren(...[].concat(nodes).filter(Boolean));

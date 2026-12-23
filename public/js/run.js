@@ -5,12 +5,15 @@ import { toast } from "./ui/toast.js";
 import { confirmDialog } from "./ui/dialog.js";
 import { sparks } from "./ui/effects.js";
 import { playIcon } from "./ui/icon-fx.js";
-import { ACTION_TYPES, describeAction, isDangerous } from "./action-types.js";
+import { ACTION_TYPES, ASK_FIELD, describeAction, isDangerous } from "./action-types.js";
 import { buttonIconName } from "./glyphs.js";
 import { presetActive, presetRestoreDialog } from "./presets.js";
+import { askValues, loadWindow, openTaskWindow } from "./lazy.js";
+import { expectTask, forgetTask, showResult, taskOf, wasSeen } from "./tasks.js";
+import { morphOpen } from "./morph.js";
 import { tr } from "./i18n.js";
 
-export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service"];
+export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service", "task", "layout"];
 const inFlight = new Set();
 
 const LIGHT_TYPES = ["volume"];
@@ -49,6 +52,12 @@ function shortResult(result) {
   return head.length > 220 ? `${head.slice(0, 220)}…` : head + (lines.length > 3 ? "\n…" : "");
 }
 
+async function showTask(button, tile) {
+  const open = await loadWindow("tasks", "openTaskWindow");
+  if (open) morphOpen(tile, "tile-morph", (how) => open({ id: button.id, button, ...how }), (ctrl) => ctrl.panel);
+  return true;
+}
+
 export async function runButton(button, opts = {}) {
   const { tile = null, source = "tile", skipConfirm = false } = opts;
   const a = button.action;
@@ -68,7 +77,13 @@ export async function runButton(button, opts = {}) {
   if (!SERVER_TYPES.includes(a.type)) return false;
   if (a.type === "macro" && !opts.test && presetActive(button.id)) return presetRestoreDialog(button, { tile });
 
-  if (button.confirm && !skipConfirm) {
+  if (a.type === "task" && !opts.test && !opts.again && !isGuest()) {
+    const task = taskOf(button.id);
+    if (task?.state === "run" || (task?.state === "fail" && !wasSeen(task))) return showTask(button, tile);
+  }
+  const asks = Boolean(a.ask && ASK_FIELD[a.type]);
+
+  if (button.confirm && !skipConfirm && !asks) {
     const ok = await confirmDialog({
       title: button.label ? `${button.label}?` : tr("Na pewno?"),
       message: describeAction(a),
@@ -87,11 +102,20 @@ export async function runButton(button, opts = {}) {
     action = { ...a, minutes: m };
   }
 
+  let values = null;
+  if (asks) {
+    values = await askValues({ id: button.id, label: button.label, iconName: buttonIconName(button), action: a });
+    if (!values) return false;
+  }
+
   const key = button.id || button.label;
   if (inFlight.has(key) && a.type !== "media" && a.type !== "volume") return false;
   inFlight.add(key);
   haptic(14);
   sound.tap();
+
+  const taskId = a.type === "task" ? button.id || "test" : "";
+  if (taskId) expectTask(taskId, { label: button.label || describeAction(a), quiet: Boolean(a.notify || opts.test || source === "result") });
 
   const runT = tile ? setTimeout(() => tile.classList.add("is-running"), 140) : 0;
 
@@ -105,9 +129,15 @@ export async function runButton(button, opts = {}) {
       test: Boolean(opts.test),
       client: CLIENT_ID,
       device: DEVICE,
+      ...(values ? { values } : {}),
     };
     const res = await api("/action", { method: "POST", body });
     clearTimeout(runT);
+    if (taskId) {
+      if (opts.test && source !== "result") openTaskWindow({ id: "test", button });
+      else if ((!tile || source !== "tile") && source !== "result") toast(button.label || describeAction(a), { type: "info", icon: buttonIconName(button), detail: tr("Polecenie pracuje"), ...(isGuest() ? {} : { action: showResult(taskId) }) });
+      return true;
+    }
     flashTile(tile, true, a.type);
     sound.ok();
     emit("action-done", { button, result: res.result });
@@ -118,6 +148,7 @@ export async function runButton(button, opts = {}) {
     return true;
   } catch (err) {
     clearTimeout(runT);
+    if (taskId) forgetTask(taskId);
     flashTile(tile, false, a.type);
     sound.err();
     haptic([30, 50, 30]);
