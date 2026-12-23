@@ -47,7 +47,10 @@ function checksPart(now) {
   const pulls = git
     .filter((x) => x.checks && worth(x.checks.state, x.checks.at))
     .map((x) => ({ id: `gh:${x.id}`, state: x.checks.state, name: `${x.repo.split("/").pop()} ${x.number ? `#${x.number}` : x.branch}`, note: checksText(x.checks) }));
-  const list = [...tasks, ...pulls].sort(byOrder(CHECK_ORDER, "state"));
+  const sites = (state.live.sites?.on ? state.live.sites.sites : [])
+    .filter((s) => s.state === "down" && worth("fail", s.at))
+    .map((s) => ({ id: `site:${s.id}`, state: "fail", name: s.name || new URL(s.url).hostname, note: s.status ? tr`błąd ${s.status}` : tr("nie działa") }));
+  const list = [...sites, ...tasks, ...pulls].sort(byOrder(CHECK_ORDER, "state"));
   if (!list.length) return null;
   const bad = count(list, "state", "fail");
   const running = count(list, "state", "run");
@@ -149,7 +152,7 @@ export function restWork(neighbours) {
   }
 
   const timer = setInterval(load, SERVERS_MS);
-  const offs = ["live:claude", "live:codex", "live:github", "live:tasks", "conn"].map((name) => on(name, paint));
+  const offs = ["live:claude", "live:codex", "live:github", "live:sites", "live:tasks", "conn"].map((name) => on(name, paint));
   paint();
   load();
   return {

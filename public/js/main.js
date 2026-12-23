@@ -12,7 +12,7 @@ import { initIconFx } from "./ui/icon-fx.js";
 import { initAppWindow } from "./app-window.js";
 import { initCalm } from "./ui/calm.js";
 import { mountDeck, setEditing, goToPage, settleGrid } from "./deck.js";
-import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp, loadWindow, openGithub, openFocus, askEndFocus } from "./lazy.js";
+import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp, loadWindow, openGithub, openSites, openCalendar, openWorktime, openFocus, askEndFocus } from "./lazy.js";
 import { openPalette, setCommands } from "./palette.js";
 import { openSchedules } from "./schedules.js";
 import { askPin, pinOpen, waitForPin } from "./pin.js";
@@ -48,6 +48,7 @@ import { can, onWindows } from "./platform.js";
 
 applyPrefs();
 
+const LIVE_PARTS = ["claude", "codex", "github", "sites", "calendar", "worktime"];
 const loader = $(".loader");
 const loaderMsg = $(".loader-msg");
 function loaderText(text, retry) {
@@ -520,7 +521,7 @@ function wireLive() {
       state.live.services = msg.services;
       emit("live:services");
     }
-    for (const id of ["claude", "codex", "github"]) {
+    for (const id of LIVE_PARTS) {
       if (!msg[id]) continue;
       state.live[id] = msg[id];
       emit(`live:${id}`);
@@ -583,7 +584,7 @@ function wireLive() {
     if (what === "fans" && can("fans")) openSysMonitor("fans");
     if (what === "claude" || what === "codex") openAgent(what);
   });
-  for (const id of ["claude", "codex", "github"]) {
+  for (const id of LIVE_PARTS) {
     on(`ws:${id}`, (msg) => {
       const c = { ...msg };
       delete c.type;
@@ -869,6 +870,9 @@ function registerCommands() {
     { label: tr("Skupienie"), icon: "focus", keywords: tr("skupienie praca cisza powiadomienia nie przeszkadzać pomodoro"), run: () => openFocus() },
     { label: tr("Zakończ skupienie"), icon: "focus", keywords: tr("skupienie koniec przerwij"), run: () => askEndFocus(), get hidden() { return !focusSession(); } },
     { label: tr("GitHub: PR-y i testy"), icon: "git-pull-request", keywords: tr("github pull request testy actions repozytorium przegląd kodu"), run: () => openGithub(), get hidden() { return !state.live.github?.on; } },
+    { label: tr("Monitor stron"), icon: "globe", keywords: tr("strony klientów działa awaria certyfikat uptime"), run: () => openSites(), get hidden() { return !state.live.sites?.on; } },
+    { label: tr("Kalendarz"), icon: "calendar-days", keywords: tr("spotkania dołącz rozmowa meet teams google outlook"), run: () => openCalendar(), get hidden() { return !state.live.calendar?.on; } },
+    { label: tr("Czas pracy"), icon: "hourglass", keywords: tr("projekty klienci godziny wycena raport"), run: () => openWorktime(), get hidden() { return !state.live.worktime?.on; } },
     { label: tr("Dodatki"), icon: "blocks", keywords: tr("github codex włącz wyłącz funkcje rozszerzenia"), run: () => openSettings("addons") },
     can("taskbar") && { label: tr("Pasek zadań: parametry"), icon: "chart-line", keywords: tr("cpu gpu sieć temperatura wykres zasobnik windows"), run: () => openSettings("taskbar") },
     can("admin") && { label: tr("Tryb administratora"), icon: "shield-check", keywords: tr("admin uac wentylatory usługi zawsze"), run: () => openSettings("admin") },
@@ -1016,6 +1020,9 @@ function shortcutRun(what) {
     claude: () => openAgent("claude"),
     codex: () => openAgent("codex"),
     github: () => openGithub(),
+    sites: () => openSites(),
+    calendar: () => openCalendar(),
+    worktime: () => openWorktime(),
     focus: () => openFocus(),
     push: () => openSettings("push"),
     widget: () => openSettings("widget"),

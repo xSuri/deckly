@@ -10,6 +10,7 @@ import { focusSession, heldText } from "./focus-mode.js";
 import { playerOpen } from "./player.js";
 import { pinOpen } from "./pin.js";
 import { restWork } from "./rest-work.js";
+import { nextMeeting, whenText } from "./calendar-next.js";
 import { tr } from "./i18n.js";
 
 let open = null;
@@ -33,12 +34,13 @@ export function openRest() {
   const time = h("div", { class: "rest-time" }, hh, h("span", { class: "rest-colon", "aria-hidden": "true" }, ":"), mm);
   const date = h("div", { class: "rest-date" });
   const sched = h("div", { class: "rest-line", hidden: true });
+  const meeting = h("div", { class: "rest-line rest-meeting", hidden: true });
   const timers = h("div", { class: "rest-line rest-timers", hidden: true });
   const focus = h("div", { class: "rest-line rest-focus", hidden: true });
   const done = h("div", { class: "rest-line rest-done", role: "status", hidden: true }, icon("alarm-clock"), h("span"));
   const music = h("div", { class: "rest-line rest-music", hidden: true });
   const stats = h("div", { class: "rest-line rest-stats", hidden: true });
-  const info = h("div", { class: "rest-info" }, done, focus, sched, timers, music, stats);
+  const info = h("div", { class: "rest-info" }, done, meeting, focus, sched, timers, music, stats);
   const work = restWork(() => [time, date, info]);
   const stage = h("div", { class: "rest-stage" }, time, date, work.el, info);
   const bg = h("div", { class: "rest-bg", "aria-hidden": "true" });
@@ -64,6 +66,8 @@ export function openRest() {
     setText(date, capFirst(formatDateLong(d)));
     const n = nextSchedule();
     line(sched, "calendar-clock", n && n.at - d < 864e5 ? tr`${n.label} o ${pad2(n.at.getHours())}:${pad2(n.at.getMinutes())}` : "");
+    const talk = nextMeeting();
+    line(meeting, "calendar-days", talk && talk.start - d < 864e5 ? `${talk.title}  ·  ${whenText(talk)}` : "");
     const quiet = focusSession();
     line(focus, "focus", quiet ? [`${tr("Skupienie")} ${clockText(remaining(quiet))}`, quiet.held && tr`czeka: ${heldText(quiet.held)}`].filter(Boolean).join("  ·  ") : "");
     const ts = timerList();

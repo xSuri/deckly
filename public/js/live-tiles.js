@@ -2,6 +2,7 @@ import { h, icon, animate, EASE, reduceMotion, finePointer } from "./utils.js";
 import { state, on, pages, currentPage, findButton, CLIENT_ID } from "./state.js";
 import { flashTile } from "./run.js";
 import { loadSmartDevices } from "./smarthome.js";
+import { isCover, isScene } from "./action-types.js";
 import { mediaView } from "./media.js";
 import { presetActive } from "./presets.js";
 import { timerList, remaining, clockText } from "./timers.js";
@@ -31,7 +32,10 @@ export function decorateTile(tile, b) {
   } else if (a.type === "audio" && a.op === "mic") {
     tile.dataset.live = "mic";
     tile.append(h("span", { class: "tile-mic", "aria-hidden": "true" }, icon("mic-off")));
-  } else if (a.type === "smart" && a.device) {
+  } else if (a.type === "smart" && isCover(a.device)) {
+    tile.dataset.live = "cover";
+    tile.dataset.device = a.device;
+  } else if (a.type === "smart" && a.device && !isScene(a.device)) {
     tile.dataset.live = "lamp";
     tile.dataset.device = a.device;
     tile.prepend(h("span", { class: "tile-glow", "aria-hidden": "true" }));
@@ -79,6 +83,9 @@ function paintTile(tile) {
     tile.classList.toggle("is-on", m === 1);
     tile.classList.toggle("is-dim", m === -1);
     setSub(tile, m === 1 ? tr("Wyciszony") : m === 0 ? tr("Włączony") : "", m === 1 ? "alert" : m === 0 ? "ok" : "");
+  } else if (kind === "cover") {
+    const s = smart.get(tile.dataset.device);
+    setSub(tile, typeof s?.on === "boolean" ? (s.on ? tr("Otwarte") : tr("Zamknięte")) : "", "");
   } else if (kind === "lamp") {
     const s = smart.get(tile.dataset.device);
     const lit = Boolean(s?.on);
@@ -180,7 +187,12 @@ async function pollSmart({ refresh = false } = {}) {
 }
 
 export function smartOptimistic(action) {
-  if (action?.type !== "smart" || !action.device) return;
+  if (action?.type !== "smart" || !action.device || isScene(action.device)) return;
+  if (isCover(action.device)) {
+    clearTimeout(smartRefreshT);
+    smartRefreshT = setTimeout(() => pollSmart({ refresh: true }), 8000);
+    return;
+  }
   const cur = { ...(smart.get(action.device) || { on: false, level: 100, color: null, mode: "white" }) };
   if (action.op === "on") cur.on = true;
   else if (action.op === "off") cur.on = false;

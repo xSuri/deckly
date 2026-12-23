@@ -8,6 +8,7 @@ import { buttonIconName } from "./glyphs.js";
 import { onTick, sizeModes, expandBtn } from "./widget-kit.js";
 import { ring, timePicker, remaining, clockText, timerEnd } from "./timers.js";
 import { focusSession, focusTotal, focusWeek, heldText, minutesOf, endsAt, startFocus, extendFocus, endFocus } from "./focus-mode.js";
+import { input, labelled } from "./addon-kit.js";
 import { tr } from "./i18n.js";
 
 const QUICK = [25, 50];
@@ -47,6 +48,22 @@ function weekView() {
   };
 }
 
+function projectField(value) {
+  const name = input({ value, maxlength: "80", placeholder: tr("Bez projektu") });
+  const chips = h("div", { class: "chips sm fm-projects" });
+  const pick = (v) => {
+    name.value = v;
+    mark();
+  };
+  const mark = () => chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(c.textContent === name.value)));
+  name.addEventListener("input", mark);
+  import("./worktime.js").then((m) => m.recentProjects()).then((list) => {
+    chips.replaceChildren(...list.slice(0, 5).map((p) => h("button", { class: "chip", type: "button", text: p, onClick: () => pick(name.value === p ? "" : p) })));
+    mark();
+  }).catch(() => {});
+  return { el: h("div", { class: "field" }, labelled(tr("Projekt do czasu pracy"), name), chips), get value() { return name.value.trim(); } };
+}
+
 export async function askEndFocus() {
   const s = focusSession();
   if (!s) return false;
@@ -69,10 +86,12 @@ export function openFocus({ instant = false } = {}) {
     .map(({ button: b, page }) => ({ value: b.id, label: b.label || "Preset", desc: page.name, icon: buttonIconName(b) }));
   if (!presets.some((p) => p.value === choice.preset)) choice.preset = "";
   const presetSel = presets.length && createSelect({ label: tr("Uruchom preset"), value: choice.preset, options: [{ value: "", label: tr("Bez presetu"), icon: "x" }, ...presets], searchable: presets.length > 8, onChange: (v) => (choice.preset = v) });
+  const project = state.live.worktime?.on ? projectField(String(saved.project || "")) : null;
   const setup = h(
     "div",
     { class: "fm-setup" },
     picker.el,
+    project?.el,
     toggleRow({ title: tr("Wycisz dźwięk"), desc: tr("Na koniec wróci sam"), iconName: "volume-x", checked: choice.mute, onChange: (v) => (choice.mute = v) }).el,
     toggleRow({ title: tr("Przepuść pytania od Claude i Codexa"), desc: tr("Gdy któryś czeka na Twoją odpowiedź"), iconName: "bot", checked: choice.waiting, onChange: (v) => (choice.waiting = v) }).el,
     presetSel && h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Uruchom preset na początek") }), presetSel.el, h("p", { class: "field-hint", text: tr("Na koniec wróci stan sprzed presetu. Programy, które otworzył, zostaną otwarte.") }))
@@ -88,7 +107,7 @@ export function openFocus({ instant = false } = {}) {
   const btn = (cls, iconName, text, onClick) => h("button", { class: `btn ${cls}`, type: "button", onClick }, icon(iconName), h("span", { class: "btn-text", text }));
   const start = btn("btn-primary", "play", "Start", async () => {
     start.disabled = true;
-    const ok = await startFocus({ minutes: picker.value, ...choice, remember: true });
+    const ok = await startFocus({ minutes: picker.value, ...choice, ...(project && { project: project.value }), remember: true });
     start.disabled = false;
     if (ok) dlg.close();
   });

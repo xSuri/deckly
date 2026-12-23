@@ -4,12 +4,18 @@ const { computer } = require("./lib/platform");
 const { validateAction, ADMIN_SYSTEM_KEYS } = require("./lib/validate");
 const { runService } = require("./lib/services");
 const { processCandidates, closableProcesses } = require("./lib/procs");
+const path = require("path");
 const { TuyaCloud } = require("./lib/tuya");
+const { HomeAssistant } = require("./lib/homeassistant");
+const { SmartHome } = require("./lib/smarthome");
+const desktop = require("./lib/desktop");
 const { fillAction } = require("./lib/ask");
 const { SMARTHOME_PATH } = require("./lib/config");
 const { tr, plural } = require("./lib/i18n");
 
-const smarthome = new TuyaCloud({ file: SMARTHOME_PATH });
+const tuya = new TuyaCloud({ file: SMARTHOME_PATH });
+const homeAssistant = new HomeAssistant({ file: path.join(desktop.dataDir(), "homeassistant.json") });
+const smarthome = new SmartHome({ tuya, home: homeAssistant });
 
 const pc = computer;
 
@@ -295,4 +301,4 @@ async function readPresetState(need) {
 
 const setMediaSource = (id) => pc.media.select(id);
 
-module.exports = { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, smarthome };
+module.exports = { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, smarthome, tuya, homeAssistant };

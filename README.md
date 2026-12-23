@@ -48,12 +48,13 @@ you open on any device in the same Wi-Fi.
 - System actions: lock, display off, sleep, restart, shut down, empty bin, flush DNS, power plans.
 - **Presets**: several steps in one tap (mute Discord and Slack, pause music, open your tools), and a second tap
   restores what was there before.
-- Timers, smart home lights and plugs (Smart Life / Tuya cloud), page links.
+- Timers, smart home (Smart Life / Tuya cloud, Home Assistant), page links.
 - A guided editor for every action type, where you can test a button before saving it, and a confirmation step for risky ones.
 
 **Widgets that resize themselves**
 Now playing (with cover colors and a full screen player with audio bars), volume, mixer, clock, system stats, timer,
-dev servers on local ports, recent VS Code projects with Git status, Claude Code and Codex.
+dev servers on local ports, recent VS Code projects with Git status, Claude Code and Codex. Optional add-ons bring
+GitHub, a focus mode, a site monitor, your calendar and time per project.
 
 **Made for developers**
 - *Servers*: every dev server listening on a port, named after its project. Open it, or stop it.
@@ -326,8 +327,8 @@ Deckly runs real commands on your computer, so the server is strict by design:
 - **Admin rights only where needed.** The server never runs elevated, and the `deckly` command refuses to run with `sudo`.
   On Windows fan control and service restarts go through a tiny helper (`admin/`) with a closed list of commands, started
   once through UAC by a person at the PC.
-- **No telemetry.** The only outgoing requests are the ones you enable: smart home (Tuya cloud), push notifications,
-  Claude account limits (below), and the update check of the installed copy (a signed file on GitHub, every 6 hours).
+- **No telemetry.** The only outgoing requests are the ones you enable: smart home (Tuya cloud, your Home Assistant), push
+  notifications, GitHub, the sites you monitor, your calendars, Claude account limits (below), and the update check of the installed copy (a signed file on GitHub, every 6 hours).
 
 Found a security problem? Please report it privately, see [SECURITY.md](SECURITY.md).
 
@@ -404,8 +405,8 @@ Ideas so far:
 | | |
 | --- | --- |
 | **Coding** | Docker (containers, logs, start and stop), more coding agents next to Claude Code and Codex, local models in Ollama and the memory they take |
-| **Work day** | Calendar (next meeting and a button to join), focus timer with a weekly summary, mute and camera for Discord, Teams and Zoom |
-| **Home** | Home Assistant, Philips Hue without a cloud, weather, waking up other computers in the network |
+| **Work day** | Mute and camera for Discord, Teams and Zoom |
+| **Home** | Philips Hue without a cloud, weather, waking up other computers in the network |
 | **Media** | Spotify (playlists, liked songs, queue), OBS (scenes, recording, microphone) |
 | **Look** | Themes, icon packs, ready made pages |
 

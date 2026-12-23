@@ -11,7 +11,7 @@ const { WebSocketServer } = require("ws");
 const QRCode = require("qrcode");
 
 const pkg = require("./package.json");
-const { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, smarthome } = require("./actions");
+const { execute, readLive, readArt, readAudio, readWindows, readPresetState, setMediaSource, smarthome, tuya, homeAssistant } = require("./actions");
 const { computer: pc } = require("./lib/platform");
 const store = require("./lib/config");
 const { validateConfig, validatePin, validateAction, validateTaskbar, ValidationError, CLIENT_ONLY, cleanText } = require("./lib/validate");
@@ -21,6 +21,9 @@ const { Projects } = require("./lib/projects");
 const { ClaudeAgents } = require("./lib/claude");
 const { CodexAgents } = require("./lib/codex");
 const { GitHub } = require("./lib/github");
+const { Sites, siteUrl, EVERY: SITE_EVERY, MAX_SITES } = require("./lib/sites");
+const { Calendar, LEADS } = require("./lib/calendar");
+const { WorkTime } = require("./lib/worktime");
 const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
@@ -710,6 +713,120 @@ api.post("/github", async (req, res) => {
   res.json({ ok: true, ...github.snapshot() });
 });
 
+api.get("/sites", (req, res) => res.json({ ok: true, ...sites.snapshot() }));
+
+api.post("/sites", (req, res) => {
+  if (overLimit(req, res)) return;
+  const { on, every, notify } = req.body || {};
+  saveSites({ ...(typeof on === "boolean" && { on }), ...(SITE_EVERY.includes(every) && { every }), ...(typeof notify === "boolean" && { notify }) });
+  res.json({ ok: true, ...sites.snapshot() });
+});
+
+api.post("/sites/check", async (req, res) => {
+  if (overLimit(req, res)) return;
+  await sites.checkNow(String(req.body?.id || ""));
+  res.json({ ok: true, ...sites.snapshot() });
+});
+
+function siteFrom(body, id = "") {
+  const url = siteUrl(body?.url);
+  if (sites.list.some((s) => s.url === url && s.id !== id)) throw Object.assign(new Error(tr("Ta strona jest już na liście")), { status: 409 });
+  return { url, name: cleanText(body?.name).trim().slice(0, 60) };
+}
+
+api.post("/sites/list", (req, res) => {
+  if (overLimit(req, res)) return;
+  const list = sites.list;
+  if (list.length >= MAX_SITES) return res.status(409).json({ ok: false, error: tr`Możesz mieć najwyżej ${MAX_SITES} stron` });
+  const site = { id: `s${crypto.randomBytes(5).toString("hex")}`, ...siteFrom(req.body) };
+  saveSites({ list: [...list, site] });
+  if (sites.on) sites.checkNow(site.id).catch(() => {});
+  res.json({ ok: true, id: site.id, ...sites.snapshot() });
+});
+
+const oldSite = (req) => {
+  const site = sites.list.find((s) => s.id === req.params.id);
+  if (!site) throw Object.assign(new Error(tr("Nie ma takiej strony")), { status: 404 });
+  return site;
+};
+
+api.put("/sites/list/:id", (req, res) => {
+  if (overLimit(req, res)) return;
+  const was = oldSite(req);
+  const site = { id: was.id, ...siteFrom(req.body, was.id) };
+  saveSites({ list: sites.list.map((s) => (s.id === was.id ? site : s)) });
+  if (sites.on && site.url !== was.url) sites.checkNow(site.id).catch(() => {});
+  res.json({ ok: true, ...sites.snapshot() });
+});
+
+api.delete("/sites/list/:id", (req, res) => {
+  if (overLimit(req, res)) return;
+  const was = oldSite(req);
+  saveSites({ list: sites.list.filter((s) => s.id !== was.id) });
+  res.json({ ok: true, ...sites.snapshot() });
+});
+
+api.get("/calendar", async (req, res) => {
+  if (calendar.on) await calendar.read();
+  res.json({ ok: true, ...calendar.snapshot() });
+});
+
+api.post("/calendar", async (req, res) => {
+  if (overLimit(req, res)) return;
+  const was = calendarPrefs();
+  const { on, lead, refresh } = req.body || {};
+  saveSettings({ calendar: { on: typeof on === "boolean" ? on : was.on, lead: LEADS.includes(lead) ? lead : was.lead } });
+  if (calendar.on !== was.on) await calendar.toggled();
+  else if (refresh === true && calendar.on) await calendar.read({ force: true });
+  calendar.send();
+  res.json({ ok: true, ...calendar.snapshot() });
+});
+
+api.post("/calendar/list", async (req, res) => {
+  if (overLimit(req, res)) return;
+  if (!calendar.on) return res.status(409).json({ ok: false, error: tr("Kalendarz jest wyłączony") });
+  await calendar.add({ url: req.body?.url, name: cleanText(req.body?.name) });
+  res.json({ ok: true, ...calendar.snapshot() });
+});
+
+api.delete("/calendar/list/:id", (req, res) => {
+  if (overLimit(req, res)) return;
+  calendar.remove(req.params.id);
+  res.json({ ok: true, ...calendar.snapshot() });
+});
+
+api.get("/worktime", (req, res) => {
+  const projects = worktime.report(String(req.query.from || ""), String(req.query.to || ""));
+  res.json({ ok: true, ...worktime.snapshot(), projects });
+});
+
+api.post("/worktime", (req, res) => {
+  if (overLimit(req, res)) return;
+  if (typeof req.body?.on === "boolean") saveSettings({ worktime: { on: req.body.on } });
+  worktime.tick();
+  worktime.send();
+  res.json({ ok: true, ...worktime.snapshot() });
+});
+
+api.post("/worktime/project", (req, res) => {
+  if (overLimit(req, res)) return;
+  worktime.rename(String(req.body?.from || ""), req.body?.to);
+  res.json({ ok: true, ...worktime.snapshot() });
+});
+
+api.delete("/worktime/project", (req, res) => {
+  if (overLimit(req, res)) return;
+  worktime.drop(String(req.body?.name || ""));
+  res.json({ ok: true, ...worktime.snapshot() });
+});
+
+api.post("/worktime/day", (req, res) => {
+  if (overLimit(req, res)) return;
+  const { project, day, minutes } = req.body || {};
+  worktime.set(project, String(day || ""), minutes);
+  res.json({ ok: true, ...worktime.snapshot() });
+});
+
 function setCodex(next, bar = null) {
   const was = codex.on;
   saveSettings({ codex: next, ...(bar && { taskbar: validateTaskbar(bar, taskbarPrefs()) }) });
@@ -1052,7 +1169,7 @@ api.post("/focus", (req, res) => {
   const flag = (key) => (typeof body[key] === "boolean" ? body[key] : was[key]);
   const minutes = body.minutes === undefined ? was.minutes : body.minutes;
   const { preset = "", ...rest } = validateAction({ type: "focus", minutes, mute: flag("mute"), preset: body.preset === undefined ? was.preset : body.preset });
-  const choice = { minutes: rest.minutes, mute: rest.mute === true, preset, waiting: flag("waiting") };
+  const choice = { minutes: rest.minutes, mute: rest.mute === true, preset, waiting: flag("waiting"), project: worktime.on ? cleanText(body.project) : "" };
   startFocus(choice);
   if (body.remember === true) saveSettings({ focusMode: choice });
   res.json({ ok: true, now: Date.now(), ...focus.snapshot() });
@@ -1171,15 +1288,30 @@ api.get("/smarthome", (req, res) => res.json({ ok: true, ...smarthome.status() }
 api.post("/smarthome", async (req, res) => {
   const { accessId, accessSecret, region } = req.body || {};
   try {
-    const devices = await smarthome.connect({ accessId, accessSecret, region });
-    res.json({ ok: true, ...smarthome.status(), devices });
+    await tuya.connect({ accessId, accessSecret, region });
+    res.json({ ok: true, ...smarthome.status(), devices: await smarthome.devices() });
   } catch (err) {
     smartErr(res, err);
   }
 });
 
 api.delete("/smarthome", (req, res) => {
-  smarthome.disconnect();
+  tuya.disconnect();
+  res.json({ ok: true, ...smarthome.status() });
+});
+
+api.post("/smarthome/ha", async (req, res) => {
+  if (overLimit(req, res)) return;
+  try {
+    await homeAssistant.connect({ url: req.body?.url, token: req.body?.token });
+    res.json({ ok: true, ...smarthome.status(), devices: await smarthome.devices() });
+  } catch (err) {
+    smartErr(res, err);
+  }
+});
+
+api.delete("/smarthome/ha", (req, res) => {
+  homeAssistant.disconnect();
   res.json({ ok: true, ...smarthome.status() });
 });
 
@@ -1470,13 +1602,16 @@ wss.on("connection", (ws, req) => {
     else if (msg && msg.type === "viz" && ws.pingLimiter.take("viz")) viz.want(ws, msg.on === true);
   });
   if (role === "admin") services.poll().catch(() => {});
-  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), github: github.snapshot(), focusMode: focus.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
+  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), github: github.snapshot(), sites: sites.snapshot(), calendar: calendar.snapshot(), worktime: worktime.snapshot(), focusMode: focus.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
   if (role === "guest") {
     delete snap.viz;
     delete snap.update;
     delete snap.claude;
     delete snap.codex;
     delete snap.github;
+    delete snap.sites;
+    delete snap.calendar;
+    delete snap.worktime;
     delete snap.focusMode;
     delete snap.notices;
     delete snap.presets;
@@ -1960,12 +2095,21 @@ const serviceButtons = () => {
 const services = new ServiceStates({ read: pc.services, broadcast, hasClients: () => wss.clients.size > 0, wanted: serviceButtons });
 services.start();
 
+const worktime = new WorkTime({
+  dir: desktop.dataDir(),
+  enabled: () => config.settings?.worktime?.on === true,
+  active: () => [...(claude.sessions || []), ...codex.sessions].filter((s) => s.status === "busy" && s.project).map((s) => s.project).concat(focus.session?.project || []),
+  broadcast,
+  log: (m) => console.log(`   ${m}`),
+});
+worktime.start();
+
 const claude = new ClaudeAgents({
   broadcast: (m) => {
     broadcast(m);
     if (m.type === "claude") watchLimits(m.usage, "claude");
   },
-  wanted: () => agentWatched("claude") || widget.recent(),
+  wanted: () => agentWatched("claude") || widget.recent() || worktime.on,
   onEvent: (e) => agentNotice("claude", e),
   dataDir: desktop.dataDir(),
   accountOn: () => config.settings?.claude?.account === true,
@@ -1978,7 +2122,7 @@ const codex = new CodexAgents({
     watchLimits(m.usage, "codex");
   },
   enabled: () => config.settings?.codex?.on === true,
-  wanted: () => agentWatched("codex"),
+  wanted: () => agentWatched("codex") || worktime.on,
   onEvent: (e) => agentNotice("codex", e),
   pids: (names) => pc.programs.pids(names),
   dataDir: desktop.dataDir(),
@@ -2002,6 +2146,45 @@ function githubNotice({ kind, pull }) {
   const failed = pull.checks.failed.join(", ");
   if (kind === "ok") return pushNotice({ kind: "github-ok", icon: "circle-check", title: tr("Testy na GitHubie przeszły"), text: `${where}: ${pull.title}` });
   return pushNotice({ kind: "github-fail", icon: "circle-x", title: tr("Testy na GitHubie nie przeszły"), text: failed ? `${where}: ${failed}` : `${where}: ${pull.title}` });
+}
+
+const sites = new Sites({
+  dir: desktop.dataDir(),
+  prefs: () => config.settings?.sites || {},
+  broadcast,
+  onEvent: siteNotice,
+  log: (m) => console.log(`   ${m}`),
+});
+sites.start();
+
+function saveSites(patch) {
+  const { on = false, every = 5, notify = true } = config.settings?.sites || {};
+  saveSettings({ sites: { on, every, notify, list: sites.list, ...patch } });
+  sites.changed();
+}
+
+function siteNotice({ kind, site, status, problem, days }) {
+  if (config.settings?.sites?.notify === false) return;
+  const name = site.name || new URL(site.url).hostname;
+  const say = (icon, title, text) => pushNotice({ kind: `site-${kind}`, tag: site.id, icon, title, text });
+  if (kind === "up") return say("circle-check", tr`${name}: strona znowu działa`, tr("Odpowiada poprawnie"));
+  if (kind === "cert") return say("shield-alert", tr`${name}: kończy się certyfikat`, days ? tr`Zostało ${days} ${plural(days, "dzień", "dni", "dni")}. Potem przeglądarka zacznie ostrzegać` : tr("Kończy się dzisiaj. Potem przeglądarka zacznie ostrzegać"));
+  const why = { status: tr`Odpowiada błędem ${status}`, timeout: tr("Nie odpowiada na czas"), dns: tr("Adres nie istnieje w sieci"), cert: tr("Certyfikat jest nieprawidłowy"), offline: tr("Serwer nie przyjmuje połączeń") }[problem];
+  return say("circle-x", tr`${name}: strona nie działa`, why || tr("Nie udało się jej otworzyć"));
+}
+
+const calendarPrefs = () => {
+  const { on, lead } = config.settings?.calendar || {};
+  return { on: on === true, lead: LEADS.includes(lead) ? lead : 5 };
+};
+const calendar = new Calendar({ dir: desktop.dataDir(), prefs: calendarPrefs, broadcast, onEvent: meetingNotice });
+calendar.start();
+
+function meetingNotice({ minutes, event }) {
+  const title = event.title || tr("Spotkanie");
+  const text = tr`Zaczyna się za ${minutes} min`;
+  tellDesktop(title, text);
+  pushNotice({ kind: "meeting", icon: "calendar-clock", title, text, ...(event.link && { link: event.link }) });
 }
 
 function agentWatched(agent) {
@@ -2263,6 +2446,9 @@ function stopAll() {
   viz.stop();
   codex.stop();
   github.stop();
+  sites.stop();
+  calendar.stop();
+  worktime.stop();
   secure.stop();
   devices.flush();
 }

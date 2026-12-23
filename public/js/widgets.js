@@ -334,7 +334,7 @@ function nowPlayingWidget() {
   return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
-const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex"), github: () => laterWidget("github", "githubWidget"), focus: () => laterWidget("focus", "focusWidget") };
+const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex"), github: () => laterWidget("github", "githubWidget"), focus: () => laterWidget("focus", "focusWidget"), sites: () => laterWidget("sites", "sitesWidget"), calendar: () => laterWidget("calendar", "calendarWidget"), worktime: () => laterWidget("worktime", "worktimeWidget") };
 
 function laterWidget(part, name) {
   const el = h("div", { class: "widget", "data-loading": "" });
@@ -343,6 +343,7 @@ function laterWidget(part, name) {
   loadWindow(part, name).then((make) => {
     if (gone) return;
     widget = (make && safely(make, null)) || unavailable(tr("Ten widżet nie działa"));
+    widget.el.inert = el.inert;
     el.replaceWith(widget.el);
   });
   return {
