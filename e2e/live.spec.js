@@ -110,3 +110,51 @@ panelTest(
   },
   { edit: pages }
 );
+
+panelTest(
+  "decorative motion rests while the window is in the background",
+  async ({ open }) => {
+    const { page } = await open({ socket: () => {} });
+    await page.evaluate(async () => {
+      const { marquee } = await import("/js/ui/marquee.js");
+      const line = document.createElement("div");
+      line.id = "long-line";
+      line.style.cssText = "position:fixed;left:0;top:0;width:90px;white-space:nowrap";
+      line.textContent = "A title that does not fit";
+      document.body.append(line);
+      window.line = marquee(line);
+      document.documentElement.classList.add("is-playing");
+      document.querySelector(".player-btn").classList.add("is-live");
+      const seek = document.createElement("div");
+      seek.className = "seek";
+      seek.innerHTML = '<i class="seek-fill"></i><i class="seek-rail"></i>';
+      document.body.append(seek);
+    });
+    const motion = () =>
+      page.evaluate(() => ({
+        bars: getComputedStyle(document.querySelector('.tile[data-id="play"] .eq i')).animationPlayState,
+        disc: getComputedStyle(document.querySelector(".player-btn svg.i")).animationPlayState,
+        seek: [".seek-fill", ".seek-rail"].map((s) => getComputedStyle(document.querySelector(`body > .seek ${s}`)).transitionDuration),
+        line: [...new Set(document.querySelector("#long-line .mq-track").getAnimations().map((a) => a.playState))],
+      }));
+    const moving = { bars: "running", disc: "running", seek: ["0.5s", "0.5s"], line: ["running"] };
+    await page.waitForFunction(() => document.querySelector("#long-line .mq-track").getAnimations().length === 1);
+    assert.deepEqual(await motion(), moving);
+
+    await page.evaluate(() => {
+      document.hasFocus = () => false;
+      dispatchEvent(new Event("blur"));
+    });
+    await page.waitForFunction(() => document.documentElement.classList.contains("is-calm"));
+    await page.waitForFunction(() => document.querySelector("#long-line .mq-track").getAnimations()[0]?.playState === "paused");
+    assert.deepEqual(await motion(), { bars: "paused", disc: "paused", seek: ["0s", "0s"], line: ["paused"] });
+    assert.equal(await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector("#long-line .mq-track")).transform).e), 0, "tekst staje na początku");
+
+    await page.mouse.move(400, 400);
+    await page.mouse.move(420, 410);
+    await page.waitForFunction(() => !document.documentElement.classList.contains("is-calm"));
+    assert.deepEqual(await motion(), moving);
+    await page.evaluate(() => window.line.destroy());
+  },
+  { edit: pages }
+);
