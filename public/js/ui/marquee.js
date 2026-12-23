@@ -1,4 +1,5 @@
 import { reduceMotion } from "../utils.js";
+import { isCalm, onCalm } from "./calm.js";
 
 const SPEED = 34;
 const HOLD = 1700;
@@ -24,8 +25,26 @@ export function marquee(el) {
   let fade = null;
   let dist = 0;
   let lag = 0;
+  let parkT = 0;
+
+  const settle = () => {
+    clearTimeout(parkT);
+    if (!move) return;
+    if (!isCalm()) {
+      for (const anim of [move, fade]) if (anim.playState === "paused") anim.play();
+      return;
+    }
+    const { duration } = move.effect.getTiming();
+    const past = (Number(move.currentTime) || 0) - lag;
+    const left = past % duration < HOLD ? 0 : duration - (past % duration) + 50;
+    parkT = setTimeout(() => {
+      move?.pause();
+      fade?.pause();
+    }, left);
+  };
 
   const stop = () => {
+    clearTimeout(parkT);
     move?.cancel();
     fade?.cancel();
     move = fade = null;
@@ -71,10 +90,12 @@ export function marquee(el) {
       timing
     );
     if (at != null) move.currentTime = fade.currentTime = at % duration;
+    if (isCalm()) settle();
   };
 
   const ro = new ResizeObserver(() => fit(false));
   ro.observe(clip);
+  const offCalm = onCalm(settle);
   document.fonts?.ready.then(() => fit(false));
 
   return {
@@ -90,6 +111,7 @@ export function marquee(el) {
     },
     destroy() {
       ro.disconnect();
+      offCalm();
       stop();
     },
   };

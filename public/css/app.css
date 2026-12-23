@@ -277,6 +277,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 @keyframes eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
 .is-playing .tile[data-media="playpause"] .eq { opacity: 1; }
 .is-playing .tile[data-media="playpause"] .eq i { animation-play-state: running; }
+html.is-calm.is-playing .tile .eq i, html.is-calm .is-playing .tile .eq i { animation-play-state: paused; }
 
 .tile--add {
   --accent: var(--slate);
@@ -784,6 +785,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .player-btn { display: none; color: var(--text-brand); }
 .player-btn.is-live { display: inline-grid; }
 .player-btn.is-live svg.i { animation: spin 3.2s linear infinite; }
+html.is-calm .player-btn.is-live svg.i { animation-play-state: paused; }
 @media (max-width: 560px) { .edit-bar .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
 
 .w-expand {

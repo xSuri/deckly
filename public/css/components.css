@@ -349,6 +349,7 @@ kbd.k { font-family: var(--font-mono); font-size: 11.5px; padding: 1px 6px; bord
 .seek.is-hover .seek-thumb, .seek.is-drag .seek-thumb, .seek:focus-visible .seek-thumb { transform: scale(1); }
 .seek.is-drag .seek-fill { transition: none; }
 .seek.is-drag .seek-rail { transition: none; }
+html.is-calm :is(.seek-fill, .seek-rail) { transition: none; }
 .seek:focus-visible .seek-track { box-shadow: 0 0 0 2px color-mix(in oklab, var(--seek-c) 55%, transparent); }
 .seek.is-locked { cursor: default; }
 .seek.is-locked .seek-thumb, .seek.is-locked .seek-ghost { display: none; }

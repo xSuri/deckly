@@ -364,7 +364,7 @@ namespace AppHost
                 core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
                 if (!Visible && !core.IsSuspended) await core.TrySuspendAsync();
             }
-            catch { }
+            catch (Exception e) { Log.Host("Panel window: could not suspend (" + e.Message + ")"); }
         }
 
         void Wake()
@@ -392,6 +392,7 @@ namespace AppHost
             if (!Visible)
             {
                 WindowState = FormWindowState.Normal;
+                web.Visible = true;
                 Show();
                 if (shownState == FormWindowState.Maximized) WindowState = FormWindowState.Maximized;
             }
@@ -432,6 +433,7 @@ namespace AppHost
                 e.Cancel = true;
                 if (fullscreen) SetFullscreen(false);
                 SavePlacement();
+                web.Visible = false;
                 Hide();
                 Rest();
                 idle.Start();
