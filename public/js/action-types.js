@@ -81,6 +81,9 @@ export const WIDGETS = [
   { value: "codex", label: "Codex", icon: "bot", desc: tr("Limity ChatGPT i sesje Codexa: co pracuje, co czeka na Ciebie"), size: "2x2", color: "violet" },
   { value: "github", label: "GitHub", icon: "git-pull-request", desc: tr("Twoje PR-y, wyniki testów i prośby o sprawdzenie. Dotknięcie otwiera stronę na komputerze"), size: "2x2", color: "violet" },
   { value: "focus", label: tr("Skupienie"), icon: "focus", desc: tr("Praca bez powiadomień przez wybrany czas i podsumowanie tygodnia"), size: "2x1", color: "orange" },
+  { value: "sites", label: tr("Monitor stron"), icon: "globe", desc: tr("Czy strony klientów działają: sam co kilka minut albo tylko po kliknięciu"), size: "2x2", color: "cyan" },
+  { value: "calendar", label: tr("Kalendarz"), icon: "calendar-days", desc: tr("Najbliższe spotkania i przycisk, który otwiera rozmowę"), size: "2x2", color: "blue" },
+  { value: "worktime", label: tr("Czas pracy"), icon: "hourglass", desc: tr("Ile czasu poszło dziś na każdy projekt"), size: "2x2", color: "gold" },
 ].filter((w) => canDo({ type: "widget", widget: w.value }));
 
 export const AUDIO_OPS = [
@@ -136,7 +139,7 @@ export function minutesText(m) {
   if (n < 60) return tr`${n} min`;
   const hh = Math.floor(n / 60);
   const mm = n % 60;
-  return mm ? tr`${hh} h ${mm} min` : `${hh} h`;
+  return mm ? tr`${hh} h ${mm} min` : tr`${hh} h`;
 }
 
 export const ACTION_TYPES = {
@@ -225,11 +228,21 @@ export const SMART_OPS = [
   { value: "cycle", label: tr("Kolejny kolor"), short: tr("Kolejny kolor"), icon: "repeat", desc: tr("Każde dotknięcie to następny kolor tęczy"), need: "colour", group: "color" },
   { value: "white", label: tr("Białe światło"), short: tr("Biel"), icon: "lightbulb", desc: tr("Z koloru wraca do białego światła"), need: "white", group: "color" },
   { value: "scene", label: tr("Scena z aplikacji"), short: tr("Scena"), icon: "layers", desc: tr("Scena ostatnio wybrana w aplikacji Smart Life"), need: "scene", group: "color" },
+  { value: "open", label: tr("Otwórz"), short: tr("Otwórz"), icon: "door-open", desc: tr("Podnosi roletę albo otwiera bramę"), need: "cover", group: "move" },
+  { value: "close", label: tr("Zamknij"), short: tr("Zamknij"), icon: "door-closed", desc: tr("Opuszcza roletę albo zamyka bramę"), need: "cover", group: "move" },
+  { value: "stop", label: tr("Zatrzymaj"), short: tr("Zatrzymaj"), icon: "square", desc: tr("Zatrzymuje w tym miejscu"), need: "cover", group: "move" },
+  { value: "run", label: tr("Uruchom"), short: tr("Uruchom"), icon: "play", desc: tr("Uruchamia scenę albo skrypt z Home Assistant"), need: "run", group: "run" },
 ];
+const COVER_TOGGLE = { label: tr("Otwórz / zamknij"), short: tr("Przełącz"), icon: "arrow-down-up", desc: tr("Otwiera zamknięte, zamyka otwarte"), group: "move" };
+export const isCover = (id) => /^ha-cover-/.test(String(id || ""));
+export const isScene = (id) => /^ha-(scene|script)-/.test(String(id || ""));
+export const smartOpsFor = (caps) => SMART_OPS.filter((o) => smartOpSupported(o.value, caps)).map((o) => (o.value === "toggle" && caps?.cover ? { ...o, ...COVER_TOGGLE } : o));
 export const SMART_GROUPS = [
   { id: "power", label: tr("Zasilanie") },
   { id: "light", label: tr("Jasność") },
   { id: "color", label: tr("Kolor i tryb") },
+  { id: "move", label: tr("Ruch") },
+  { id: "run", label: tr("Uruchomienie") },
 ];
 
 export const SMART_COLORS = ["#ff3b30", "#ff9500", "#ffcc00", "#34c759", "#00c7be", "#007aff", "#5856d6", "#af52de", "#ff2d55", "#ffffff"];
@@ -263,12 +276,17 @@ export function smartDeviceIcon(category) {
   if (["kg", "tgkg", "tdq", "clkg"].includes(c)) return "toggle-right";
   if (["fs", "fsd2", "kj"].includes(c)) return "fan";
   if (["wk", "wsdcg", "rs"].includes(c)) return "thermometer";
+  if (c === "cover") return "door-open";
+  if (c === "scene") return "clapperboard";
+  if (c === "script") return "play";
   return "house";
 }
 
 export const smartOpSupported = (op, caps) => {
   const need = SMART_OPS.find((o) => o.value === op)?.need;
-  if (!caps || !need) return true;
+  if (!need) return true;
+  if (!caps) return need !== "cover" && need !== "run";
+  if (op === "toggle" && caps.cover) return true;
   if (need === "bright") return Boolean(caps.bright || caps.colour);
   if (need === "white" || need === "scene") return Array.isArray(caps.modes) ? caps.modes.includes(need) : need === "white" && Boolean(caps.mode);
   if (need === "countdown") return Boolean(caps.countdown);
@@ -423,6 +441,7 @@ export function describeAction(a, { pageName } = {}) {
         : a.op === "sleep" ? tr`Wyłącz za ${minutesText(a.minutes ?? 30)}`
         : mood ? mood.label
         : a.op === "color" ? tr`Kolor ${a.color || ""}${a.level ? `, ${a.level}%` : ""}`
+        : a.op === "toggle" && isCover(a.device) ? COVER_TOGGLE.label
         : find(SMART_OPS, a.op)?.label || tr("Smarthome");
       return a.name ? `${op}: ${a.name}` : op;
     }
@@ -550,7 +569,7 @@ export function actionIcon(a) {
   if (a.type === "fans") return "fan";
   if (a.type === "service") return find(SERVICES, a.name)?.icon || "database";
   if (a.type === "widget") return find(WIDGETS, a.widget)?.icon || "layout-dashboard";
-  if (a.type === "smart") return a.op === "toggle" || a.op === "on" ? "lightbulb" : find(SMART_OPS, a.op)?.icon || "lightbulb";
+  if (a.type === "smart") return a.op === "toggle" && isCover(a.device) ? COVER_TOGGLE.icon : a.op === "toggle" || a.op === "on" ? "lightbulb" : find(SMART_OPS, a.op)?.icon || "lightbulb";
   if (a.type === "audio") return a.op === "mic" ? (a.mode === "mute" ? "mic-off" : "mic") : a.op === "output" ? "headphones" : find(AUDIO_OPS, a.op)?.icon || "speaker";
   if (a.type === "tool") return find(TOOLS, a.tool)?.icon || "mouse-pointer-2";
   if (a.type === "layout") return find(PLACES, a.place)?.icon || "columns-2";
@@ -612,7 +631,7 @@ export function validateAction(a, { inMacro = false, pages = [] } = {}) {
       return SERVICE_OPS.some((o) => o.value === (a.op || "toggle")) ? true : tr("Wybierz, co zrobić");
     case "smart":
       if (!a.device) return tr("Wybierz urządzenie");
-      if (!/^[\w-]{6,64}$/.test(a.device)) return tr("Nieprawidłowe urządzenie");
+      if (!/^([\w-]{6,64}|ha-[a-z_]+-[a-z0-9_]{1,200})$/.test(a.device)) return tr("Nieprawidłowe urządzenie");
       if (!SMART_OPS.some((o) => o.value === a.op)) return tr("Wybierz, co zrobić");
       if (a.op === "brightness" && !(Number(a.level) >= 1 && Number(a.level) <= 100)) return tr("Jasność od 1 do 100%");
       if (a.op === "color" && !/^#[0-9a-f]{6}$/i.test(String(a.color || ""))) return tr("Wybierz kolor");
@@ -821,6 +840,8 @@ const ALL_TEMPLATES = [
   T(tr("Programista"), tr("Claude: limity i sesje"), "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
   T(tr("Programista"), tr("Codex: limity i sesje"), "bot", "violet", { type: "widget", widget: "codex" }, { size: "2x2" }),
   T(tr("Programista"), tr("GitHub: PR-y i testy"), "git-pull-request", "violet", { type: "widget", widget: "github" }, { size: "2x2" }),
+  T(tr("Programista"), tr("Monitor stron"), "globe", "cyan", { type: "widget", widget: "sites" }, { size: "2x2" }),
+  T(tr("Programista"), tr("Czas pracy"), "hourglass", "gold", { type: "widget", widget: "worktime" }, { size: "2x2" }),
   T(tr("Programista"), "PostgreSQL", "database", "blue", { type: "service", name: "postgres", op: "toggle" }),
   T(tr("Programista"), "localhost:3000", "globe", "blue", { type: "open", target: "http://localhost:3000" }),
   T(tr("Programista"), tr("Kontenery Docker"), "boxes", "blue", { type: "terminal", shell: "auto", window: "tab", command: "docker ps", run: true }),
@@ -853,6 +874,9 @@ const ALL_TEMPLATES = [
   T(tr("Widżety"), "Claude", "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
   T(tr("Widżety"), "Codex", "bot", "violet", { type: "widget", widget: "codex" }, { size: "2x2" }),
   T(tr("Widżety"), "GitHub", "git-pull-request", "violet", { type: "widget", widget: "github" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Kalendarz"), "calendar-days", "blue", { type: "widget", widget: "calendar" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Monitor stron"), "globe", "cyan", { type: "widget", widget: "sites" }, { size: "2x2" }),
+  T(tr("Widżety"), tr("Czas pracy"), "hourglass", "gold", { type: "widget", widget: "worktime" }, { size: "2x2" }),
 
   T(tr("Dźwięk i narzędzia"), tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
   T(tr("Dźwięk i narzędzia"), tr("Następne wyjście"), "headphones", "blue", { type: "audio", op: "cycle" }),

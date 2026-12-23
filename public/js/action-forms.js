@@ -3,7 +3,7 @@ import { createSelect } from "./ui/select.js";
 import { numberStepper } from "./ui/stepper.js";
 import { createSlider, createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { createHotkeyEditor } from "./ui/hotkey.js";
-import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, PLACES, askNames, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget, contentsText } from "./action-types.js";
+import { smartOpsFor, isCover, isScene, ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, PLACES, askNames, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget, contentsText } from "./action-types.js";
 import { openAppPicker } from "./apps.js";
 import { appIconEl } from "./app-icons.js";
 import { byOs, can, onWindows } from "./platform.js";
@@ -475,7 +475,7 @@ function smartOps(caps, value, onChange) {
   const btns = [];
   const desc = h("p", { class: "field-hint sh-op-desc" });
   const groups = SMART_GROUPS.map((g) => {
-    const ops = SMART_OPS.filter((o) => o.group === g.id && smartOpSupported(o.value, caps));
+    const ops = smartOpsFor(caps).filter((o) => o.group === g.id);
     if (!ops.length) return null;
     const row = h(
       "div",
@@ -502,7 +502,7 @@ function smartOps(caps, value, onChange) {
   }).filter(Boolean);
   function mark(animated = false) {
     btns.forEach((b) => b.setAttribute("aria-checked", String(b.dataset.op === value)));
-    const text = SMART_OPS.find((o) => o.value === value)?.desc || "";
+    const text = smartOpsFor(caps).find((o) => o.value === value)?.desc || "";
     if (desc.textContent === text) return;
     desc.textContent = text;
     if (animated) animate(desc, [{ opacity: 0, transform: "translateY(-3px)" }, { opacity: 1, transform: "none" }], { duration: 200 });
@@ -530,7 +530,7 @@ function quickRow(items, current, onPick, label) {
 }
 
 function smartForm(a, emit) {
-  const host = h("div", { class: "form-stack" }, h("p", { class: "field-hint", text: tr("Wczytuję urządzenia ze Smart Life…") }));
+  const host = h("div", { class: "form-stack" }, h("p", { class: "field-hint", text: tr("Wczytuję urządzenia…") }));
   const stage = lampStage();
   const opHost = h("div");
   const extra = h("div", { class: "form-stack sh-extra" });
@@ -549,8 +549,8 @@ function smartForm(a, emit) {
   };
   const refreshStage = () => {
     const d = device();
-    stage.el.hidden = !d;
-    if (d) stage.set(lampTarget(a, d.state), nowText(d));
+    stage.el.hidden = !d || isCover(d.id) || isScene(d.id);
+    if (!stage.el.hidden) stage.set(lampTarget(a, d.state), nowText(d));
   };
   const change = () => {
     refreshStage();
@@ -626,7 +626,7 @@ function smartForm(a, emit) {
 
   function paintOps() {
     const caps = device()?.caps;
-    const ok = SMART_OPS.filter((o) => smartOpSupported(o.value, caps));
+    const ok = smartOpsFor(caps);
     if (ok.length && !ok.some((o) => o.value === a.op)) a.op = ok[0].value;
     opHost.replaceChildren(field(tr("Co zrobić"), smartOps(caps, a.op, (v) => { a.op = v; paintExtra(true); change(); })));
   }
@@ -637,14 +637,14 @@ function smartForm(a, emit) {
     } catch (err) {
       host.replaceChildren(
         err.status === 409
-          ? h("div", { class: "note" }, icon("lightbulb"), h("div", {}, h("b", { text: tr("Smarthome nie jest jeszcze połączony.") }), " ", tr("Połącz konto Smart Life w Ustawieniach (jednorazowo, z instrukcją krok po kroku), a urządzenia pojawią się tutaj.")))
+          ? h("div", { class: "note" }, icon("lightbulb"), h("div", {}, h("b", { text: tr("Smarthome nie jest jeszcze połączony.") }), " ", tr("Połącz Smart Life albo Home Assistant w Ustawieniach (jednorazowo, z instrukcją krok po kroku), a urządzenia pojawią się tutaj.")))
           : h("div", { class: "note warn" }, icon("triangle-alert"), h("span", { text: err.message })),
-        err.status === 409 ? settingsBtn(tr("Połącz Smart Life")) : h("button", { class: "btn btn-soft", type: "button", onClick: () => load(true) }, icon("refresh-cw"), tr("Spróbuj ponownie"))
+        err.status === 409 ? settingsBtn(tr("Połącz smarthome")) : h("button", { class: "btn btn-soft", type: "button", onClick: () => load(true) }, icon("refresh-cw"), tr("Spróbuj ponownie"))
       );
       return;
     }
     if (!devices.length) {
-      host.replaceChildren(h("div", { class: "note" }, icon("info"), h("span", { text: tr("Na koncie Smart Life połączonym z projektem Tuya nie ma urządzeń.") })), settingsBtn(tr("Ustawienia smarthome")));
+      host.replaceChildren(h("div", { class: "note" }, icon("info"), h("span", { text: tr("Połączone konto nie ma jeszcze urządzeń.") })), settingsBtn(tr("Ustawienia smarthome")));
       return;
     }
     const sel = createSelect({
@@ -666,7 +666,7 @@ function smartForm(a, emit) {
     const refreshBtn = h("button", { class: "btn btn-ghost btn-sm sh-refresh", type: "button", "data-tip": tr("Pobierz stan i listę urządzeń jeszcze raz"), onClick: () => load(true) }, icon("refresh-cw"), tr("Odśwież"));
     host.replaceChildren(
       ...[
-        gone ? h("div", { class: "note warn" }, icon("triangle-alert"), h("span", { text: tr`Urządzenia „${a.name || a.device}” nie ma już na liście Smart Life. Wybierz inne albo sprawdź aplikację.` })) : null,
+        gone ? h("div", { class: "note warn" }, icon("triangle-alert"), h("span", { text: tr`Urządzenia „${a.name || a.device}” nie ma już na liście. Wybierz inne albo sprawdź aplikację.` })) : null,
         field(tr("Urządzenie"), h("div", { class: "sh-device" }, sel.el, refreshBtn)),
         stage.el,
         opHost,

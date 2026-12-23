@@ -4,8 +4,10 @@ import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { createSelect } from "./ui/select.js";
 import { confirmDialog } from "./ui/dialog.js";
+import { createSegmented } from "./ui/controls.js";
+import { input, labelled, markWrong, actButton } from "./addon-kit.js";
 import { addPage, addButtons } from "./mutations.js";
-import { smartDeviceIcon, LIMITS } from "./action-types.js";
+import { smartDeviceIcon, isScene, LIMITS } from "./action-types.js";
 import { tr } from "./i18n.js";
 
 const TTL = 30000;
@@ -26,12 +28,14 @@ export function openSmartSettings() {
   import("./settings.js").then((m) => m.openSettings("smarthome"));
 }
 
+const usable = (d) => Boolean(d.caps?.switch || d.caps?.cover || d.caps?.run);
+
 export const smartButton = (d) => ({
   label: d.name.slice(0, 40),
   icon: smartDeviceIcon(d.category),
-  color: "gold",
+  color: isScene(d.id) ? "violet" : "gold",
   size: "1x1",
-  action: { type: "smart", device: d.id, op: "toggle", name: d.name.slice(0, 80) },
+  action: { type: "smart", device: d.id, op: isScene(d.id) ? "run" : "toggle", name: d.name.slice(0, 80) },
 });
 
 const devicesOnPanel = () => new Set(pages().flatMap((p) => p.buttons).filter((b) => b.action?.type === "smart").map((b) => b.action.device));
@@ -44,11 +48,17 @@ const GUIDE = [
   [tr("W zakładce Overview skopiuj Access ID i Access Secret i wklej je poniżej."), "key-round"],
 ];
 
-function guideList() {
+const HOME_GUIDE = [
+  [tr("W Home Assistant kliknij swoje imię w lewym dolnym rogu i otwórz zakładkę Bezpieczeństwo."), "user"],
+  [tr("Na samym dole, w części „Tokeny dostępu o długim okresie ważności”, kliknij „Utwórz token” i nazwij go Deckly."), "key-round"],
+  [tr("Skopiuj token od razu, bo Home Assistant pokazuje go tylko raz, i wklej go poniżej."), "copy"],
+];
+
+function guideList(guide = GUIDE) {
   return h(
     "ol",
     { class: "install-list" },
-    GUIDE.map(([text, ic], i) => h("li", {}, h("span", { class: "install-num", text: String(i + 1) }), h("span", { class: "install-ico", "aria-hidden": "true" }, icon(ic)), h("span", { text })))
+    guide.map(([text, ic], i) => h("li", {}, h("span", { class: "install-num", text: String(i + 1) }), h("span", { class: "install-ico", "aria-hidden": "true" }, icon(ic)), h("span", { text })))
   );
 }
 
@@ -114,6 +124,81 @@ function connectForm(st, onDone) {
   );
 }
 
+function homeForm(st, onDone) {
+  const url = input({ class: "input input-mono", value: st.home?.url || "", inputmode: "url", autocapitalize: "none", spellcheck: "false", maxlength: "200", placeholder: "http://homeassistant.local:8123" });
+  const token = input({ class: "input input-mono", type: "password", maxlength: "1000", autocapitalize: "none", spellcheck: "false", placeholder: "••••••••••••••••" });
+  const connect = async () => {
+    if (!url.value.trim()) return markWrong(url);
+    if (token.value.trim().length < 20) {
+      toast(tr("Wklej cały token z Home Assistant"), { type: "err" });
+      return markWrong(token);
+    }
+    try {
+      const res = await api("/smarthome/ha", { method: "POST", body: { url: url.value, token: token.value } });
+      devCache = { at: Date.now(), devices: res.devices || [] };
+      token.value = "";
+      const n = devCache.devices.filter((d) => d.source === "ha").length;
+      haptic([10, 40, 10]);
+      toast(tr("Połączono z Home Assistant"), { type: "ok", icon: "house", detail: tr`Znaleziono ${n} ${plural(n, "urządzenie", "urządzenia", "urządzeń")}.` });
+      emit("smarthome");
+      onDone();
+    } catch (err) {
+      toast(tr("Nie udało się połączyć"), { type: "err", detail: err.message });
+    }
+  };
+  for (const el of [url, token]) el.addEventListener("keydown", (e) => e.key === "Enter" && connect());
+  return h("div", { class: "form-stack" }, labelled(tr("Adres Home Assistant"), url, tr("Taki, jaki wpisujesz w przeglądarce w domu.")), labelled(tr("Token dostępu"), token), h("div", { class: "btn-row" }, actButton("link", tr("Połącz"), connect, "btn-primary").el));
+}
+
+const SOURCES = {
+  tuya: {
+    name: "Smart Life",
+    parts: (st, done) => [
+      h("p", { class: "field-hint", text: tr("Lampki, taśmy LED i gniazdka z aplikacji Smart Life. Panel łączy się z chmurą Tuya przez internet, tak jak aplikacja w telefonie. Klucze zostają tylko na tym komputerze.") }),
+      h("section", { class: "set-section" }, h("div", { class: "set-head" }, h("h3", { class: "section-title", text: tr("Jak połączyć") }), h("p", { class: "field-hint", text: tr("Jednorazowo, około 10 minut.") })), guideList(), h("a", { class: "btn btn-soft sh-link", href: "https://platform.tuya.com/", target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), tr("Otwórz platform.tuya.com"))),
+      h("section", { class: "set-section" }, h("div", { class: "set-head" }, h("h3", { class: "section-title", text: tr("Klucze projektu Tuya") }), h("p", { class: "field-hint", text: tr("Najwygodniej wkleić je na komputerze, na którym masz otwartą stronę Tuya.") })), connectForm(st, done)),
+    ],
+  },
+  ha: {
+    name: "Home Assistant",
+    parts: (st, done) => [
+      h("p", { class: "field-hint", text: tr("Światła, gniazdka, rolety, sceny i skrypty z Twojego Home Assistant, prosto przez domową sieć. Zamków i alarmów Deckly nie pokazuje. Token zostaje tylko na tym komputerze.") }),
+      h("section", { class: "set-section" }, h("div", { class: "set-head" }, h("h3", { class: "section-title", text: tr("Jak połączyć") }), h("p", { class: "field-hint", text: tr("Jednorazowo, około 2 minut.") })), guideList(HOME_GUIDE)),
+      h("section", { class: "set-section" }, h("div", { class: "set-head" }, h("h3", { class: "section-title", text: tr("Połączenie") })), homeForm(st, done)),
+    ],
+  },
+};
+const connectedTo = (st, id) => (id === "tuya" ? st.configured : st.home?.configured);
+
+function sourceStatus(id, st, onChange) {
+  const tuya = id === "tuya";
+  const { name } = SOURCES[id];
+  const off = h("button", { class: "btn btn-ghost danger", type: "button", "aria-label": tr`Odłącz: ${name}` }, icon("log-out"), tr("Odłącz"));
+  off.addEventListener("click", async () => {
+    const yes = await confirmDialog({
+      title: tr`Odłączyć ${name}?`,
+      message: tuya
+        ? tr("Klucze Tuya zostaną usunięte z komputera. Przyciski zostaną, ale nie zadziałają, dopóki nie połączysz się ponownie.")
+        : tr("Token zostanie usunięty z komputera. Przyciski zostaną, ale nie zadziałają, dopóki nie połączysz się ponownie."),
+      confirmText: tr("Odłącz"),
+      danger: true,
+      iconName: "log-out",
+    });
+    if (!yes) return;
+    try {
+      await api(tuya ? "/smarthome" : "/smarthome/ha", { method: "DELETE" });
+      devCache = null;
+      toast(tr`Odłączono: ${name}`, { type: "info", icon: "log-out" });
+      emit("smarthome");
+      onChange();
+    } catch (err) {
+      toast(tr("Nie udało się odłączyć"), { type: "err", detail: err.message });
+    }
+  });
+  const detail = tuya ? `${(st.regions || []).find((r) => r.value === st.region)?.label || st.region} · ${st.accessId}` : st.home.url;
+  return h("div", { class: "sh-status" }, h("span", { class: "sh-status-ico", "aria-hidden": "true" }, icon(tuya ? "cloud" : "house")), h("span", { class: "sh-status-text" }, h("b", { text: tr`Połączono: ${name}` }), h("small", { text: detail })), off);
+}
+
 function deviceRow(d, onPanel) {
   const add = h("button", { class: "icon-btn plain sm", type: "button", "aria-label": tr`Dodaj przycisk: ${d.name}`, "data-tip": onPanel ? tr("Jest już na panelu, dodaj kolejny") : tr("Dodaj przycisk na bieżącą stronę"), onClick: () => {
     const page = currentPage();
@@ -143,11 +228,11 @@ function connectedView(st, onChange) {
 
   const addAll = h("button", { class: "btn btn-soft", type: "button", disabled: true }, icon("layers"), tr("Strona „Dom” ze wszystkimi"));
   addAll.addEventListener("click", () => {
-    const usable = devices.filter((d) => d.caps?.switch);
-    if (!usable.length) return toast(tr("Brak urządzeń z włącznikiem"), { type: "err" });
+    const ready = devices.filter(usable);
+    if (!ready.length) return toast(tr("Brak urządzeń z włącznikiem"), { type: "err" });
     if (pages().length >= LIMITS.pages) return toast(tr("Osiągnięto limit stron"), { type: "err" });
     const p = addPage({ name: tr("Dom"), icon: "house" });
-    const n = addButtons(p.id, usable.slice(0, LIMITS.buttonsPerPage).map(smartButton));
+    const n = addButtons(p.id, ready.slice(0, LIMITS.buttonsPerPage).map(smartButton));
     emit("goto-page", { id: p.id });
     haptic([10, 40, 10]);
     toast(tr`Dodano ${n} ${plural(n, "przycisk", "przyciski", "przycisków")}`, { type: "ok", icon: "house", detail: tr("Każdy włącza i wyłącza urządzenie. Jasność i kolor ustawisz w edycji przycisku.") });
@@ -158,11 +243,11 @@ function connectedView(st, onChange) {
   const paint = () => {
     const panel = devicesOnPanel();
     count.textContent = devices.length ? String(devices.length) : "";
-    addAll.disabled = !devices.some((d) => d.caps?.switch);
+    addAll.disabled = !devices.some(usable);
     list.replaceChildren(
       ...(devices.length
         ? devices.map((d) => deviceRow(d, panel.has(d.id)))
-        : [h("div", { class: "note" }, icon("info"), h("span", { text: tr("Brak urządzeń. Połącz konto Smart Life z projektem: Devices > Link App Account (kod QR w aplikacji), potem Odśwież.") }))])
+        : [h("div", { class: "note" }, icon("info"), h("span", { text: st.configured ? tr("Brak urządzeń. Połącz konto Smart Life z projektem: Devices > Link App Account (kod QR w aplikacji), potem Odśwież.") : tr("Home Assistant nie ma jeszcze świateł, gniazdek, rolet ani scen.") }))])
     );
   };
   const load = async (force) => {
@@ -181,36 +266,22 @@ function connectedView(st, onChange) {
   };
   refresh.addEventListener("click", () => load(true));
 
-  const disconnect = h("button", { class: "btn btn-ghost danger", type: "button" }, icon("log-out"), tr("Odłącz"));
-  disconnect.addEventListener("click", async () => {
-    const ok = await confirmDialog({
-      title: tr("Odłączyć smarthome?"),
-      message: tr("Klucze Tuya zostaną usunięte z komputera. Przyciski zostaną, ale nie zadziałają, dopóki nie połączysz się ponownie."),
-      confirmText: tr("Odłącz"),
-      danger: true,
-      iconName: "log-out",
+  const ids = Object.keys(SOURCES);
+  const others = ids.filter((id) => !connectedTo(st, id)).map((id) => {
+    const box = h("div", { class: "form-stack", hidden: true });
+    const open = h("button", { class: "btn btn-soft", type: "button", "aria-expanded": "false" }, icon("plus"), tr`Połącz też ${SOURCES[id].name}`);
+    open.addEventListener("click", () => {
+      if (!box.childElementCount) box.append(...SOURCES[id].parts(st, onChange));
+      box.hidden = !box.hidden;
+      open.setAttribute("aria-expanded", String(!box.hidden));
+      if (!box.hidden) animate(box, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE.out });
     });
-    if (!ok) return;
-    try {
-      await api("/smarthome", { method: "DELETE" });
-      devCache = null;
-      toast(tr("Odłączono smarthome"), { type: "info", icon: "log-out" });
-      emit("smarthome");
-      onChange();
-    } catch (err) {
-      toast(tr("Nie udało się odłączyć"), { type: "err", detail: err.message });
-    }
+    return h("section", { class: "set-section" }, h("div", { class: "btn-row" }, open), box);
   });
 
   load(false);
   return [
-    h(
-      "div",
-      { class: "sh-status" },
-      h("span", { class: "sh-status-ico", "aria-hidden": "true" }, icon("cloud")),
-      h("span", { class: "sh-status-text" }, h("b", { text: tr("Połączono ze Smart Life") }), h("small", { text: `${(st.regions || []).find((r) => r.value === st.region)?.label || st.region} · ${st.accessId}` })),
-      disconnect
-    ),
+    ...ids.filter((id) => connectedTo(st, id)).map((id) => sourceStatus(id, st, onChange)),
     h(
       "section",
       { class: "set-section" },
@@ -219,8 +290,20 @@ function connectedView(st, onChange) {
       h("div", { class: "btn-row" }, addAll)
     ),
     h("div", { class: "note" }, icon("lightbulb"), h("span", { text: tr("Przycisk dla urządzenia dodasz też w kreatorze: Nowy przycisk > Smarthome. Tam ustawisz jasność, kolor albo samo włączanie, a w Presecie połączysz kilka lampek z programami i dźwiękiem.") })),
-    h("div", { class: "note warn" }, icon("calendar"), h("span", { text: tr("Darmowy okres usługi IoT Core w projekcie Tuya trzeba co jakiś czas przedłużyć: platform.tuya.com > Cloud > Cloud Services > IoT Core > Extend Trial Period. Gdy wygaśnie, przycisk pokaże o tym komunikat.") })),
-  ];
+    st.configured && h("div", { class: "note warn" }, icon("calendar"), h("span", { text: tr("Darmowy okres usługi IoT Core w projekcie Tuya trzeba co jakiś czas przedłużyć: platform.tuya.com > Cloud > Cloud Services > IoT Core > Extend Trial Period. Gdy wygaśnie, przycisk pokaże o tym komunikat.") })),
+    ...others,
+  ].filter(Boolean);
+}
+
+function firstView(st, done) {
+  const box = h("div", { class: "form-stack" });
+  const show = (id) => box.replaceChildren(...SOURCES[id].parts(st, done));
+  const seg = createSegmented({ options: Object.entries(SOURCES).map(([value, { name }]) => ({ value, label: name })), value: "tuya", full: true, label: tr("Skąd są urządzenia"), onChange: (id) => {
+    show(id);
+    animate(box, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: EASE.out });
+  } });
+  show("tuya");
+  return [h("div", { class: "note" }, icon("lightbulb"), h("span", { text: tr("Domowe urządzenia jako przyciski na panelu. Wybierz, skąd je wziąć, możesz połączyć też oba źródła.") })), seg.el, box];
 }
 
 export function tabSmarthome() {
@@ -233,13 +316,7 @@ export function tabSmarthome() {
       host.replaceChildren(h("div", { class: "note warn" }, icon("triangle-alert"), h("span", { text: err.message })));
       return;
     }
-    const nodes = st.configured
-      ? connectedView(st, () => render(true))
-      : [
-          h("div", { class: "note" }, icon("lightbulb"), h("span", { text: tr("Lampki, taśmy LED i gniazdka z aplikacji Smart Life jako przyciski na panelu. Panel łączy się z chmurą Tuya przez internet (tak jak aplikacja w telefonie). Klucze zostają tylko na tym komputerze.") })),
-          h("section", { class: "set-section" }, h("div", { class: "set-head" }, h("h3", { class: "section-title", text: tr("Jak połączyć") }), h("p", { class: "field-hint", text: tr("Jednorazowo, około 10 minut.") })), guideList(), h("a", { class: "btn btn-soft sh-link", href: "https://platform.tuya.com/", target: "_blank", rel: "noopener noreferrer" }, icon("external-link"), tr("Otwórz platform.tuya.com"))),
-          h("section", { class: "set-section" }, h("div", { class: "set-head" }, h("h3", { class: "section-title", text: tr("Klucze projektu Tuya") }), h("p", { class: "field-hint", text: tr("Najwygodniej wkleić je na komputerze, na którym masz otwartą stronę Tuya.") })), connectForm(st, () => render(true))),
-        ];
+    const nodes = Object.keys(SOURCES).some((id) => connectedTo(st, id)) ? connectedView(st, () => render(true)) : firstView(st, () => render(true));
     host.replaceChildren(...nodes.filter(Boolean));
     if (animated) animate(host, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE.out });
   };

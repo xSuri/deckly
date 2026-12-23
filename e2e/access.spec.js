@@ -4,11 +4,11 @@ const { source } = require("axe-core");
 const { assert, openSettings, panelTest } = require("./harness");
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"];
-const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex", "github", "focus"];
+const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex", "github", "focus", "sites", "calendar", "worktime"];
 const WINDOWS = [
   ["connect", "openConnect"], ["mixer", "openMixer"], ["palette", "openPalette"], ["schedules", "openSchedules"], ["timers", "openTimers"], ["history", "openHistory"],
   ["agents", "openAgent"], ["sysmon", "openSysMonitor"], ["clipboard", "openClipboard"], ["apps", "openAppPicker"], ["editor", "openNewPageDialog"], ["diagnostics", "openDiagnostics"], ["update", "openUpdate"],
-  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["github", "openGithub"], ["focus", "openFocus"], ["rest", "openRest"], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
+  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["github", "openGithub"], ["focus", "openFocus"], ["sites", "openSites"], ["calendar", "openCalendar"], ["worktime", "openWorktime"], ["rest", "openRest"], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
 ];
 const DEVICES = [
   ["a computer", "dark", { viewport: { width: 1280, height: 800 } }],
@@ -27,31 +27,28 @@ async function scan(page, where) {
   );
 }
 
+async function openScanned(open, theme, device) {
+  const { page } = await open({ device });
+  await page.evaluate(async (t) => (await import("/js/state.js")).setPref("theme", t), theme);
+  await page.evaluate(source);
+  await page.evaluate(async () => (await import("/js/update.js")).setUpdate({ version: "99.0.0", state: "ready" }));
+  return page;
+}
+
 for (const [name, theme, device] of DEVICES) {
   panelTest(
     `names, roles and target sizes are right on ${name}`,
     async ({ open }) => {
-      const { page } = await open({ device });
-      await page.evaluate(async (t) => (await import("/js/state.js")).setPref("theme", t), theme);
-      await page.evaluate(source);
-      await page.evaluate(async () => (await import("/js/update.js")).setUpdate({ version: "99.0.0", state: "ready" }));
+      const page = await openScanned(open, theme, device);
       const found = await scan(page, "panel");
       await page.evaluate(async () => (await import("/js/deck.js")).goToPage(1));
       found.push(...(await scan(page, "widgets")));
       await page.evaluate(async () => (await import("/js/deck.js")).setEditing(true));
       found.push(...(await scan(page, "editing")));
+      const locked = () => page.locator(".tile--widget > .widget").evaluateAll((all) => all.filter((el) => el.inert).length);
+      assert.equal(await locked(), WIDGETS.length, "w edycji nie da się wejść klawiaturą do środka widżetu");
       await page.evaluate(async () => (await import("/js/deck.js")).setEditing(false));
-      for (const [file, opener, given] of WINDOWS) {
-        await page.evaluate(async ([f, o, g]) => void (await import(`/js/${f}.js`))[o](g), [file, opener, given]);
-        await page.locator("dialog[open], .popover").first().waitFor();
-        found.push(...(await scan(page, opener)));
-        for (let i = 0; i < 4 && (await page.locator("dialog[open]").count()); i++) {
-          await page.keyboard.press("Escape");
-          await page.waitForTimeout(350);
-        }
-      }
-      await openSettings(page, "Informacje");
-      found.push(...(await scan(page, "settings")));
+      assert.equal(await locked(), 0);
       assert.deepEqual(found, []);
     },
     {
@@ -60,6 +57,23 @@ for (const [name, theme, device] of DEVICES) {
       },
     }
   );
+
+  panelTest(`names, roles and target sizes are right in windows on ${name}`, async ({ open }) => {
+    const page = await openScanned(open, theme, device);
+    const found = [];
+    for (const [file, opener, given] of WINDOWS) {
+      await page.evaluate(async ([f, o, g]) => void (await import(`/js/${f}.js`))[o](g), [file, opener, given]);
+      await page.locator("dialog[open], .popover").first().waitFor();
+      found.push(...(await scan(page, opener)));
+      for (let i = 0; i < 4 && (await page.locator("dialog[open]").count()); i++) {
+        await page.keyboard.press("Escape");
+        await page.waitForTimeout(350);
+      }
+    }
+    await openSettings(page, "Informacje");
+    found.push(...(await scan(page, "settings")));
+    assert.deepEqual(found, []);
+  });
 }
 
 panelTest(

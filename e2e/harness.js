@@ -8,7 +8,7 @@ const { withServer } = require("../scripts/smoke");
 
 const ROOT = path.join(__dirname, "..");
 const PREFS = { tourDone: true, iconsV: 2, pushHint: true, editHint: true };
-const CHANGES = ["/api/config", "/api/pin", "/api/guest", "/api/auth", "/api/backups", "/api/backups/restore", "/api/lang", "/api/devices/"];
+const CHANGES = ["/api/config", "/api/pin", "/api/guest", "/api/auth", "/api/backups", "/api/backups/restore", "/api/lang", "/api/devices/", "/api/sites", "/api/sites/", "/api/calendar", "/api/worktime", "/api/worktime/", "/api/smarthome/ha"];
 const EXPECTED_ERRORS = /interactive-widget|Failed to load resource/;
 
 const engines = new Map();

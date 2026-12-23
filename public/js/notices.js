@@ -4,10 +4,10 @@ import { state, setPref, isGuest, on } from "./state.js";
 import { toast } from "./ui/toast.js";
 import { openPopover } from "./ui/popover.js";
 import { openAgent } from "./agents.js";
-import { openFocus, openGithub, openTaskWindow } from "./lazy.js";
+import { joinMeeting, openCalendar, openFocus, openGithub, openSites, openTaskWindow } from "./lazy.js";
 import { tr } from "./i18n.js";
 
-const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock", "shield", "triangle-alert"]);
+const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock", "shield", "triangle-alert", "calendar-clock", "circle-check", "circle-x", "shield-alert"]);
 let btn = null;
 let badge = null;
 let bell = null;
@@ -49,8 +49,8 @@ export function setNotices(list) {
 }
 
 const openSecurity = () => import("./settings.js").then((m) => m.openSettings("security"));
-const openerOf = (n) => (agentOf(n) ? () => openAgent(agentOf(n)) : n.kind === "pin" ? openSecurity : /^github-/.test(n.kind) ? () => openGithub() : n.kind === "task" && n.task ? () => openTaskWindow({ id: n.task }) : null);
-const openLabel = (n) => (n.kind === "pin" ? tr("Ustaw PIN") : n.kind === "task" ? tr("Pokaż wynik") : tr("Pokaż"));
+const openerOf = (n) => (agentOf(n) ? () => openAgent(agentOf(n)) : n.kind === "pin" ? openSecurity : /^github-/.test(n.kind) ? () => openGithub() : /^site-/.test(n.kind) ? () => openSites() : n.kind === "meeting" ? () => (n.link ? joinMeeting(n.link, n.title) : openCalendar()) : n.kind === "task" && n.task ? () => openTaskWindow({ id: n.task }) : null);
+const openLabel = (n) => (n.kind === "pin" ? tr("Ustaw PIN") : n.kind === "task" ? tr("Pokaż wynik") : n.kind === "meeting" && n.link ? tr("Dołącz") : tr("Pokaż"));
 const agentOf = (n) => /^(claude|codex)-/.exec(n.kind || "")?.[1] || "";
 
 export function addHeld(list) {
@@ -61,7 +61,7 @@ export function addHeld(list) {
 
 export function addNotice(n) {
   if (isGuest()) return;
-  const item = { id: n.id || `l${Date.now()}`, at: n.at || Date.now(), kind: n.kind || "info", icon: n.icon || "bell", title: String(n.title), text: String(n.text || ""), ...(n.task ? { task: String(n.task) } : {}) };
+  const item = { id: n.id || `l${Date.now()}`, at: n.at || Date.now(), kind: n.kind || "info", icon: n.icon || "bell", title: String(n.title), text: String(n.text || ""), ...(n.task ? { task: String(n.task) } : {}), ...(/^https:\/\//.test(n.link || "") ? { link: String(n.link) } : {}) };
   if (state.live.notices.some((x) => x.id === item.id)) return;
   state.live.notices = [item, ...state.live.notices].slice(0, 30);
   paintBadge();

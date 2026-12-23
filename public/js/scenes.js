@@ -37,7 +37,7 @@ async function capture() {
   if (lampIds.size) {
     try {
       const devs = await loadSmartDevices({ refresh: true });
-      for (const d of devs.filter((x) => lampIds.has(x.id) && x.state)) {
+      for (const d of devs.filter((x) => lampIds.has(x.id) && x.state && !x.caps?.cover && !x.caps?.run)) {
         const s = d.state;
         const name = d.name.slice(0, 80);
         if (!s.on) {
