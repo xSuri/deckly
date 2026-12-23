@@ -1,4 +1,12 @@
 const DELAY = 4000;
+const watchers = new Set();
+
+export const isCalm = () => document.documentElement.classList.contains("is-calm");
+
+export function onCalm(fn) {
+  watchers.add(fn);
+  return () => watchers.delete(fn);
+}
 
 export function initCalm() {
   if (matchMedia("(pointer: coarse)").matches) return;
@@ -6,7 +14,9 @@ export function initCalm() {
   let timer = 0;
   let lastMove = 0;
   const set = (on) => {
-    if (root.classList.contains("is-calm") !== on) root.classList.toggle("is-calm", on);
+    if (isCalm() === on) return;
+    root.classList.toggle("is-calm", on);
+    for (const fn of watchers) fn(on);
   };
   const schedule = () => {
     clearTimeout(timer);
@@ -24,7 +34,7 @@ export function initCalm() {
     (e) => {
       if (e.pointerType !== "mouse") return;
       const now = Date.now();
-      if (now - lastMove < 250 && !root.classList.contains("is-calm")) return;
+      if (now - lastMove < 250 && !isCalm()) return;
       lastMove = now;
       set(false);
       schedule();
