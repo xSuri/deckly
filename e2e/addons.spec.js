@@ -71,6 +71,7 @@ panelTest(
     const cal = { on: true, lead: 5, max: 5, calendars: [{ id: "c1", name: "Praca", color: "cyan", host: "calendar.example", ready: true, problem: "" }], events: [event("Dawno", { start: now - 9e6, end: now - 6e6 }), event("Rozmowa", { link: "https://meet.google.com/abc-defg-hij" }), event("Lunch", { start: now + 5 * 24 * 3600e3, end: now + 5 * 24 * 3600e3 + 1 })] };
     await show(page, "calendar", cal);
     const tile = page.locator(".w-cl");
+    await tile.locator(".pj-name").first().waitFor();
     assert.deepEqual(await tile.locator(".pj-name").allTextContents(), ["Rozmowa", "Lunch"]);
     assert.match(await tile.locator(".pj-branch").first().textContent(), /^za 12 min, \d\d:\d\d$/);
     await tile.getByRole("button", { name: "Dołącz na komputerze: Rozmowa" }).click();

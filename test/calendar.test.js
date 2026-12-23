@@ -78,6 +78,49 @@ test("Kalendarz: złośliwy plik nie zatrzymuje serwera", () => {
   }
 });
 
+test("Kalendarz: zepsute wartości nie psują wiadomości do panelu", async () => {
+  let seed = 7;
+  const roll = (n) => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) % n;
+  };
+  const pick = (...list) => list[roll(list.length)];
+  const num = () => pick("0", "-1", "7", "999999", "9".repeat(20), "9".repeat(400), "NaN", "");
+  const date = () => pick("20261224T100000Z", "20261224", "20261224T100000", "00000000", "99999999T999999Z", "00010101T000000", "20261332T256199", "x");
+  const zone = () => pick("", ";TZID=Europe/Warsaw", ";TZID=__proto__", ";VALUE=DATE");
+  const line = () =>
+    pick(
+      () => `DTEND${zone()}:${date()}`,
+      () => `DURATION:${pick(`P${num()}D`, `PT${num()}H`, `P${num()}W`)}`,
+      () => `RRULE:FREQ=${pick("DAILY", "WEEKLY", "MONTHLY", "YEARLY")};COUNT=${num()};INTERVAL=${num()};BYMONTHDAY=${num()};UNTIL=${date()}`,
+      () => `EXDATE${zone()}:${date()}`,
+      () => `RDATE${zone()}:${date()},${date()}`,
+      () => `RECURRENCE-ID${zone()}:${date()}`
+    )();
+  const files = Array.from({ length: 3000 }, () => ["UID:1", `DTSTART${zone()}:${date()}`, line(), line(), line()]);
+  files.push(["UID:1", "DTSTART;VALUE=DATE:20261224", `DURATION:P${"9".repeat(400)}D`]);
+  let shown = 0;
+  for (const lines of files) {
+    const c = calendar();
+    c.body = ics(lines);
+    await c.cal.add({ url: "https://a.example/x.ics" });
+    c.cal.remind();
+    const snap = c.cal.snapshot();
+    shown += snap.events.length;
+    assert.equal(snap.calendars[0].problem, "", lines.join(" | ").slice(0, 300));
+    for (const e of snap.events) assert.ok(Number.isFinite(e.start) && Number.isFinite(e.end) && e.end >= e.start, lines.join(" | ").slice(0, 300));
+  }
+  assert.ok(shown > 500);
+
+  const c = calendar();
+  await c.cal.add({ url: "https://a.example/x.ics" });
+  c.cal.plans.clear();
+  c.cal.data.get(c.cal.list[0].id).events = [null];
+  assert.deepEqual([c.cal.snapshot().calendars[0].problem, c.cal.snapshot().events], ["bad", []], "błąd jednego kalendarza nie zatrzymuje reszty");
+});
+
 function calendar({ dir = "", ...extra } = {}) {
   const box = { prefs: { on: true, lead: 5 }, at: at("2026-12-23T09:00:00Z"), body: ics(["UID:m", "SUMMARY:Rozmowa", "DTSTART:20261223T100000Z", "DTEND:20261223T103000Z", "LOCATION:https://zoom.us/j/123456"]), status: 200, asked: [], events: [], sent: [] };
   box.cal = new Calendar({
