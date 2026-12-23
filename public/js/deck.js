@@ -379,6 +379,7 @@ function tileFor(b, i) {
 
   if (isWidget) {
     const w = createWidget(a.widget);
+    w.el.inert = Boolean(state.editing);
     widgets.push(w);
     tile.append(w.el);
   } else {

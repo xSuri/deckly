@@ -369,7 +369,7 @@ export function pushTab(section) {
         row("wait", two ? tr("Claude albo Codex czeka na Ciebie") : tr("Claude czeka na Ciebie"), two ? tr("Pytanie albo prośba o zgodę w otwartej sesji") : tr("Pytanie albo prośba o zgodę w sesji Claude Code"), "hand"),
         row("done", two ? tr("Claude albo Codex skończył") : tr("Claude skończył"), tr("Sesja zakończyła pracę i czeka na kolejne zadanie"), "check"),
         row("limit", two ? tr("Limity Claude i Codex") : tr("Limit Claude"), tr("Przy 80% i 95% limitu tygodnia albo 5 godzin"), "gauge"),
-        row("auto", tr("Automatyzacje"), tr("Także zakończone polecenia i testy na GitHubie, jeśli je włączysz"), "bell"),
+        row("auto", tr("Automatyzacje"), tr("Także zakończone polecenia, testy na GitHubie, awarie stron i przypomnienia o spotkaniach, jeśli je włączysz"), "bell"),
         row("away", two ? tr("Claude i Codex tylko pod Twoją nieobecność") : tr("Claude tylko pod Twoją nieobecność"), two ? tr("Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą.") : tr("Gdy przez 2 minuty nie ruszasz myszą ani klawiaturą. Przy komputerze widzisz to w samym Claude."), "moon")
       ),
       h("div", { class: "push-sum" }, h("span", { class: "push-sum-label" }, icon("clock"), tr("Podsumowanie dnia: limity i tokeny")), summary.el),

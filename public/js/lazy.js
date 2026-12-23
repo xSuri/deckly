@@ -16,6 +16,9 @@ const LOADERS = {
   ask: () => import("./ask-values.js"),
   github: () => import("./github.js"),
   focus: () => import("./focus.js"),
+  sites: () => import("./sites.js"),
+  calendar: () => import("./calendar.js"),
+  worktime: () => import("./worktime.js"),
 };
 
 export async function loadWindow(part, name) {
@@ -49,6 +52,10 @@ export const openSceneDialog = call("scenes", "openSceneDialog");
 export const openTaskWindow = call("tasks", "openTaskWindow");
 export const askValues = call("ask", "askValues");
 export const openGithub = call("github", "openGithub");
+export const openSites = call("sites", "openSites");
+export const openCalendar = call("calendar", "openCalendar");
+export const joinMeeting = call("calendar", "joinMeeting");
+export const openWorktime = call("worktime", "openWorktime");
 export const openFocus = call("focus", "openFocus");
 export const askEndFocus = call("focus", "askEndFocus");
 export const initPushBadge = call("push", "initPushBadge");
