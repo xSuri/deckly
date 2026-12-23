@@ -8,7 +8,7 @@ const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "de
 const WINDOWS = [
   ["connect", "openConnect"], ["mixer", "openMixer"], ["palette", "openPalette"], ["schedules", "openSchedules"], ["timers", "openTimers"], ["history", "openHistory"],
   ["agents", "openAgent"], ["sysmon", "openSysMonitor"], ["clipboard", "openClipboard"], ["apps", "openAppPicker"], ["editor", "openNewPageDialog"], ["diagnostics", "openDiagnostics"], ["update", "openUpdate"],
-  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["github", "openGithub"], ["focus", "openFocus"], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
+  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["github", "openGithub"], ["focus", "openFocus"], ["rest", "openRest"], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
 ];
 const DEVICES = [
   ["a computer", "dark", { viewport: { width: 1280, height: 800 } }],

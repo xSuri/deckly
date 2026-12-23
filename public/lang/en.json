@@ -2621,5 +2621,11 @@
  "do {0}": "until {0}",
  "Powiadomienia wstrzymane do {0}": "Notifications held until {0}",
  "skupienie praca cisza powiadomienia nie przeszkadzać pomodoro": "focus work quiet notifications do not disturb pomodoro",
- "skupienie koniec przerwij": "focus end stop"
+ "skupienie koniec przerwij": "focus end stop",
+ "sesja pracuje|sesje pracują|sesji pracuje": "session working|sessions working",
+ "sesja gotowa|sesje gotowe|sesji gotowych": "session ready|sessions ready",
+ "błąd|błędy|błędów": "error|errors",
+ "zadanie w toku|zadania w toku|zadań w toku": "job running|jobs running",
+ "Praca na ekranie spoczynku": "Work on the idle screen",
+ "Pod zegarem sesje Claude i Codexa, testy, polecenia i działające serwery": "Claude and Codex sessions, tests, commands and running servers below the clock"
 }
