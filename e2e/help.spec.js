@@ -60,7 +60,12 @@ for (const [name, device] of [["a computer", { viewport: { width: 1280, height: 
 
 panelTest("the code in settings greets every phone that connects", async ({ open }) => {
   const { page } = await open();
-  await page.evaluate(async () => ((await import("/js/state.js")).state.config.settings.pinSet = true));
+  await page.evaluate(async () => {
+    const { state, on } = await import("/js/state.js");
+    const pretend = () => (state.config.settings.pinSet = true);
+    on("config", pretend);
+    pretend();
+  });
   const known = page.waitForResponse("**/api/clients");
   await openSettings(page, "Urządzenia");
   await known;
