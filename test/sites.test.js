@@ -7,7 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const http = require("node:http");
 const { Sites, checkSite, visit, readSites, siteUrl, problemOf } = require("../lib/sites");
-const { isPrivate, fetchSecure } = require("../lib/outside");
+const { isPrivate, fetchSecure, readText } = require("../lib/outside");
 const { guestMessage } = require("../lib/security");
 
 const MIN = 60e3;
@@ -201,6 +201,16 @@ test("Przekierowanie z internetu nie prowadzi do sieci domowej", async (t) => {
   assert.deepEqual(seen, [["https://a.example/start", false], ["https://a.example/cal.ics", true], ["https://nas.lan/start", false], ["https://nas.lan/cal.ics", false]]);
   await assert.rejects(fetchSecure("https://a.example/start", {}, open("http://a.example/cal.ics", false)), { code: "EPRIVATE" });
   await assert.rejects(fetchSecure("https://a.example/start", {}, open("/start", false)), { code: "ELOOP" });
+});
+
+test("Za duża odpowiedź jest przerywana w trakcie pobierania", async () => {
+  let given = 0;
+  const body = (async function* () {
+    while (given < 1000) yield Buffer.alloc(100, 97 + (given++ % 3));
+  })();
+  await assert.rejects(readText({ body }, 1000), { code: "ETOOBIG" });
+  assert.equal(given, 11);
+  assert.equal(await readText(new Response("zażółć"), 1000), "zażółć");
 });
 
 test("Strony, kalendarz i czas pracy nie trafiają do gościa", () => {

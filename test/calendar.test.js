@@ -56,6 +56,23 @@ test("iCal: śmieci zamiast kalendarza i reguła bez końca nie zatrzymują prog
   assert.ok(found.filter((e) => e.title === "X").length === 3);
 });
 
+test("Kalendarz: złośliwy plik nie zatrzymuje serwera", () => {
+  const many = (n, lines) => Array.from({ length: n }, (_, i) => `BEGIN:VEVENT\r\nUID:${i}\r\n${lines(i).join("\r\n")}\r\nEND:VEVENT\r\n`).join("");
+  const old = "DTSTART;TZID=Europe/Warsaw:19250101T100000";
+  const files = {
+    liczba: many(4000, () => [old, "RRULE:FREQ=YEARLY;COUNT=99999"]),
+    wybor: many(400, () => [old, "RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=99999"]),
+    dni: many(200, () => [old, `RRULE:FREQ=MONTHLY;COUNT=99999;BYDAY=${Array(4000).fill("5SU").join()}`]),
+    strefa: many(200, () => [`DTSTART;TZID=${"a.".repeat(9000)}:20261224T100000`]),
+  };
+  const from = at("2026-12-23T09:00:00Z");
+  for (const [name, body] of Object.entries(files)) {
+    const began = Date.now();
+    expand(parseCalendar(`BEGIN:VCALENDAR\r\n${body}END:VCALENDAR`).events, from, from + 8 * 864e5);
+    assert.ok(Date.now() - began < 3000, `${name}: ${Date.now() - began} ms`);
+  }
+});
+
 function calendar({ dir = "", ...extra } = {}) {
   const box = { prefs: { on: true, lead: 5 }, at: at("2026-12-23T09:00:00Z"), body: ics(["UID:m", "SUMMARY:Rozmowa", "DTSTART:20261223T100000Z", "DTEND:20261223T103000Z", "LOCATION:https://zoom.us/j/123456"]), status: 200, asked: [], events: [], sent: [] };
   box.cal = new Calendar({
