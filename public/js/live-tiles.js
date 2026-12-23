@@ -5,6 +5,7 @@ import { loadSmartDevices } from "./smarthome.js";
 import { mediaView } from "./media.js";
 import { presetActive } from "./presets.js";
 import { timerList, remaining, clockText } from "./timers.js";
+import { focusSession } from "./focus-mode.js";
 import { onTick } from "./widget-kit.js";
 import { waitingOn, waitingText } from "./page-marks.js";
 import { showStep, clearSteps } from "./tile-steps.js";
@@ -40,6 +41,8 @@ export function decorateTile(tile, b) {
     tile.dataset.live = "mute";
   } else if (a.type === "timer") {
     tile.dataset.live = "timer";
+  } else if (a.type === "focus") {
+    tile.dataset.live = "focus";
   } else if (a.type === "task") {
     tile.dataset.live = "task";
     tile.append(h("span", { class: "tile-dot", "aria-hidden": "true" }));
@@ -100,6 +103,10 @@ function paintTile(tile) {
     const t = timerList().find((x) => x.from === tile.dataset.id);
     tile.classList.toggle("is-on", Boolean(t));
     setSub(tile, t ? clockText(remaining(t)) : "", t ? "accent" : "");
+  } else if (kind === "focus") {
+    const s = focusSession();
+    tile.classList.toggle("is-on", Boolean(s));
+    setSub(tile, s ? clockText(remaining(s)) : "", s ? "accent" : "");
   } else if (kind === "task") {
     const t = taskOf(tile.dataset.id);
     tile.classList.toggle("is-running", t?.state === "run");
@@ -226,10 +233,12 @@ export function mountLiveTiles(gridEl) {
   on("live:media", () => paintKind("media"));
   on("live:volume", () => paintKind("mute"));
   on("live:timers", () => paintKind("timer"));
+  on("live:focus-mode", () => paintKind("focus"));
   on("live:claude", () => paintKind("page"));
   on("live:codex", () => paintKind("page"));
   onTick(() => {
     paintKind("timer");
+    if (focusSession()) paintKind("focus");
     if (state.live.tasks.some((t) => t.state === "run")) paintKind("task");
   });
   on("live:tasks", () => paintKind("task"));

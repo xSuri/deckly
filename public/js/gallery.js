@@ -37,7 +37,7 @@ const ALL_PAGES = [
     desc: tr("Skupienie, schowek, skróty i spotkania"),
     buttons: [
       B(tr("Zegar"), "clock", "cyan", { type: "widget", widget: "clock" }, { size: "2x1" }),
-      B(tr("Skupienie"), "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
+      B(tr("Skupienie"), "focus", "orange", { type: "widget", widget: "focus" }, { size: "2x1" }),
       B(tr("Kopiuj"), "copy", "gold", COPY),
       B(tr("Wklej"), "clipboard-paste", "gold", PASTE),
       onWindows && B(tr("Historia schowka"), "clipboard", "pink", keys("WIN", "V")),

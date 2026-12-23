@@ -867,5 +867,15 @@
  "Przycisk \"{0}\", przytrzymanie: {1}": "Taste \"{0}\", Halten: {1}",
  "Ktoś prosi Cię o sprawdzenie zmian": "Jemand bittet dich um ein Review",
  "Testy na GitHubie przeszły": "Tests auf GitHub bestanden",
- "Testy na GitHubie nie przeszły": "Tests auf GitHub fehlgeschlagen"
+ "Testy na GitHubie nie przeszły": "Tests auf GitHub fehlgeschlagen",
+ "W tym czasie nic nie przyszło": "In dieser Zeit kam nichts",
+ "Skupienie już się skończyło": "Der Fokus ist schon beendet",
+ "Koniec skupienia: {0}": "Fokus beendet: {0}",
+ "W tym czasie: {0} {1}": "In dieser Zeit: {0} {1}",
+ "powiadomienie|powiadomienia|powiadomień": "Benachrichtigung|Benachrichtigungen",
+ "Skupienie jest niedostępne": "Fokus ist nicht verfügbar",
+ "Skupienie: {0} min": "Fokus: {0} Min.",
+ "Skupienie już trwa": "Der Fokus läuft schon",
+ "Skupienie może trwać od 1 minuty do 8 godzin": "Ein Fokus kann 1 Minute bis 8 Stunden dauern",
+ "Skupienie: nie udało się zapisać ({0})": "Fokus: Speichern fehlgeschlagen ({0})"
 }
