@@ -1,4 +1,4 @@
-import { state, emit, DEVICE, DEVICE_ID } from "./state.js";
+import { state, emit, setPin, DEVICE, DEVICE_ID } from "./state.js";
 import { debounce } from "./utils.js";
 import { tr } from "./i18n.js";
 
@@ -13,7 +13,17 @@ export class ApiError extends Error {
   }
 }
 
+let pinChange = null;
+
+export function changePin(pin) {
+  const saved = api("/pin", { method: "POST", body: { pin }, signal: AbortSignal.timeout(SAVE_TIMEOUT_MS) }).then(() => setPin(pin));
+  const settled = saved.catch(() => {}).then(() => (pinChange = null));
+  pinChange = settled;
+  return saved;
+}
+
 export async function api(path, { method = "GET", body, headers = {}, signal } = {}) {
+  if (pinChange) await pinChange;
   const h = { ...headers };
   if (body !== undefined) h["Content-Type"] = "application/json";
   if (state.pin) h["X-Pin"] = state.pin;
@@ -146,6 +156,7 @@ const screenSize = () => [screen.width, screen.height].map(Math.round).sort((a, 
 
 export function connectWS() {
   clearTimeout(retryTimer);
+  if (pinChange) return void pinChange.then(connectWS);
   if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
   manualClose = false;
   const proto = location.protocol === "https:" ? "wss" : "ws";
