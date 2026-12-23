@@ -35,6 +35,13 @@ export function taskText(t) {
   return t.state === "fail" ? tr`Błąd · ${shortTook(t.ms)}` : tr("Zatrzymane");
 }
 
+export function checksText(c) {
+  if (!c) return tr("bez testów");
+  if (c.state === "run") return tr`${c.done} z ${c.total} gotowe`;
+  if (c.state === "ok") return tr("testy przeszły");
+  return c.failed[0] ? tr`nie przeszło: ${c.failed[0]}` : tr("testy nie przeszły");
+}
+
 export function holdButton(b) {
   return { id: `${b.id}${HOLD}`, label: describeAction(b.hold), icon: actionIcon(b.hold), color: b.color, action: b.hold, confirm: b.confirm || isDangerous(b.hold) || undefined };
 }

@@ -5,6 +5,7 @@ import { api } from "./api.js";
 import { toast } from "./ui/toast.js";
 import { openDialog } from "./ui/dialog.js";
 import { runButton } from "./run.js";
+import { checksText } from "./tasks.js";
 import { cascadeIn, expandBtn, onTick, sizeModes } from "./widget-kit.js";
 import { can, onWindows } from "./platform.js";
 import { tr } from "./i18n.js";
@@ -24,13 +25,6 @@ export async function setGithub(change) {
     if (!err.pin) toast(tr("Nie udało się zapisać"), { type: "err", detail: err.message });
     return false;
   }
-}
-
-function checksText(c) {
-  if (!c) return tr("bez testów");
-  if (c.state === "run") return tr`${c.done} z ${c.total} gotowe`;
-  if (c.state === "ok") return tr("testy przeszły");
-  return c.failed[0] ? tr`nie przeszło: ${c.failed[0]}` : tr("testy nie przeszły");
 }
 
 function pullNote(p) {

@@ -2621,5 +2621,11 @@
  "do {0}": "bis {0}",
  "Powiadomienia wstrzymane do {0}": "Benachrichtigungen pausiert bis {0}",
  "skupienie praca cisza powiadomienia nie przeszkadzać pomodoro": "fokus arbeit ruhe benachrichtigungen nicht stören pomodoro",
- "skupienie koniec przerwij": "fokus ende beenden"
+ "skupienie koniec przerwij": "fokus ende beenden",
+ "sesja pracuje|sesje pracują|sesji pracuje": "Sitzung arbeitet|Sitzungen arbeiten",
+ "sesja gotowa|sesje gotowe|sesji gotowych": "Sitzung bereit|Sitzungen bereit",
+ "błąd|błędy|błędów": "Fehler|Fehler",
+ "zadanie w toku|zadania w toku|zadań w toku": "Aufgabe läuft|Aufgaben laufen",
+ "Praca na ekranie spoczynku": "Arbeit auf dem Ruhebildschirm",
+ "Pod zegarem sesje Claude i Codexa, testy, polecenia i działające serwery": "Unter der Uhr: Claude- und Codex-Sitzungen, Tests, Befehle und laufende Server"
 }
