@@ -6,6 +6,7 @@ import { nextRun } from "./schedules.js";
 import { describeAction } from "./action-types.js";
 import { mediaView } from "./media.js";
 import { timerList, remaining, clockText, timerEnd } from "./timers.js";
+import { focusSession, heldText } from "./focus-mode.js";
 import { playerOpen } from "./player.js";
 import { pinOpen } from "./pin.js";
 import { tr } from "./i18n.js";
@@ -32,10 +33,11 @@ export function openRest() {
   const date = h("div", { class: "rest-date" });
   const sched = h("div", { class: "rest-line", hidden: true });
   const timers = h("div", { class: "rest-line rest-timers", hidden: true });
+  const focus = h("div", { class: "rest-line rest-focus", hidden: true });
   const done = h("div", { class: "rest-line rest-done", role: "status", hidden: true }, icon("alarm-clock"), h("span"));
   const music = h("div", { class: "rest-line rest-music", hidden: true });
   const stats = h("div", { class: "rest-line rest-stats", hidden: true });
-  const stage = h("div", { class: "rest-stage" }, time, date, h("div", { class: "rest-info" }, done, sched, timers, music, stats));
+  const stage = h("div", { class: "rest-stage" }, time, date, h("div", { class: "rest-info" }, done, focus, sched, timers, music, stats));
   const bg = h("div", { class: "rest-bg", "aria-hidden": "true" });
   const root = h("div", { class: "rest", role: "button", tabindex: "0", "aria-label": tr("Ekran spoczynku. Dotknij, aby wrócić do panelu") }, bg, stage, h("p", { class: "rest-hint", text: tr("Dotknij, aby wrócić") }));
 
@@ -59,6 +61,8 @@ export function openRest() {
     setText(date, capFirst(formatDateLong(d)));
     const n = nextSchedule();
     line(sched, "calendar-clock", n && n.at - d < 864e5 ? tr`${n.label} o ${pad2(n.at.getHours())}:${pad2(n.at.getMinutes())}` : "");
+    const quiet = focusSession();
+    line(focus, "focus", quiet ? [`${tr("Skupienie")} ${clockText(remaining(quiet))}`, quiet.held && tr`czeka: ${heldText(quiet.held)}`].filter(Boolean).join("  ·  ") : "");
     const ts = timerList();
     line(timers, "timer", ts.length ? ts.slice(0, 2).map((t) => `${t.label || tr("Minutnik")} ${clockText(remaining(t))}`).join("  ·  ") : "");
     const v = mediaView();

@@ -6,6 +6,8 @@ import { setVolume, toggleMute } from "./media.js";
 import { setMic } from "./audio.js";
 import { onTick } from "./widget-kit.js";
 import { timerList, remaining, clockText, openTimers, extendTimer, cancelTimer } from "./timers.js";
+import { focusSession, extendFocus } from "./focus-mode.js";
+import { openFocus, askEndFocus } from "./lazy.js";
 import { nextRun, openSchedules } from "./schedules.js";
 import { relativeDay } from "./ui/datepicker.js";
 import { activePresets, presetRestoreDialog } from "./presets.js";
@@ -133,16 +135,17 @@ export function createQuickPanel() {
     if (!r) {
       const time = h("span", { class: "qk-meta qk-clock" });
       const bar = h("span", { class: "qk-tbar", "aria-hidden": "true" });
-      const main = h("button", { class: "qk-tmain", type: "button", "aria-label": tr("Otwórz minutniki"), onClick: () => openTimers() }, h("span", { class: "qk-ri" }, icon("timer")), h("span", { class: "qk-name", text: t.label || tr`Minutnik ${t.minutes} min` }), time);
+      const main = h("button", { class: "qk-tmain", type: "button", "aria-label": t.focus ? tr("Otwórz skupienie") : tr("Otwórz minutniki"), onClick: () => (t.focus ? openFocus() : openTimers()) }, h("span", { class: "qk-ri" }, icon(t.focus ? "focus" : "timer")), h("span", { class: "qk-name", text: t.label || tr`Minutnik ${t.minutes} min` }), time);
       const add = h("button", { class: "qk-tbtn fx", type: "button", "aria-label": tr("Dodaj 5 minut"), "data-tip": tr("Jeszcze 5 minut") }, icon("plus"), h("span", { text: "5" }));
-      const stop = h("button", { class: "qk-tbtn is-stop fx", type: "button", "aria-label": tr("Zatrzymaj minutnik"), "data-tip": tr("Zatrzymaj") }, icon("x"));
+      const stop = h("button", { class: "qk-tbtn is-stop fx", type: "button", "aria-label": t.focus ? tr("Zakończ skupienie") : tr("Zatrzymaj minutnik"), "data-tip": tr("Zatrzymaj") }, icon("x"));
       add.addEventListener("click", () => {
         haptic(8);
         animate(add, [{ transform: "scale(0.86)" }, { transform: "scale(1)" }], { duration: 260, easing: EASE.spring });
-        extendTimer(t.id, 300);
+        if (t.focus) extendFocus(300);
+        else extendTimer(t.id, 300);
       });
-      stop.addEventListener("click", () => cancelTimer(t.id));
-      const el = h("div", { class: "qk-row is-timer fx", role: "group", "aria-label": tr("Minutnik") }, main, h("span", { class: "qk-tacts" }, add, stop), bar);
+      stop.addEventListener("click", () => (t.focus ? askEndFocus() : cancelTimer(t.id)));
+      const el = h("div", { class: "qk-row is-timer fx", role: "group", "aria-label": t.focus ? tr("Skupienie") : tr("Minutnik") }, main, h("span", { class: "qk-tacts" }, add, stop), bar);
       r = { el, time, bar };
       timerRows.set(t.id, r);
     }
@@ -162,7 +165,8 @@ export function createQuickPanel() {
   function paintRows() {
     const known = new Set([...presetRows.values(), ...timerRows.values()].map((r) => r.el));
     const presets = guest ? [] : activePresets().slice(0, 3);
-    const timers = timerList().slice(0, 3);
+    const s = guest ? null : focusSession();
+    const timers = [...(s ? [{ focus: true, id: "focus", label: tr("Skupienie"), ends: s.ends, total: (s.ends - s.started) / 1000 }] : []), ...timerList()].slice(0, 3);
     for (const id of [...presetRows.keys()]) if (!presets.some((p) => p.buttonId === id)) presetRows.delete(id);
     for (const id of [...timerRows.keys()]) if (!timers.some((t) => t.id === id)) timerRows.delete(id);
     const next = guest ? null : nextSchedule();
@@ -192,6 +196,7 @@ export function createQuickPanel() {
   on("live:mic", paintMic);
   on("live:presets", paintRows);
   on("live:timers", paintRows);
+  on("live:focus-mode", paintRows);
   on("config", paintRows);
   const wide = matchMedia("(min-width: 1000px)");
   onTick(() => wide.matches && document.visibilityState === "visible" && paintRows());

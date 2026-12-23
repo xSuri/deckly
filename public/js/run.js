@@ -8,12 +8,13 @@ import { playIcon } from "./ui/icon-fx.js";
 import { ACTION_TYPES, ASK_FIELD, describeAction, isDangerous } from "./action-types.js";
 import { buttonIconName } from "./glyphs.js";
 import { presetActive, presetRestoreDialog } from "./presets.js";
-import { askValues, loadWindow, openTaskWindow } from "./lazy.js";
+import { askValues, loadWindow, openFocus, openTaskWindow } from "./lazy.js";
+import { focusSession } from "./focus-mode.js";
 import { expectTask, forgetTask, showResult, taskOf, wasSeen } from "./tasks.js";
 import { morphOpen } from "./morph.js";
 import { tr } from "./i18n.js";
 
-export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service", "task", "layout"];
+export const SERVER_TYPES = ["open", "media", "volume", "hotkey", "text", "ps", "terminal", "system", "macro", "smart", "audio", "timer", "fans", "service", "task", "layout", "focus"];
 const inFlight = new Set();
 
 const LIGHT_TYPES = ["volume"];
@@ -76,6 +77,12 @@ export async function runButton(button, opts = {}) {
   if (a.type === "widget") return false;
   if (!SERVER_TYPES.includes(a.type)) return false;
   if (a.type === "macro" && !opts.test && presetActive(button.id)) return presetRestoreDialog(button, { tile });
+
+  if (a.type === "focus" && focusSession() && !isGuest()) {
+    haptic(10);
+    openFocus();
+    return true;
+  }
 
   if (a.type === "task" && !opts.test && !opts.again && !isGuest()) {
     const task = taskOf(button.id);

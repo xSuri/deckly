@@ -9,7 +9,7 @@ import { accentVar, ACTION_TYPES } from "./action-types.js";
 import { glyphFor } from "./glyphs.js";
 import { tr, locale } from "./i18n.js";
 
-const SOURCE = { harmonogram: [tr("Automatyzacja"), "brand"], automatyzacja: [tr("Automatyzacja"), "brand"], "menu ikony": [tr("Menu ikony"), ""], test: ["Test", ""], panel: ["", ""] };
+const SOURCE = { harmonogram: [tr("Automatyzacja"), "brand"], automatyzacja: [tr("Automatyzacja"), "brand"], "menu ikony": [tr("Menu ikony"), ""], skupienie: [tr("Skupienie"), "brand"], test: ["Test", ""], panel: ["", ""] };
 
 export async function loadHistory() {
   try {

@@ -16,6 +16,7 @@ import { mixerWidget } from "./mixer.js";
 import { timerWidget } from "./timers.js";
 import { devServersWidget } from "./devservers.js";
 import { projectsWidget } from "./projects.js";
+import { loadWindow } from "./lazy.js";
 import { agentWidget } from "./agents.js";
 import { tr } from "./i18n.js";
 
@@ -333,7 +334,25 @@ function nowPlayingWidget() {
   return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
-const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex") };
+const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex"), github: () => laterWidget("github", "githubWidget"), focus: () => laterWidget("focus", "focusWidget") };
+
+function laterWidget(part, name) {
+  const el = h("div", { class: "widget", "data-loading": "" });
+  let widget = null;
+  let gone = false;
+  loadWindow(part, name).then((make) => {
+    if (gone) return;
+    widget = (make && safely(make, null)) || unavailable(tr("Ten widżet nie działa"));
+    el.replaceWith(widget.el);
+  });
+  return {
+    el,
+    destroy() {
+      gone = true;
+      widget?.destroy();
+    },
+  };
+}
 
 const unavailable = (text) => ({ el: h("div", { class: "widget" }, h("span", { class: "w-unavailable", text })), destroy() {} });
 

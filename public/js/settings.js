@@ -17,6 +17,7 @@ import { qrBlock, openConnect, pinFirst, greetPhones } from "./connect.js";
 import { hasPin, savePin, pinForm, pinInput } from "./pin-form.js";
 import { pushTab } from "./push.js";
 import { widgetTab } from "./lockwidget.js";
+import { addonsTab } from "./settings-addons.js";
 import { computerTab, prefetchComputer } from "./settings-computer.js";
 import { supportTab, projectLinks } from "./support.js";
 import { devicesBlock } from "./device-editor.js";
@@ -185,7 +186,7 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
     isGuest() && here
       ? null
       : section(
-          tr("Dodatki"),
+          tr("Więcej"),
           "",
           kind === "phone" ? null : t("sideMini", tr("Wąski panel boczny"), tr("Same ikony stron i więcej miejsca na kafelki. Działa na szerokim ekranie."), "chevrons-left"),
           kind === "desktop" ? null : t("strip", tr("Pasek pracy"), tr("Na telefonie nad tytułem strony: limity, sesje i obciążenie komputera"), "bot"),
@@ -629,6 +630,7 @@ const TABS = [
   { value: "devices", label: tr("Urządzenia"), icon: "smartphone", color: "blue", desc: tr("Wygląd i strony na każdym urządzeniu, kod QR"), render: tabDevices },
   { value: "push", label: tr("Powiadomienia"), icon: "bell-ring", color: "rose", desc: tr("Claude i limity na telefonie: powiadomienia i widżet"), render: tabPush },
   { value: "pc", label: tr("Komputer"), icon: "monitor-cog", color: "cyan", desc: onWindows ? tr("Pasek zadań, tryb administratora") : tr("Co tu działa i czego brakuje"), render: () => computerTab({ section, afterSettings }) },
+  { value: "addons", label: tr("Dodatki"), icon: "blocks", color: "violet", desc: tr("Funkcje do włączenia, np. GitHub"), render: addonsTab },
   { value: "smarthome", label: tr("Smarthome"), icon: "lightbulb", color: "orange", desc: tr("Smart Life: lampki LED, gniazdka"), render: tabSmarthome },
   { value: "backup", label: tr("Kopia"), icon: "archive", color: "gold", desc: tr("Kopie z ostatnich dni, eksport i import"), render: () => backupTab(section) },
   { value: "info", label: tr("Informacje"), icon: "info", color: "slate", desc: tr("Samouczek, komputer, skróty klawiszowe"), render: tabInfo },

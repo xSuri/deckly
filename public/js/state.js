@@ -124,6 +124,8 @@ export const state = {
     services: {},
     claude: null,
     codex: null,
+    github: null,
+    focusMode: null,
     notices: [],
   },
   role: "admin",

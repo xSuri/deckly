@@ -8,6 +8,11 @@ panelTest(
   "the welcome shows when a phone connects",
   async ({ open }) => {
     const { page } = await open({ wait: "dialog[open]" });
+    await page.route("**/api/pin", async (route) => {
+      const response = await route.fetch();
+      await page.waitForTimeout(700);
+      await route.fulfill({ response });
+    });
     const dialog = topDialog(page);
     const next = dialog.locator(".dlg-foot .btn-primary");
     const pins = dialog.locator(".pin-setup input");

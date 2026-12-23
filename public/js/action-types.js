@@ -79,6 +79,8 @@ export const WIDGETS = [
   { value: "projects", label: tr("Projekty"), icon: "folder-open", desc: tr("Ostatnie foldery z VS Code z gałęzią Git i liczbą zmian; terminal i Claude Code w folderze"), size: "2x2", color: "blue" },
   { value: "claude", label: "Claude", icon: "bot", desc: tr("Limity Claude Code (5 godzin i tydzień) i sesje: co pracuje, co czeka na Ciebie"), size: "2x2", color: "orange" },
   { value: "codex", label: "Codex", icon: "bot", desc: tr("Limity ChatGPT i sesje Codexa: co pracuje, co czeka na Ciebie"), size: "2x2", color: "violet" },
+  { value: "github", label: "GitHub", icon: "git-pull-request", desc: tr("Twoje PR-y, wyniki testów i prośby o sprawdzenie. Dotknięcie otwiera stronę na komputerze"), size: "2x2", color: "violet" },
+  { value: "focus", label: tr("Skupienie"), icon: "focus", desc: tr("Praca bez powiadomień przez wybrany czas i podsumowanie tygodnia"), size: "2x1", color: "orange" },
 ].filter((w) => canDo({ type: "widget", widget: w.value }));
 
 export const AUDIO_OPS = [
@@ -148,6 +150,7 @@ export const ACTION_TYPES = {
   smart: { label: tr("Smarthome"), desc: tr("Lampki, taśmy LED, gniazdka (Smart Life)"), icon: "lightbulb", color: "gold" },
   audio: { label: tr("Dźwięk"), desc: tr("Wyjście, mikrofon, głośność aplikacji"), icon: "speaker", color: "blue" },
   timer: { label: tr("Minutnik"), desc: tr("Odliczanie, a na koniec np. pauza"), icon: "timer", color: "orange" },
+  focus: { label: tr("Skupienie"), desc: tr("Przez wybrany czas powiadomienia czekają, a na koniec wraca dźwięk"), icon: "focus", color: "orange" },
   fans: { label: tr("Wentylatory"), desc: tr("Profil chłodzenia: cicho, pełne obroty, własna krzywa"), icon: "fan", color: "cyan" },
   service: { label: tr("Usługa"), desc: tr("Baza danych i inne usługi: włącz albo wyłącz jednym przyciskiem"), icon: "database", color: "blue" },
   widget: { label: tr("Widżet"), desc: tr("Muzyka, mikser, zegar, minutnik"), icon: "layout-dashboard", color: "green" },
@@ -181,7 +184,7 @@ export function canDo(a) {
 const HAS_SERVICES = offers("services", "postgres");
 const offered = (t) => (t !== "fans" || can("fans")) && (t !== "service" || HAS_SERVICES) && (t !== "layout" || can("layout"));
 
-export const TYPE_ORDER = ["open", "terminal", "task", "service", "media", "volume", "audio", "hotkey", "text", "layout", "system", "fans", "smart", "timer", "macro", "widget", "tool", "page", "ps"].filter(offered);
+export const TYPE_ORDER = ["open", "terminal", "task", "service", "media", "volume", "audio", "hotkey", "text", "layout", "system", "fans", "smart", "timer", "focus", "macro", "widget", "tool", "page", "ps"].filter(offered);
 const TYPE_ART = new Set(["open", "terminal", "media", "volume", "audio", "hotkey", "text", "system", "smart", "timer", "macro", "widget"]);
 export const typeArt = (t) => (TYPE_ART.has(t) ? `img/types/${t}.png` : null);
 export const MACRO_STEP_TYPES = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "layout", "system", "fans", "smart", "timer", "ps"].filter(offered);
@@ -362,6 +365,7 @@ export function defaultAction(type) {
     case "smart": return { type, device: "", op: "toggle" };
     case "audio": return { type, op: "mic", mode: "toggle" };
     case "timer": return { type, minutes: 25, then: "none" };
+    case "focus": return { type, minutes: 25 };
     case "tool": return { type, tool: "touchpad" };
     case "macro": return { type, steps: [{ action: { type: "media", key: "playpause" }, delay: 0 }] };
     case "widget": return { type, widget: "nowplaying" };
@@ -439,6 +443,7 @@ export function describeAction(a, { pageName } = {}) {
       const then = a.then && a.then !== "none" ? find(TIMER_THEN, a.then)?.label || "" : "";
       return then ? tr`${text}, potem: ${lowerFirst(then)}` : text;
     }
+    case "focus": return tr`Skupienie ${minutesText(a.minutes)}`;
     case "tool": return find(TOOLS, a.tool)?.label || tr("Narzędzie");
     case "widget": return tr`Widżet: ${find(WIDGETS, a.widget)?.label || ""}`;
     case "task": return tr`Polecenie: ${firstLine(a.command).slice(0, 40)}`;
@@ -503,6 +508,9 @@ export function actionDetail(a, label = "", { pageName } = {}) {
       break;
     case "timer":
       d = { text: a.ask ? tr("wybór czasu") : minutesText(a.minutes) };
+      break;
+    case "focus":
+      d = { text: minutesText(a.minutes) };
       break;
     case "open":
       if (a.close) d = { text: a.force ? tr("Zamknij (wymuś)") : tr("Zamknij") };
@@ -623,6 +631,8 @@ export function validateAction(a, { inMacro = false, pages = [] } = {}) {
       if (!TIMER_THEN.some((t) => t.value === a.then)) return tr("Wybierz, co zrobić po czasie");
       if (a.then === "button" && !a.button) return tr("Wybierz przycisk do uruchomienia");
       return String(a.label || "").length > 40 ? tr("Nazwa minutnika jest za długa") : true;
+    case "focus":
+      return Number(a.minutes) >= 1 && Number(a.minutes) <= 480 ? true : tr("Czas od 1 minuty do 8 godzin");
     case "tool":
       return TOOLS.some((t) => t.value === a.tool) ? true : tr("Wybierz narzędzie");
     case "page":
@@ -810,6 +820,7 @@ const ALL_TEMPLATES = [
   T(tr("Programista"), tr("Projekty z VS Code"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
   T(tr("Programista"), tr("Claude: limity i sesje"), "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
   T(tr("Programista"), tr("Codex: limity i sesje"), "bot", "violet", { type: "widget", widget: "codex" }, { size: "2x2" }),
+  T(tr("Programista"), tr("GitHub: PR-y i testy"), "git-pull-request", "violet", { type: "widget", widget: "github" }, { size: "2x2" }),
   T(tr("Programista"), "PostgreSQL", "database", "blue", { type: "service", name: "postgres", op: "toggle" }),
   T(tr("Programista"), "localhost:3000", "globe", "blue", { type: "open", target: "http://localhost:3000" }),
   T(tr("Programista"), tr("Kontenery Docker"), "boxes", "blue", { type: "terminal", shell: "auto", window: "tab", command: "docker ps", run: true }),
@@ -836,14 +847,18 @@ const ALL_TEMPLATES = [
   T(tr("Widżety"), tr("Wydajność"), "activity", "green", { type: "widget", widget: "stats" }, { size: "2x1" }),
   T(tr("Widżety"), tr("Mikser"), "audio-lines", "blue", { type: "widget", widget: "mixer" }, { size: "2x2" }),
   T(tr("Widżety"), tr("Minutnik"), "timer", "orange", { type: "widget", widget: "timer" }, { size: "2x1" }),
+  T(tr("Widżety"), tr("Skupienie"), "focus", "orange", { type: "widget", widget: "focus" }, { size: "2x1" }),
   T(tr("Widżety"), tr("Serwery"), "server", "green", { type: "widget", widget: "devservers" }, { size: "2x2" }),
   T(tr("Widżety"), tr("Projekty"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
   T(tr("Widżety"), "Claude", "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
   T(tr("Widżety"), "Codex", "bot", "violet", { type: "widget", widget: "codex" }, { size: "2x2" }),
+  T(tr("Widżety"), "GitHub", "git-pull-request", "violet", { type: "widget", widget: "github" }, { size: "2x2" }),
 
   T(tr("Dźwięk i narzędzia"), tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
   T(tr("Dźwięk i narzędzia"), tr("Następne wyjście"), "headphones", "blue", { type: "audio", op: "cycle" }),
-  T(tr("Dźwięk i narzędzia"), tr("Minutnik 25 min"), "timer", "orange", { type: "timer", minutes: 25, then: "none", label: tr("Skupienie") }),
+  T(tr("Dźwięk i narzędzia"), tr("Skupienie 25 min"), "focus", "orange", { type: "focus", minutes: 25 }),
+  T(tr("Dźwięk i narzędzia"), tr("Skupienie 50 min"), "focus", "orange", { type: "focus", minutes: 50 }),
+  T(tr("Dźwięk i narzędzia"), tr("Minutnik 25 min"), "timer", "orange", { type: "timer", minutes: 25, then: "none" }),
   T(tr("Dźwięk i narzędzia"), tr("Muzyka stop za 30 min"), "moon-star", "violet", { type: "timer", minutes: 30, then: "pause", label: tr("Wyłącznik") }),
   T(tr("Dźwięk i narzędzia"), "Touchpad", "mouse-pointer-2", "cyan", { type: "tool", tool: "touchpad" }),
   T(tr("Dźwięk i narzędzia"), tr("Schowek"), "clipboard", "lime", { type: "tool", tool: "clipboard" }),

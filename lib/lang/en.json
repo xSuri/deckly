@@ -864,5 +864,18 @@
  "układ okna": "window layout",
  "Nieprawidłowa nazwa programu": "Invalid program name",
  "nazwa programu": "program name",
- "Przycisk \"{0}\", przytrzymanie: {1}": "Button \"{0}\", hold: {1}"
+ "Przycisk \"{0}\", przytrzymanie: {1}": "Button \"{0}\", hold: {1}",
+ "Ktoś prosi Cię o sprawdzenie zmian": "Someone asks you for a review",
+ "Testy na GitHubie przeszły": "Tests on GitHub passed",
+ "Testy na GitHubie nie przeszły": "Tests on GitHub failed",
+ "W tym czasie nic nie przyszło": "Nothing came in during that time",
+ "Skupienie już się skończyło": "Focus has already ended",
+ "Koniec skupienia: {0}": "Focus finished: {0}",
+ "W tym czasie: {0} {1}": "During that time: {0} {1}",
+ "powiadomienie|powiadomienia|powiadomień": "notification|notifications",
+ "Skupienie jest niedostępne": "Focus is not available",
+ "Skupienie: {0} min": "Focus: {0} min",
+ "Skupienie już trwa": "Focus is already on",
+ "Skupienie może trwać od 1 minuty do 8 godzin": "Focus can last from 1 minute to 8 hours",
+ "Skupienie: nie udało się zapisać ({0})": "Focus: could not save ({0})"
 }

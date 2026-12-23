@@ -1,14 +1,13 @@
 import { h, icon, animate } from "./utils.js";
-import { api } from "./api.js";
-import { state, setPin } from "./state.js";
+import { changePin } from "./api.js";
+import { state } from "./state.js";
 import { toast } from "./ui/toast.js";
 import { tr } from "./i18n.js";
 
 export const hasPin = () => Boolean(state.config?.settings?.pinSet);
 
 export async function savePin(pin) {
-  await api("/pin", { method: "POST", body: { pin } });
-  setPin(pin);
+  await changePin(pin);
   state.config.settings.pinSet = Boolean(pin);
 }
 

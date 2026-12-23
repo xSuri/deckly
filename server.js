@@ -20,10 +20,12 @@ const { DevServers } = require("./lib/devservers");
 const { Projects } = require("./lib/projects");
 const { ClaudeAgents } = require("./lib/claude");
 const { CodexAgents } = require("./lib/codex");
+const { GitHub } = require("./lib/github");
 const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
 const { Timers } = require("./lib/timers");
+const { FocusMode } = require("./lib/focus");
 const { Tasks } = require("./lib/tasks");
 const { ClipLog } = require("./lib/cliplog");
 const { wants: asksFirst } = require("./lib/ask");
@@ -44,6 +46,7 @@ const desktop = require("./lib/desktop");
 const taskbar = require("./lib/taskbar");
 const flyout = require("./lib/flyout");
 const fmt = require("./lib/fmt");
+const { plural } = fmt;
 const { Updater } = require("./lib/updater");
 const { AppUpdate, runUpdateCommand } = require("./lib/app-update");
 const { UnixInstall } = require("./lib/unix-install");
@@ -185,6 +188,7 @@ function record(entry) {
   return item;
 }
 
+const PRESET_SETTLE_MS = 700;
 let inflight = 0;
 async function runAndRecord({ action, label, emoji, icon, color, buttonId, source, quiet = false, client = "", device = "", values = null }) {
   const started = Date.now();
@@ -194,6 +198,7 @@ async function runAndRecord({ action, label, emoji, icon, color, buttonId, sourc
     onStep: (step, total, failed = false) => broadcast({ type: "progress", buttonId, step, total, ...(failed && { failed }) }),
     buttonId,
     timers,
+    focus: startFocus,
     source,
     startedTimers: [],
     admin: { service: (name) => fans.service(name), profile: (p) => fans.profile(p) },
@@ -213,7 +218,7 @@ async function runAndRecord({ action, label, emoji, icon, color, buttonId, sourc
     const result = await execute(action, ctx);
     if (snap) {
       const name = findButton(buttonId)?.label || label;
-      setTimeout(() => presets.after(snap, { label: name, timers: ctx.startedTimers }).catch(() => {}), 700);
+      setTimeout(() => presets.after(snap, { label: name, timers: ctx.startedTimers }).catch(() => {}), PRESET_SETTLE_MS);
     }
     const entry = quiet || action?.type === "task"
       ? { ms: Date.now() - started }
@@ -237,6 +242,22 @@ const presets = new PresetMemory({
   nameFor: (target) => apps.nameFor(target),
 });
 
+async function bringBack(buttonId, { source = "panel", keepPrograms = false } = {}) {
+  const b = findButton(buttonId);
+  const started = Date.now();
+  inflight += 1;
+  try {
+    const out = await presets.restore(buttonId, { execute: (a) => execute(a, { timers, source }), cancelTimer: (id) => timers.cancel(id), keepPrograms });
+    live.poke(350);
+    live.pokeRunning();
+    const result = out.failed.length ? tr`Przywrócono ${out.done} z ${out.done + out.failed.length}` : tr("Przywrócono stan sprzed presetu");
+    record({ label: tr`Powrót: ${b?.label || out.label || tr("preset")}`, icon: "undo-2", color: b?.color, buttonId, source, type: "macro", ok: !out.failed.length || out.done > 0, result, ms: Date.now() - started });
+    return { result, failed: out.failed };
+  } finally {
+    inflight -= 1;
+  }
+}
+
 const timers = new Timers({
   onChange: (list) => broadcast({ type: "timers", now: Date.now(), timers: list }),
   onDone: (t) => timerDone(t),
@@ -254,6 +275,68 @@ function taskDone({ id, state, ms, code, label, last, meta: { notify, ...meta } 
   const text = ok ? tr`Gotowe w ${took}` : state === "stop" ? tr`Zatrzymane po ${took}` : code === null ? tr`Przerwane po ${took}` : tr`Kod ${code} po ${took}`;
   record({ label, ...meta, type: "task", ok, ...(ok ? { result: text } : { error: last && state === "fail" ? `${text}: ${last.slice(0, 160)}` : text }), ms });
   if (notify && state !== "stop") pushNotice({ kind: "task", task: id, icon: ok ? "circle-check" : "circle-x", title: ok ? tr`${label}: gotowe` : tr`${label}: błąd`, text });
+}
+
+const focus = new FocusMode({
+  dir: desktop.dataDir(),
+  onChange: (snap) => broadcast({ type: "focus-mode", ...snap }),
+  onEnd: (result) => focusEnded(result),
+  log: (m) => console.log(`   ${m}`),
+});
+
+const focusPrefs = () => {
+  const f = config.settings?.focusMode || {};
+  return { minutes: Number(f.minutes) || 25, mute: f.mute === true, preset: String(f.preset || ""), waiting: f.waiting !== false };
+};
+
+let focusReady = Promise.resolve();
+function inFocusOrder(work) {
+  focusReady = focusReady.then(work).catch(() => {});
+}
+
+function startFocus(choice) {
+  const session = focus.start({ ...focusPrefs(), ...choice });
+  inFocusOrder(() => enterFocus(session));
+  return session;
+}
+
+async function flipMute(want) {
+  const { volume } = await readPresetState({ volume: true });
+  if (!volume || volume.muted === want) return false;
+  await execute({ type: "volume", key: "mute" });
+  live.poke(350);
+  return true;
+}
+
+async function enterFocus(session) {
+  const b = findButton(session.preset);
+  const usable = b?.action?.type === "macro" && !presets.has(b.id);
+  if (!usable && session.preset) focus.mark(session, { preset: "" });
+  if (usable) {
+    await runAndRecord({ action: b.action, label: b.label || "Preset", emoji: b.emoji, icon: b.icon, color: b.color, buttonId: b.id, source: "skupienie" });
+    await new Promise((r) => setTimeout(r, PRESET_SETTLE_MS * 2));
+  }
+  if (session.mute && focus.session === session && (await flipMute(true))) focus.mark(session, { muted: true });
+}
+
+function focusEnded({ session, ms, done, held }) {
+  const ids = new Set(notices.map((n) => n.id));
+  notices.unshift(...held.filter((n) => !ids.has(n.id)));
+  notices.sort((a, b) => b.at - a.at);
+  notices.length = Math.min(notices.length, NOTICES_MAX);
+  const minutes = Math.round(ms / 60e3);
+  broadcast({ type: "focus-done", done, minutes, held });
+  if (done) {
+    const title = tr`Koniec skupienia: ${fmt.minutes(minutes)}`;
+    const n = held.length;
+    const text = n ? tr`W tym czasie: ${n} ${plural(n, "powiadomienie", "powiadomienia", "powiadomień")}` : tr("W tym czasie nic nie przyszło");
+    tellDesktop(title, text);
+    push.notify({ kind: "focus", title, text }, { away: pcAway, badge: waitingCount() }).catch(() => {});
+  }
+  inFocusOrder(async () => {
+    if (session.muted) await flipMute(false);
+    if (session.preset && presets.has(session.preset)) await bringBack(session.preset, { source: "skupienie", keepPrograms: true });
+  });
 }
 
 const clipLog = new ClipLog({ peek: (seen) => pc.clipboard.peek(seen), on: () => pc.can.cliplog && config.settings?.clipHistory === true });
@@ -612,6 +695,21 @@ api.post("/codex", async (req, res) => {
   res.json({ ok: true, ...codex.snapshot() });
 });
 
+api.get("/github", async (req, res) => {
+  if (github.on && !github.data) await github.read();
+  res.json({ ok: true, ...github.snapshot() });
+});
+
+api.post("/github", async (req, res) => {
+  if (overLimit(req, res)) return;
+  const was = githubPrefs();
+  const pick = (key) => (typeof req.body?.[key] === "boolean" ? req.body[key] : was[key]);
+  saveSettings({ github: { on: pick("on"), notify: pick("notify") } });
+  if (github.on !== was.on) await github.toggled();
+  else if (req.body?.refresh === true) await github.read();
+  res.json({ ok: true, ...github.snapshot() });
+});
+
 function setCodex(next, bar = null) {
   const was = codex.on;
   saveSettings({ codex: next, ...(bar && { taskbar: validateTaskbar(bar, taskbarPrefs()) }) });
@@ -765,20 +863,10 @@ api.post("/presets", async (req, res) => {
     presets.forget(buttonId);
     return res.json({ ok: true });
   }
-  const b = findButton(buttonId);
-  const started = Date.now();
-  inflight += 1;
   try {
-    const out = await presets.restore(buttonId, { execute: (a) => execute(a, { timers, source: "panel" }), cancelTimer: (id) => timers.cancel(id) });
-    live.poke(350);
-    live.pokeRunning();
-    const result = out.failed.length ? tr`Przywrócono ${out.done} z ${out.done + out.failed.length}` : tr("Przywrócono stan sprzed presetu");
-    record({ label: tr`Powrót: ${b?.label || out.label || tr("preset")}`, icon: "undo-2", color: b?.color, buttonId, source: "panel", type: "macro", ok: !out.failed.length || out.done > 0, result, ms: Date.now() - started });
-    res.json({ ok: true, result, failed: out.failed });
+    res.json({ ok: true, ...(await bringBack(buttonId)) });
   } catch (err) {
     res.status(500).json({ ok: false, error: tr("Nie udało się przywrócić") });
-  } finally {
-    inflight -= 1;
   }
 });
 
@@ -955,6 +1043,29 @@ api.patch("/timers/:id", (req, res) => {
 api.delete("/timers/:id", (req, res) => {
   if (!timers.cancel(String(req.params.id))) return res.status(404).json({ ok: false, error: tr("Ten minutnik już się skończył") });
   res.json({ ok: true });
+});
+
+api.post("/focus", (req, res) => {
+  if (overLimit(req, res)) return;
+  const body = req.body || {};
+  const was = focusPrefs();
+  const flag = (key) => (typeof body[key] === "boolean" ? body[key] : was[key]);
+  const minutes = body.minutes === undefined ? was.minutes : body.minutes;
+  const { preset = "", ...rest } = validateAction({ type: "focus", minutes, mute: flag("mute"), preset: body.preset === undefined ? was.preset : body.preset });
+  const choice = { minutes: rest.minutes, mute: rest.mute === true, preset, waiting: flag("waiting") };
+  startFocus(choice);
+  if (body.remember === true) saveSettings({ focusMode: choice });
+  res.json({ ok: true, now: Date.now(), ...focus.snapshot() });
+});
+
+api.patch("/focus", (req, res) => {
+  focus.extend(req.body?.seconds);
+  res.json({ ok: true, now: Date.now(), ...focus.snapshot() });
+});
+
+api.delete("/focus", (req, res) => {
+  if (!focus.finish()) return res.status(404).json({ ok: false, error: tr("Skupienie już się skończyło") });
+  res.json({ ok: true, now: Date.now(), ...focus.snapshot() });
 });
 
 api.get("/history", (req, res) => res.json({ ok: true, history }));
@@ -1359,12 +1470,14 @@ wss.on("connection", (ws, req) => {
     else if (msg && msg.type === "viz" && ws.pingLimiter.take("viz")) viz.want(ws, msg.on === true);
   });
   if (role === "admin") services.poll().catch(() => {});
-  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
+  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), github: github.snapshot(), focusMode: focus.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
   if (role === "guest") {
     delete snap.viz;
     delete snap.update;
     delete snap.claude;
     delete snap.codex;
+    delete snap.github;
+    delete snap.focusMode;
     delete snap.notices;
     delete snap.presets;
     delete snap.services;
@@ -1872,6 +1985,25 @@ const codex = new CodexAgents({
 });
 codex.start();
 
+const githubPrefs = () => ({ on: config.settings?.github?.on === true, notify: config.settings?.github?.notify === true });
+const github = new GitHub({
+  broadcast,
+  enabled: () => githubPrefs().on,
+  notify: () => githubPrefs().notify,
+  wanted: () => [...wss.clients].some((c) => c.readyState === 1 && c.role === "admin"),
+  onEvent: githubNotice,
+});
+github.start();
+
+function githubNotice({ kind, pull }) {
+  if (!githubPrefs().notify) return;
+  const where = `${pull.repo.split("/").pop()} #${pull.number}`;
+  if (kind === "review") return pushNotice({ kind: "github-review", icon: "eye", title: tr("Ktoś prosi Cię o sprawdzenie zmian"), text: `${where}: ${pull.title}` });
+  const failed = pull.checks.failed.join(", ");
+  if (kind === "ok") return pushNotice({ kind: "github-ok", icon: "circle-check", title: tr("Testy na GitHubie przeszły"), text: `${where}: ${pull.title}` });
+  return pushNotice({ kind: "github-fail", icon: "circle-x", title: tr("Testy na GitHubie nie przeszły"), text: failed ? `${where}: ${failed}` : `${where}: ${pull.title}` });
+}
+
 function agentWatched(agent) {
   return [...wss.clients].some((c) => c.readyState === 1 && c.role === "admin") || onTaskbar(agent) || push.list().length > 0;
 }
@@ -1909,7 +2041,7 @@ async function runSchedule(s, detail = {}, source = "harmonogram") {
   if (s.notify) {
     const temp = Number.isFinite(detail.temp) ? `${detail.temp}°C` : "";
     const text = s.notify.replace(/\{temp\}/g, temp).replace(/\{app\}/g, detail.app || "").replace(/\s+/g, " ").trim();
-    notifyAll(s.name || "Deckly", text, source);
+    notifyAll(s.name || "Deckly", text, source, Boolean(temp));
   }
   for (const id of s.buttons || []) {
     const button = findButton(id);
@@ -1926,12 +2058,14 @@ async function runSchedule(s, detail = {}, source = "harmonogram") {
   }
 }
 
+const NOTICES_MAX = 30;
 const notices = [];
 let noticeSeq = 0;
-function pushNotice(n) {
+function pushNotice({ urgent = false, ...n }) {
   const item = { id: `n${Date.now().toString(36)}${(noticeSeq++).toString(36)}`, at: Date.now(), kind: "info", icon: "bell", ...n };
+  if (focus.hold(urgent ? { ...item, urgent } : item)) return item;
   notices.unshift(item);
-  notices.length = Math.min(notices.length, 30);
+  notices.length = Math.min(notices.length, NOTICES_MAX);
   broadcast({ type: "notify", ...item });
   push.notify(item, { away: pcAway, badge: waitingCount() }).catch(() => {});
   return item;
@@ -1995,15 +2129,26 @@ function daySummary() {
   if (x) return { title: tr("Codex dziś"), body: x, url: "/?open=codex" };
   return c ? { title: tr("Claude dziś"), body: c } : null;
 }
+const summaryHours = new Map();
 setInterval(() => {
-  if (push.list().some((d) => d.prefs.summary >= 0)) push.summaryTick(Date.now(), daySummary).catch(() => {});
+  if (!push.list().some((d) => d.prefs.summary >= 0)) return summaryHours.clear();
+  const now = Date.now();
+  summaryHours.set(Math.floor(now / 900e3), now);
+  if (focus.session) return;
+  const due = [...summaryHours.values()];
+  summaryHours.clear();
+  due.reduce((before, at) => before.then(() => push.summaryTick(at, daySummary)), Promise.resolve()).catch(() => {});
 }, 60e3).unref();
 
-function notifyAll(title, text, source = "automatyzacja") {
+function tellDesktop(title, text) {
   if (host) host.notify(title, text);
   else if (pc.notify) pc.notify(title, text).catch(() => {});
   else console.log(`   ${title}: ${text}`);
-  pushNotice({ title, text, kind: "automation", icon: "bell" });
+}
+
+function notifyAll(title, text, source = "automatyzacja", urgent = false) {
+  if (urgent || !focus.session) tellDesktop(title, text);
+  pushNotice({ title, text, kind: "automation", icon: "bell", urgent });
   record({ label: title, icon: "bell", source, type: "notify", ok: true, result: text, ms: 0 });
 }
 
@@ -2111,11 +2256,13 @@ function stopAll() {
   clearTimeout(restartWait);
   pc.stop();
   timers.stopAll();
+  focus.stop();
   tasks.stopAll();
   clipLog.stop();
   gpu.stop();
   viz.stop();
   codex.stop();
+  github.stop();
   secure.stop();
   devices.flush();
 }
@@ -2153,13 +2300,14 @@ function tellRecovery() {
         ? tr`Plik ustawień był uszkodzony. Deckly wczytał strony i automatyzacje z kopii (${fmt.dayTime(found.at)}), a PIN trzeba ustawić jeszcze raz.`
         : tr("Pliku ustawień i jego kopii nie dało się odczytać. Uszkodzone pliki leżą obok ustawień, a PIN trzeba ustawić jeszcze raz.");
   console.warn(`   ${title}. ${text}`);
-  pushNotice({ icon: "triangle-alert", title, text });
+  pushNotice({ icon: "triangle-alert", title, text, urgent: true });
   host?.notify(title, text);
 }
 
 function onListening() {
   pc.start();
   live.start();
+  focus.load();
   scheduler.start();
   automations.start();
   clipLog.apply();

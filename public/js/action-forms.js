@@ -854,6 +854,29 @@ function timerForm(a, emit, { inMacro } = {}) {
   );
 }
 
+function focusForm(a, emit) {
+  a.minutes = a.minutes || 25;
+  const chips = h("div", { class: "chips sm" }, [15, 25, 45, 50, 90].map((m) => h("button", { class: "chip", type: "button", "aria-pressed": String(m === a.minutes), dataset: { m: String(m) }, onClick: () => setMin(m) }, minutesText(m))));
+  const stepper = numberStepper({ value: a.minutes, min: 1, max: 480, unit: tr("minut"), label: tr("Minuty"), onChange: (m) => setMin(m, true) });
+  function setMin(m, fromStepper = false) {
+    a.minutes = Math.min(480, Math.max(1, Math.round(Number(m) || 1)));
+    if (!fromStepper) stepper.set(a.minutes);
+    chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(Number(c.dataset.m) === a.minutes)));
+    emit();
+  }
+  const opts = allButtons()
+    .filter(({ button: b }) => b.action?.type === "macro")
+    .map(({ button: b, page }) => ({ value: b.id, label: b.label || "Preset", desc: page.name, icon: buttonIconName(b) }));
+  const preset = opts.length && createSelect({ label: tr("Uruchom preset"), value: a.preset || "", options: [{ value: "", label: tr("Bez presetu"), icon: "x" }, ...opts], searchable: opts.length > 8, onChange: (v) => { if (v) a.preset = v; else delete a.preset; emit(); } });
+  return h(
+    "div",
+    { class: "form-stack" },
+    field(tr("Ile minut"), h("div", { class: "form-stack" }, chips, stepper.el), tr("Przez ten czas powiadomienia Deckly czekają, także te na telefonie. Drugie dotknięcie kafelka pokazuje, ile zostało.")),
+    toggleRow({ title: tr("Wycisz dźwięk"), desc: tr("Na koniec wróci sam"), iconName: "volume-x", checked: a.mute === true, onChange: (v) => { if (v) a.mute = true; else delete a.mute; emit(); } }).el,
+    preset ? field(tr("Uruchom preset na początek"), preset.el, tr("Na koniec wróci stan sprzed presetu. Programy, które otworzył, zostaną otwarte.")) : null
+  );
+}
+
 function toolForm(a, emit) {
   return field(tr("Narzędzie"), radioCards({ options: TOOLS.map((t) => ({ ...t, color: "cyan" })), value: a.tool, label: tr("Narzędzie"), onChange: (v) => { a.tool = v; emit(); } }), tr("Otwiera się na tym urządzeniu, na którym klikniesz kafelek."));
 }
@@ -1249,7 +1272,7 @@ function macroForm(a, emit) {
   );
 }
 
-const FORMS = { open: openForm, media: mediaForm, volume: volumeForm, hotkey: null, text: textForm, system: systemForm, fans: fansForm, smart: smartForm, audio: audioForm, timer: timerForm, service: serviceForm, tool: toolForm, macro: macroForm, widget: widgetForm, page: pageForm, ps: psForm, terminal: terminalForm, task: taskForm, layout: layoutForm };
+const FORMS = { open: openForm, media: mediaForm, volume: volumeForm, hotkey: null, text: textForm, system: systemForm, fans: fansForm, smart: smartForm, audio: audioForm, timer: timerForm, focus: focusForm, service: serviceForm, tool: toolForm, macro: macroForm, widget: widgetForm, page: pageForm, ps: psForm, terminal: terminalForm, task: taskForm, layout: layoutForm };
 
 export function renderActionForm(action, { onChange, pages = [], inMacro = false } = {}) {
   const a = structuredClone(action);

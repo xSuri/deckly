@@ -14,6 +14,8 @@ const LOADERS = {
   push: () => import("./push.js"),
   tasks: () => import("./task-window.js"),
   ask: () => import("./ask-values.js"),
+  github: () => import("./github.js"),
+  focus: () => import("./focus.js"),
 };
 
 export async function loadWindow(part, name) {
@@ -46,6 +48,9 @@ export const openTouchpad = call("touchpad", "openTouchpad");
 export const openSceneDialog = call("scenes", "openSceneDialog");
 export const openTaskWindow = call("tasks", "openTaskWindow");
 export const askValues = call("ask", "askValues");
+export const openGithub = call("github", "openGithub");
+export const openFocus = call("focus", "openFocus");
+export const askEndFocus = call("focus", "askEndFocus");
 export const initPushBadge = call("push", "initPushBadge");
 
 export function warmUp(parts) {

@@ -440,7 +440,11 @@ Chcesz pomóc? Zobacz [CONTRIBUTING.md](CONTRIBUTING.md). Licencje cudzych skła
 ### Dodatki
 
 Nie każdy potrzebuje wszystkiego. Sam Deckly ma zostać mały, a resztę dołożysz po kawałku: instalujesz dodatek, włączasz go albo
-wyłączasz (także tylko na jednym telefonie czy tablecie), usuwasz. Na razie to plan, dodatków jeszcze nie ma.
+wyłączasz (także tylko na jednym telefonie czy tablecie), usuwasz.
+
+**Pierwszy jest GitHub.** Włączysz go w Ustawienia > Dodatki albo w jego widżecie: Twoje PR-y, wyniki testów i zmiany, które czekają
+na Twoje sprawdzenie, z powiadomieniem, gdy testy się skończą. Tylko czyta, przez [GitHub CLI](https://cli.github.com), w którym jesteś
+zalogowany, więc Deckly nie widzi hasła ani tokenu. Na razie jest częścią Deckly. Osobna instalacja to następny krok:
 
 1. **Najpierw przełączniki.** To, co dziś jest wbudowane, ale nie dla każdego, dostanie przełącznik w Ustawienia > Dodatki: Claude
    Code, Codex, smarthome, serwery, projekty, ekran spoczynku.
@@ -454,7 +458,7 @@ Pomysły na start:
 
 | | |
 | --- | --- |
-| **Programowanie** | GitHub (PR-y czekające na Ciebie, przebiegi Actions), Docker (kontenery, dzienniki, start i stop), kolejni agenci obok Claude Code i Codexa, modele lokalne w Ollama i pamięć, którą zajmują |
+| **Programowanie** | Docker (kontenery, dzienniki, start i stop), kolejni agenci obok Claude Code i Codexa, modele lokalne w Ollama i pamięć, którą zajmują |
 | **Dzień pracy** | Kalendarz (następne spotkanie i przycisk dołączenia), minutnik skupienia z podsumowaniem tygodnia, mikrofon i kamera w Discordzie, Teams i Zoomie |
 | **Dom** | Home Assistant, Philips Hue bez chmury, pogoda, budzenie innych komputerów w sieci |
 | **Multimedia** | Spotify (playlisty, polubione, kolejka), OBS (sceny, nagrywanie, mikrofon) |
