@@ -864,5 +864,8 @@
  "układ okna": "Fensteranordnung",
  "Nieprawidłowa nazwa programu": "Ungültiger Programmname",
  "nazwa programu": "Programmname",
- "Przycisk \"{0}\", przytrzymanie: {1}": "Taste \"{0}\", Halten: {1}"
+ "Przycisk \"{0}\", przytrzymanie: {1}": "Taste \"{0}\", Halten: {1}",
+ "Ktoś prosi Cię o sprawdzenie zmian": "Jemand bittet dich um ein Review",
+ "Testy na GitHubie przeszły": "Tests auf GitHub bestanden",
+ "Testy na GitHubie nie przeszły": "Tests auf GitHub fehlgeschlagen"
 }

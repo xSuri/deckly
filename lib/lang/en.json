@@ -864,5 +864,8 @@
  "układ okna": "window layout",
  "Nieprawidłowa nazwa programu": "Invalid program name",
  "nazwa programu": "program name",
- "Przycisk \"{0}\", przytrzymanie: {1}": "Button \"{0}\", hold: {1}"
+ "Przycisk \"{0}\", przytrzymanie: {1}": "Button \"{0}\", hold: {1}",
+ "Ktoś prosi Cię o sprawdzenie zmian": "Someone asks you for a review",
+ "Testy na GitHubie przeszły": "Tests on GitHub passed",
+ "Testy na GitHubie nie przeszły": "Tests on GitHub failed"
 }

@@ -2,7 +2,7 @@
 
 const { assert, call, editConfig, openSettings, panelTest, topDialog } = require("./harness");
 
-const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex"];
+const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex", "github"];
 const WHEN = [
   { mode: "once", at: "2099-01-02T10:00" },
   { mode: "daily", time: "08:00" },

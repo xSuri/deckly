@@ -22,7 +22,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "test:browser": "node --test e2e/access.spec.js e2e/commands.spec.js e2e/help.spec.js e2e/live.spec.js e2e/panel.spec.js e2e/phone.spec.js",
+    "test:browser": "node --test e2e/access.spec.js e2e/commands.spec.js e2e/github.spec.js e2e/help.spec.js e2e/live.spec.js e2e/panel.spec.js e2e/phone.spec.js",
     "build:app": "node launcher/fetch-webview2.js --if-missing && node launcher/build.js --relaunch",
     "build:admin": "node admin/build.js",
     "build:audio": "node audio/build.js",

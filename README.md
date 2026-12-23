@@ -386,7 +386,11 @@ Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md). Third-party licenses: [THI
 ### Add-ons
 
 Not everyone needs everything. The plan is to keep Deckly itself small and let you add the rest one piece at a time: install an
-add-on, switch it on or off (also for a single phone or tablet), remove it. None of this exists yet.
+add-on, switch it on or off (also for a single phone or tablet), remove it.
+
+**GitHub is the first one.** Turn it on in Settings > Add-ons or in its widget: your pull requests, test results and the reviews that
+wait for you, with a notification when the tests finish. It only reads, through the [GitHub CLI](https://cli.github.com) you are
+signed in to, so Deckly never sees your password or token. It still comes with Deckly itself. Separate installation is the next step:
 
 1. **Switches first.** What is built in today but not for everyone gets its own switch in Settings > Add-ons: Claude Code, Codex,
    smart home, dev servers, projects, the resting screen.
@@ -399,7 +403,7 @@ Ideas so far:
 
 | | |
 | --- | --- |
-| **Coding** | GitHub (pull requests waiting for you, Actions runs), Docker (containers, logs, start and stop), more coding agents next to Claude Code and Codex, local models in Ollama and the memory they take |
+| **Coding** | Docker (containers, logs, start and stop), more coding agents next to Claude Code and Codex, local models in Ollama and the memory they take |
 | **Work day** | Calendar (next meeting and a button to join), focus timer with a weekly summary, mute and camera for Discord, Teams and Zoom |
 | **Home** | Home Assistant, Philips Hue without a cloud, weather, waking up other computers in the network |
 | **Media** | Spotify (playlists, liked songs, queue), OBS (scenes, recording, microphone) |
