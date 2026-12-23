@@ -745,6 +745,11 @@ button.list-item:active { transform: scale(0.985); }
   .wiz-dlg .dlg-foot .btn-ghost .btn-text, .wiz-dlg .dlg-foot .btn-soft .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wiz-dlg .dlg-foot .btn-ghost { padding-inline: 14px; }
 }
+@media (max-width: 350px) {
+  .wiz-dlg .dlg-foot { gap: 4px; padding-inline: 10px; }
+  .wiz-dlg .dlg-foot .btn-soft { padding-inline: 14px; }
+  .wiz-dlg .dlg-foot .btn-primary { flex-shrink: 0; padding-inline: 12px; }
+}
 .wiz-extra { display: contents; }
 @media (max-width: 560px) {
   .wiz-steps { padding: 2px 16px 12px; }

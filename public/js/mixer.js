@@ -272,7 +272,7 @@ export function mixerWidget() {
 
 let openCtl = null;
 
-export function openMixer() {
+export function openMixer({ instant = false } = {}) {
   if (openCtl) return openCtl;
   const view = mixerView({ inDialog: true });
   const mq = matchMedia("(min-width: 720px) and (min-height: 520px)");
@@ -281,6 +281,7 @@ export function openMixer() {
   const off = isGuest() ? () => {} : subscribeAudio(() => orient());
   mq.addEventListener("change", orient);
   openCtl = openDialog({
+    instant,
     title: tr("Mikser"),
     subtitle: can("mixer") ? tr("Głośność aplikacji, wyjście dźwięku i mikrofon") : tr("Głośność, wyjście dźwięku i mikrofon"),
     icon: "audio-lines",

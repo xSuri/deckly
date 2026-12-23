@@ -40,7 +40,7 @@ const QUICK_KEYS = [
   [tr("Spacja"), ["SPACE"]],
 ];
 
-export function openTouchpad() {
+export function openTouchpad({ instant = false } = {}) {
   if (!send({ k: "warm" })) {
     toast(tr("Brak połączenia z komputerem"), { type: "err", detail: tr("Touchpad potrzebuje połączenia z komputerem. Poczekaj chwilę, aż panel się połączy.") });
     return null;
@@ -293,6 +293,7 @@ export function openTouchpad() {
     speedRow
   );
   return openDialog({
+    instant,
     title: "Touchpad",
     subtitle: tr("Kursor i klawiatura komputera"),
     icon: "mouse-pointer-2",

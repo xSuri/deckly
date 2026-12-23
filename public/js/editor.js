@@ -6,6 +6,8 @@ import { toast } from "./ui/toast.js";
 import { createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { createSizePicker } from "./ui/size-picker.js";
 import { tileIcon } from "./app-icons.js";
+import { slideKind } from "./tile-slider.js";
+import { openHoldEditor } from "./hold-editor.js";
 import { openIconPicker } from "./ui/icon-picker.js";
 import { sparks } from "./ui/effects.js";
 import { radioCards, renderActionForm } from "./action-forms.js";
@@ -46,6 +48,7 @@ function previewTile(d, holder) {
   } else {
     tile.append(h("span", { class: "tile-body" }, tileIcon(d), d.label ? h("span", { class: "tile-label", text: d.label }) : null));
     if (d.confirm) tile.append(h("span", { class: "tile-badge" }, icon("shield-check")));
+    if (d.hold && !slideKind(d)) tile.append(h("span", { class: "tile-second" }));
     if (a.type === "macro") tile.append(h("span", { class: "tile-badge left" }, icon("workflow")));
   }
   return { tile, destroy: () => widget?.destroy?.() };
@@ -296,6 +299,34 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
       },
     });
     const isWidget = draft.action?.type === "widget";
+    const holdHost = h("div", { class: "field" });
+    const paintHold = () => {
+      const a = draft.hold;
+      holdHost.replaceChildren(
+        h("span", { class: "field-label" }, tr("Druga akcja"), h("span", { class: "opt", text: tr("opcjonalnie") })),
+        h(
+          "button",
+          {
+            class: "hold-row fx-card",
+            type: "button",
+            onClick: async () => {
+              const next = await openHoldEditor({ action: a || null });
+              if (next === undefined) return;
+              if (next) draft.hold = next;
+              else delete draft.hold;
+              paintHold();
+              refreshPreview();
+              holdHost.querySelector("button")?.focus({ preventScroll: true });
+            },
+          },
+          h("span", { class: "hold-ico", "aria-hidden": "true" }, icon(a ? actionIcon(a) : "hand")),
+          h("span", { class: "hold-text" }, h("b", { text: a ? describeAction(a, { pageName: (id) => pages().find((p) => p.id === id)?.name }) : tr("Dodaj akcję pod przytrzymaniem") }), h("small", { text: a ? tr("Po przytrzymaniu kafelka") : tr("Np. dotknięcie otwiera VS Code, przytrzymanie listę projektów") })),
+          h("span", { class: "hold-go", "aria-hidden": "true" }, icon(a ? "pencil" : "plus"))
+        )
+      );
+    };
+    const holdOk = !isWidget && draft.action && !slideKind(draft);
+    if (holdOk) paintHold();
     const trayOk = can("tray") && Boolean(draft.action && SERVER_TYPES.includes(draft.action.type));
     const trayRow = trayOk
       ? toggleRow({
@@ -321,6 +352,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
           h("div", { class: "field" }, h("span", { class: "field-label", text: tr("Kolor") }), swatches.el),
           appIconRow?.el || null,
           h("div", { class: "field" }, h("span", { class: "field-label" }, tr("Rozmiar kafelka"), sizeText), sizes.el, h("p", { class: "field-hint", text: tr("Szerokość × wysokość w kratkach siatki. Na wąskim ekranie szeroki kafelek zwęzi się sam.") })),
+          holdOk ? holdHost : null,
           isWidget ? null : confirmRow.el,
           trayRow?.el || null
         )
@@ -398,6 +430,7 @@ export function openButtonEditor({ pageId, buttonId, template, at = null, prepar
       if (!out.confirm) delete out.confirm;
       if (!out.tray || !SERVER_TYPES.includes(out.action?.type)) delete out.tray;
       if (!out.icon) delete out.icon;
+      if (!out.hold || out.action?.type === "widget" || slideKind(out)) delete out.hold;
       if (isNew) {
         if (Array.isArray(at)) {
           prepare?.();

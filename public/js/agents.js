@@ -1,4 +1,4 @@
-import { h, icon, setText, syncChildren, plural, timeUntil, timeAgo, haptic, formatUptime, capFirst, animate } from "./utils.js";
+import { h, icon, setText, syncChildren, plural, timeUntil, timeAgo, haptic, formatUptime, capFirst, animate, flip, EASE } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { state, on, emit, isGuest } from "./state.js";
 import { api } from "./api.js";
@@ -153,6 +153,7 @@ function sessionRow(map, s, voice) {
   if (r.status !== s.status) {
     for (const k of Object.values(STATUS)) r.el.classList.remove(k.cls);
     r.el.classList.add(meta.cls);
+    if (s.status === "waiting" && (r.status || Date.now() - (s.statusAt || s.lastAt || 0) < 15000)) r.call = true;
     r.status = s.status;
   }
   const last = s.lastAt || 0;
@@ -171,8 +172,24 @@ function paintSessions(list, rows, sessions, voice) {
   const live = new Set(sessions.map(keyOf));
   for (const k of [...rows.keys()]) if (!live.has(k)) rows.delete(k);
   const els = sessions.map((s) => sessionRow(rows, s, voice));
-  syncChildren(list, els);
+  const moved = els.some((el, i) => list.children[i] !== el);
+  const before = [...list.children].filter((el) => !el.hidden && el.offsetHeight);
+  if (moved && before.length) flip(before, () => syncChildren(list, els), { duration: 460, easing: EASE.out });
+  else syncChildren(list, els);
   cascadeIn(els);
+  for (const s of sessions) {
+    const r = rows.get(keyOf(s));
+    if (!r.call) continue;
+    r.call = false;
+    callOut(r.el);
+  }
+}
+
+function callOut(el) {
+  const ring = h("span", { class: "cl-call", "aria-hidden": "true" });
+  el.append(ring);
+  const a = animate(ring, [{ opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.5 }, { opacity: 0 }], { duration: 1500, delay: 260, easing: "ease-in-out" });
+  Promise.resolve(a.finished).catch(() => {}).then(() => ring.remove());
 }
 
 const miniLimit = (u) => {
