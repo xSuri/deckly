@@ -284,7 +284,7 @@ uruchamia Deckly jak zwykłą aplikację:
 - **System:** blokada, wygaszenie ekranu, uśpienie, restart, wyłączenie, kosz, pamięć DNS, plany zasilania.
 - **Preset:** kilka kroków jednym dotknięciem (np. "Skupienie" wycisza Discord i Slack i pauzuje muzykę);
   drugie dotknięcie wraca do stanu sprzed presetu.
-- **Minutnik** (także "Pytaj o czas"), **Smarthome** (Smart Life / Tuya), **Usługa** (np. PostgreSQL),
+- **Minutnik** (także "Pytaj o czas"), **Smarthome** (Smart Life / Tuya, Home Assistant), **Usługa** (np. PostgreSQL),
   **Wentylatory**, **Przejdź do strony**.
 - **Potwierdzenie** przed wykonaniem akcji niebezpiecznych.
 
@@ -322,6 +322,8 @@ jest w Ustawienia > Smarthome: darmowy projekt chmurowy na [platform.tuya.com](h
 konta aplikacji kodem QR, potem **Access ID** i **Access Secret** w panelu. Klucze zostają tylko na komputerze
 (`config.smarthome.json`).
 
+Masz **Home Assistanta**? Podaj w tym samym miejscu jego adres i token dostępu z profilu.
+
 ### Telefon
 - Panel dodasz do ekranu początkowego (iPhone, iPad, Android) jak aplikację.
 - **Powiadomienia na telefon** (Ustawienia > Powiadomienia): Deckly ma własny bezpieczny adres w sieci domowej
@@ -355,7 +357,7 @@ nazwy użytkownika i folderów. Przeczytaj, a potem wklej do [nowego zgłoszenia
 - Kontrola nagłówków Host i Origin (bez CSRF i DNS rebinding), limity żądań, walidacja każdej akcji i całego configu
   na serwerze. Panel nie wysyła ścieżek ani nazw procesów: serwer bierze je z własnych list.
 - Serwer nigdy nie działa jako administrator; rzeczy wymagające uprawnień robi mały pomocnik z zamkniętą listą poleceń.
-- **Bez telemetrii.** Wychodzą tylko połączenia, które sam włączysz: smarthome, powiadomienia, limity z konta Claude
+- **Bez telemetrii.** Wychodzą tylko połączenia, które sam włączysz: smarthome, powiadomienia, GitHub, monitor stron, kalendarze, limity z konta Claude
   i sprawdzanie aktualizacji w wersji z instalatora (na Linuksie i Macu tylko po `deckly update`).
 
 Znalazłeś lukę w bezpieczeństwie? Zgłoś ją prywatnie, zobacz [SECURITY.md](SECURITY.md).
