@@ -82,7 +82,7 @@ export async function cancelTimer(id, { undo = true } = {}) {
 const NS = "http://www.w3.org/2000/svg";
 const C = 2 * Math.PI * 44;
 
-function ring() {
+export function ring() {
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 100 100");
   svg.setAttribute("aria-hidden", "true");
@@ -247,17 +247,18 @@ function timerRow(t) {
   };
 }
 
-function timePicker(initial) {
+export function timePicker(initial, { max = 1440, times = PRESETS, label } = {}) {
   let mins = initial;
   const chips = h(
     "div",
     { class: "chips sm tm-presets" },
-    PRESETS.map((m) => h("button", { class: "chip", type: "button", "aria-pressed": String(m === mins), dataset: { m: String(m) }, onClick: () => setMins(m) }, minutesText(m)))
+    times.map((m) => h("button", { class: "chip", type: "button", "aria-pressed": String(m === mins), dataset: { m: String(m) }, onClick: () => setMins(m) }, minutesText(m)))
   );
   const markChips = () => chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(Number(c.dataset.m) === mins)));
   const dial = timeDial({
     value: mins,
-    max: 1440,
+    max,
+    label,
     onChange: (m) => {
       mins = m;
       markChips();

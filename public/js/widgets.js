@@ -334,7 +334,7 @@ function nowPlayingWidget() {
   return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
-const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex"), github: () => laterWidget("github", "githubWidget") };
+const FACTORIES = { clock: clockWidget, stats: statsWidget, volume: volumeWidget, nowplaying: nowPlayingWidget, mixer: mixerWidget, timer: timerWidget, devservers: devServersWidget, projects: projectsWidget, claude: () => agentWidget("claude"), codex: () => agentWidget("codex"), github: () => laterWidget("github", "githubWidget"), focus: () => laterWidget("focus", "focusWidget") };
 
 function laterWidget(part, name) {
   const el = h("div", { class: "widget", "data-loading": "" });

@@ -10,7 +10,7 @@ const svgEl = (tag, attrs) => {
   return el;
 };
 
-export function timeDial({ value = 10, min = 1, max = 180, onChange } = {}) {
+export function timeDial({ value = 10, min = 1, max = 180, label = tr("Czas minutnika"), onChange } = {}) {
   let v = clamp(Math.round(value), min, max);
   const svg = svgEl("svg", { viewBox: "0 0 200 200", class: "dial-svg", "aria-hidden": "true" });
   const ticks = svgEl("g", { class: "dial-ticks" });
@@ -33,7 +33,7 @@ export function timeDial({ value = 10, min = 1, max = 180, onChange } = {}) {
   const ends = h("span", { class: "dial-end" });
   const el = h(
     "div",
-    { class: "dial", role: "slider", tabindex: "0", "aria-label": tr("Czas minutnika"), "aria-valuemin": String(min), "aria-valuemax": String(max) },
+    { class: "dial", role: "slider", tabindex: "0", "aria-label": label, "aria-valuemin": String(min), "aria-valuemax": String(max) },
     svg,
     h("div", { class: "dial-center" }, big, unit, ends)
   );

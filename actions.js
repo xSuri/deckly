@@ -186,6 +186,11 @@ async function run(action, ctx) {
       return tr`Minutnik: ${t.minutes} min`;
     }
 
+    case "focus":
+      if (!ctx.focus) throw new Error(tr("Skupienie jest niedostępne"));
+      ctx.focus({ minutes: action.minutes, mute: action.mute === true, preset: action.preset || "", from: ctx.buttonId });
+      return tr`Skupienie: ${action.minutes} min`;
+
     case "page":
     case "widget":
     case "tool":

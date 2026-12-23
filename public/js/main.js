@@ -12,7 +12,7 @@ import { initIconFx } from "./ui/icon-fx.js";
 import { initAppWindow } from "./app-window.js";
 import { initCalm } from "./ui/calm.js";
 import { mountDeck, setEditing, goToPage, settleGrid } from "./deck.js";
-import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp, loadWindow, openGithub } from "./lazy.js";
+import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp, loadWindow, openGithub, openFocus, askEndFocus } from "./lazy.js";
 import { openPalette, setCommands } from "./palette.js";
 import { openSchedules } from "./schedules.js";
 import { askPin, pinOpen, waitForPin } from "./pin.js";
@@ -33,6 +33,7 @@ import { runButton } from "./run.js";
 import { openConnect } from "./connect.js";
 import { staleLang } from "./lang-choice.js";
 import { mountPresets } from "./presets.js";
+import { mountFocus, focusSession } from "./focus-mode.js";
 import { mountTasks } from "./tasks.js";
 import { mountAutoPage } from "./autopage.js";
 import { createQuickPanel } from "./quick.js";
@@ -865,6 +866,8 @@ function registerCommands() {
     { label: tr("Automatyzacje"), icon: "workflow", keywords: tr("harmonogram plan godzina automatycznie wyzwalacz start program bezczynność temperatura gorąco"), run: () => openSchedules() },
     { label: tr("Claude: limity i sesje"), icon: "bot", keywords: tr("limit tydzień tokeny sesje asystent"), run: () => openAgent("claude"), get hidden() { return !state.live.claude?.installed; } },
     { label: tr("Codex: limity i sesje"), icon: "bot", keywords: tr("chatgpt openai limit tydzień tokeny sesje asystent"), run: () => openAgent("codex"), get hidden() { return !state.live.codex?.installed; } },
+    { label: tr("Skupienie"), icon: "focus", keywords: tr("skupienie praca cisza powiadomienia nie przeszkadzać pomodoro"), run: () => openFocus() },
+    { label: tr("Zakończ skupienie"), icon: "focus", keywords: tr("skupienie koniec przerwij"), run: () => askEndFocus(), get hidden() { return !focusSession(); } },
     { label: tr("GitHub: PR-y i testy"), icon: "git-pull-request", keywords: tr("github pull request testy actions repozytorium przegląd kodu"), run: () => openGithub(), get hidden() { return !state.live.github?.on; } },
     { label: tr("Dodatki"), icon: "blocks", keywords: tr("github codex włącz wyłącz funkcje rozszerzenia"), run: () => openSettings("addons") },
     can("taskbar") && { label: tr("Pasek zadań: parametry"), icon: "chart-line", keywords: tr("cpu gpu sieć temperatura wykres zasobnik windows"), run: () => openSettings("taskbar") },
@@ -955,6 +958,7 @@ function openPanel() {
   initCalm();
   initAmbient();
   mountTimers();
+  mountFocus();
   watchIdlePlayer();
   watchRest();
   on("editing", (v) => {
@@ -1012,6 +1016,7 @@ function shortcutRun(what) {
     claude: () => openAgent("claude"),
     codex: () => openAgent("codex"),
     github: () => openGithub(),
+    focus: () => openFocus(),
     push: () => openSettings("push"),
     widget: () => openSettings("widget"),
   };
