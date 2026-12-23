@@ -166,8 +166,19 @@ panelTest(
       return route.fulfill({ json: state() });
     });
     await page.route("**/api/clipboard/history/k1", (route) => route.fulfill({ json: { ok: true, text: "npm run x" } }));
-    await page.evaluate(async () => void (await import("/js/clipboard.js")).openClipboard());
+    const show = async (supported) => {
+      await page.evaluate(async (cliplog) => {
+        window.DECKLY_PLATFORM.can.cliplog = cliplog;
+        (await import("/js/clipboard.js")).openClipboard();
+      }, supported);
+      await page.locator(".clip-main", { hasText: "hello" }).waitFor();
+    };
     const sw = page.getByRole("switch", { name: /Historia schowka/ });
+    await show(false);
+    assert.equal(await sw.count(), 0, "system bez historii schowka nie pokazuje przełącznika");
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({ state: "detached" });
+    await show(true);
     await sw.waitFor();
     assert.equal(await sw.getAttribute("aria-checked"), "false");
     await sw.click();
