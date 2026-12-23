@@ -117,7 +117,7 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .app-main { flex: 1; display: flex; flex-direction: column; gap: 14px; padding-top: 6px; }
 .page-head { display: flex; align-items: baseline; gap: 10px; padding: 2px 2px 0; min-height: 26px; }
 .page-head h1 { font-size: 22px; display: flex; align-items: center; gap: 10px; }
-.page-head .count { font-size: 13px; color: var(--text-3); }
+.page-head .count { font-size: 13px; color: var(--text-3); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .page-title-ico {
   width: 1.4em; height: 1.4em; border-radius: 0.36em; display: grid; place-items: center; flex: 0 0 auto;
   color: var(--text-page, var(--page-c, var(--cyan))); background: color-mix(in oklab, var(--page-c, var(--cyan)) 13%, transparent);
@@ -259,10 +259,6 @@ html.has-dialog .conn-dot::after, html.is-calm .conn-dot::after { animation-play
 .tile.is-running .tile-ring::before { animation-play-state: running; }
 .tile.is-running .tile-icon { animation: tile-breathe 1.2s var(--ease-in-out) infinite; }
 @keyframes tile-breathe { 50% { transform: scale(0.9); opacity: 0.75; } }
-
-.tile-progress { position: absolute; left: 14%; right: 14%; bottom: 8px; height: 3px; border-radius: 3px; background: var(--surface-3); overflow: hidden; opacity: 0; transition: opacity var(--dur-fast) ease; }
-.tile-progress i { position: absolute; inset: 0; background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; transition: transform 300ms var(--ease-out); }
-.tile.has-progress .tile-progress { opacity: 1; }
 
 .tile-status {
   position: absolute; top: 8px; left: 8px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;

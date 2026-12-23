@@ -7,7 +7,7 @@ import { sortable, settle } from "./ui/reorder.js";
 import { openMenu } from "./ui/popover.js";
 import { saveMark } from "./ui/save-mark.js";
 import { pageIconName, buttonIconName } from "./glyphs.js";
-import { describeAction, actionIcon } from "./action-types.js";
+import { describeAction, actionIcon, contentsText } from "./action-types.js";
 import { listDevices, patchDevice, removeDevice, defaultsFor } from "./device.js";
 import { tr } from "./i18n.js";
 
@@ -222,7 +222,7 @@ export async function openDeviceEditor(id) {
             { class: `list-item dev-page${shown ? "" : " is-off"}`, dataset: { page: p.id } },
             own ? grip(p) : null,
             h("span", { class: "li-icon" }, icon(pageIconName(p))),
-            h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: start ? tr("Otwiera się na start") : shown ? `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` : tr("Ukryta na tym urządzeniu") })),
+            h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: start ? tr("Otwiera się na start") : shown ? contentsText(p.buttons) : tr("Ukryta na tym urządzeniu") })),
             h(
               "button",
               {
@@ -295,7 +295,7 @@ export async function openDeviceEditor(id) {
       const count = h("span", { class: "dev-count" });
       const paintCount = () => {
         const n = p.buttons.filter((b) => hidden.has(b.id)).length;
-        count.textContent = n ? tr`${n} z ${p.buttons.length} ukryte` : `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}`;
+        count.textContent = n ? tr`${n} z ${p.buttons.length} ukryte` : contentsText(p.buttons);
       };
       paintCount();
       const chips = p.buttons.map((b) => {

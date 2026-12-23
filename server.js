@@ -186,7 +186,8 @@ let inflight = 0;
 async function runAndRecord({ action, label, emoji, icon, color, buttonId, source, quiet = false, client = "", device = "" }) {
   const started = Date.now();
   const ctx = {
-    onStep: (step, total) => broadcast({ type: "progress", buttonId, step, total }),
+    onStep: (step, total, failed = false) => broadcast({ type: "progress", buttonId, step, total, ...(failed && { failed }) }),
+    buttonId,
     timers,
     source,
     startedTimers: [],

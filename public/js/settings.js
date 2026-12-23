@@ -20,7 +20,7 @@ import { widgetTab } from "./lockwidget.js";
 import { computerTab, prefetchComputer } from "./settings-computer.js";
 import { supportTab, projectLinks } from "./support.js";
 import { devicesBlock } from "./device-editor.js";
-import { LIMITS } from "./action-types.js";
+import { LIMITS, contentsText } from "./action-types.js";
 import { langChoice } from "./lang-choice.js";
 import { tr } from "./i18n.js";
 import { can, offers, onWindows } from "./platform.js";
@@ -275,7 +275,7 @@ function tabPanel() {
           { class: "list-item", dataset: { page: p.id } },
           h("span", { class: "drag-handle li-grip", "aria-hidden": "true", "data-tip": tr("Przeciągnij, aby zmienić kolejność") }, icon("grip-vertical")),
           h("span", { class: "li-icon" }, icon(pageIconName(p))),
-          h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` })),
+          h("span", { class: "li-text" }, h("span", { class: "li-title", text: p.name }), h("span", { class: "li-sub", text: contentsText(p.buttons) })),
           h(
             "span",
             { class: "step-tools" },

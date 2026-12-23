@@ -139,6 +139,7 @@ async function run(action, ctx) {
         try {
           await run(step.action, ctx);
         } catch (err) {
+          ctx.onStep?.(i, total, true);
           throw new Error(tr`Krok ${i + 1}: ${err.message}`);
         }
         if (step.delay) await sleep(step.delay);
@@ -155,7 +156,7 @@ async function run(action, ctx) {
 
     case "timer": {
       if (!ctx.timers) throw new Error(tr("Minutnik jest niedostępny"));
-      const t = ctx.timers.start({ minutes: action.minutes, then: action.then, button: action.button, label: action.label, source: ctx.source || tr("przycisk") });
+      const t = ctx.timers.start({ minutes: action.minutes, then: action.then, button: action.button, label: action.label, source: ctx.source || tr("przycisk"), from: ctx.buttonId });
       ctx.startedTimers?.push({ id: t.id, minutes: t.minutes, label: t.label });
       return tr`Minutnik: ${t.minutes} min`;
     }

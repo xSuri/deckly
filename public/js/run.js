@@ -18,7 +18,7 @@ const BIG_TYPES = ["macro", "fans", "service"];
 
 export function flashTile(tile, ok, type = "") {
   if (!tile) return;
-  tile.classList.remove("is-running", "has-progress", "is-ok", "is-err");
+  tile.classList.remove("is-running", "is-ok", "is-err");
   if (ok && LIGHT_TYPES.includes(type)) {
     playIcon(tile);
     return;

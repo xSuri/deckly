@@ -1276,7 +1276,6 @@
  "Szybka akcja": "Quick action",
  "strona {0}": "page {0}",
  "Przejdź do: {0}": "Go to: {0}",
- "{0} przycisków": "{0} buttons",
  "Polecenia": "Commands",
  "Ostatnio": "Recent",
  "Nic nie znaleziono": "Nothing found",
@@ -2417,5 +2416,9 @@
  "Zainstaluj wersję {0}": "Install version {0}",
  "Ostatnia próba się nie udała. {0}": "The last attempt did not work. {0}",
  "Deckly {0} jest gotowy": "Deckly {0} is ready",
- "Wersja {0} nie wystartowała. Działa dalej {1}.": "Version {0} did not start. {1} keeps running."
+ "Wersja {0} nie wystartowała. Działa dalej {1}.": "Version {0} did not start. {1} keeps running.",
+ "Nie udało się przełączyć": "Could not switch",
+ "Pokaż okno tej sesji na komputerze": "Show the window of this session on the computer",
+ "jeszcze {0}": "{0} more",
+ "Sesje: {0}": "Sessions: {0}"
 }

@@ -1,9 +1,9 @@
-import { h, icon, animate, EASE, haptic, uid, reduceMotion, plural } from "./utils.js";
+import { h, icon, animate, EASE, haptic, uid, reduceMotion } from "./utils.js";
 import { createSelect } from "./ui/select.js";
 import { numberStepper } from "./ui/stepper.js";
 import { createSlider, createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { createHotkeyEditor } from "./ui/hotkey.js";
-import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget } from "./action-types.js";
+import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget, contentsText } from "./action-types.js";
 import { openAppPicker } from "./apps.js";
 import { appIconEl } from "./app-icons.js";
 import { byOs, can, onWindows } from "./platform.js";
@@ -836,7 +836,7 @@ function pageForm(a, emit, { pages = [] }) {
     label: tr("Strona"),
     placeholder: tr("Wybierz stronę"),
     value: a.page,
-    options: pages.map((p) => ({ value: p.id, label: p.name, icon: pageIconName(p), desc: `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` })),
+    options: pages.map((p) => ({ value: p.id, label: p.name, icon: pageIconName(p), desc: contentsText(p.buttons) })),
     onChange: (v) => { a.page = v; emit(); },
   });
   return field(tr("Przejdź do strony"), sel.el, tr("Przycisk przełączy panel na wybraną stronę (tylko na tym urządzeniu)."));
