@@ -83,6 +83,24 @@ test("Czas pracy: poprawka dnia, usunięcie i złe dane", () => {
   assert.throws(() => w.time.drop("a"), { status: 404 });
 });
 
+test("Czas pracy: projekt może się nazywać jak wbudowana właściwość", (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deck-work-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  for (const name of ["constructor", "__proto__", "toString"]) {
+    const w = work({ dir });
+    w.pass(10.5, [name]);
+    w.time.stop();
+    const again = work({ dir }).time;
+    assert.deepEqual(again.report("2026-12-01", "2026-12-31").map((p) => [p.name, p.ms / MIN]), [[name, 10]]);
+    again.rename(name, "Klient");
+    assert.equal(again.nameOf(name), "Klient");
+    again.set(name, "2026-12-22", 5);
+    again.drop(name);
+    again.drop("Klient");
+  }
+  assert.equal({}.Klient, undefined);
+});
+
 test("Czas pracy: wyłączony nie liczy, a plik wraca po ponownym uruchomieniu", (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "deck-work-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
