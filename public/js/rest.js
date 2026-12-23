@@ -9,6 +9,7 @@ import { timerList, remaining, clockText, timerEnd } from "./timers.js";
 import { focusSession, heldText } from "./focus-mode.js";
 import { playerOpen } from "./player.js";
 import { pinOpen } from "./pin.js";
+import { restWork } from "./rest-work.js";
 import { tr } from "./i18n.js";
 
 let open = null;
@@ -37,7 +38,9 @@ export function openRest() {
   const done = h("div", { class: "rest-line rest-done", role: "status", hidden: true }, icon("alarm-clock"), h("span"));
   const music = h("div", { class: "rest-line rest-music", hidden: true });
   const stats = h("div", { class: "rest-line rest-stats", hidden: true });
-  const stage = h("div", { class: "rest-stage" }, time, date, h("div", { class: "rest-info" }, done, focus, sched, timers, music, stats));
+  const info = h("div", { class: "rest-info" }, done, focus, sched, timers, music, stats);
+  const work = restWork(() => [time, date, info]);
+  const stage = h("div", { class: "rest-stage" }, time, date, work.el, info);
   const bg = h("div", { class: "rest-bg", "aria-hidden": "true" });
   const root = h("div", { class: "rest", role: "button", tabindex: "0", "aria-label": tr("Ekran spoczynku. Dotknij, aby wrócić do panelu") }, bg, stage, h("p", { class: "rest-hint", text: tr("Dotknij, aby wrócić") }));
 
@@ -69,6 +72,7 @@ export function openRest() {
     line(music, v?.playing ? "audio-lines" : "pause", v?.active && v.title ? [v.title, v.artist].filter(Boolean).join(" · ") : "");
     const s = state.live.stats;
     line(stats, "activity", s ? `CPU ${Math.round(s.cpu)}%  ·  RAM ${Math.round(s.ram)}%${s.gpu ? `  ·  GPU ${Math.round(s.gpu.util)}%` : ""}` : "");
+    work.paint();
   }
 
   let doneT = 0;
@@ -124,6 +128,7 @@ export function openRest() {
       clearTimeout(driftT);
       clearTimeout(doneT);
       offDone();
+      work.destroy();
       freeScreen();
       open = null;
     },

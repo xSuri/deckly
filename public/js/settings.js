@@ -182,7 +182,7 @@ export function lookSections({ get = (k) => state.prefs[k], set = setPref, here 
     section(tr("Poświata"), tr("Jak mocno świecą ikony i obwódki w stylu Neon."), glow.el),
     section(tr("Ruch"), tr("Minimalny zostawia krótkie przejścia. Standardowy dodaje płynne okna i ruch ikon. Efektowny ma jeszcze iskry, fale i ruchome tło."), motion.el),
     section(tr("Odtwarzacz"), tr("Gdy gra muzyka, a nikt nie dotyka panelu, pokaż odtwarzacz na pełnym ekranie (zamknie się sam po zatrzymaniu muzyki)."), idle.el),
-    section(tr("Ekran spoczynku"), tr("Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz."), rest.el, restNow ? h("div", {}, restNow) : null),
+    section(tr("Ekran spoczynku"), tr("Tablet na biurku: po chwili bez dotyku duży zegar, najbliższa automatyzacja, minutniki i co gra. Treść powoli się przesuwa, żeby ekran się nie wypalał. Gdy gra muzyka, pierwszeństwo ma odtwarzacz."), rest.el, isGuest() && here ? null : t("restWork", tr("Praca na ekranie spoczynku"), tr("Pod zegarem sesje Claude i Codexa, testy, polecenia i działające serwery"), "code"), restNow ? h("div", {}, restNow) : null),
     isGuest() && here
       ? null
       : section(

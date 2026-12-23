@@ -15,11 +15,12 @@ const FAIL = rollup("FAILURE", [run("a", "COMPLETED", "SUCCESS"), run("b", "COMP
 
 test("GitHub: stan testów z odpowiedzi API", () => {
   assert.equal(readChecks(null), null);
-  assert.deepEqual(readChecks(RUN), { state: "run", total: 2, done: 1, failed: [], ms: 0, url: "" });
-  assert.deepEqual(readChecks(OK), { state: "ok", total: 2, done: 2, failed: [], ms: 120000, url: "" });
-  assert.deepEqual(readChecks(FAIL), { state: "fail", total: 2, done: 2, failed: ["b"], ms: 120000, url: "https://github.com/o/r/actions/runs/1/job/b" });
+  assert.deepEqual(readChecks(RUN), { state: "run", total: 2, done: 1, failed: [], ms: 0, at: Date.parse("2026-12-23T10:02:00Z"), url: "" });
+  assert.deepEqual(readChecks(OK), { state: "ok", total: 2, done: 2, failed: [], ms: 120000, at: Date.parse("2026-12-23T10:02:00Z"), url: "" });
+  assert.deepEqual(readChecks(FAIL), { state: "fail", total: 2, done: 2, failed: ["b"], ms: 120000, at: Date.parse("2026-12-23T10:02:00Z"), url: "https://github.com/o/r/actions/runs/1/job/b" });
   assert.equal(readChecks(rollup("PENDING", [run("a", "COMPLETED", "SUCCESS")], 80)).state, "run", "więcej testów niż na liście");
   assert.equal(readChecks(rollup("PENDING", [{ __typename: "StatusContext", context: "ci", state: "PENDING", targetUrl: "https://ci.example" }])).state, "run");
+  assert.equal(readChecks(rollup("FAILURE", [{ __typename: "StatusContext", context: "ci", state: "FAILURE", createdAt: "2026-12-23T10:02:00Z" }])).at, Date.parse("2026-12-23T10:02:00Z"), "stary błąd da się poznać po czasie");
   assert.equal(readChecks(rollup("FAILURE", [run("x", "COMPLETED", "FAILURE", { detailsUrl: "javascript:alert(1)" })])).url, "");
 });
 

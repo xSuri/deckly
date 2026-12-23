@@ -38,6 +38,7 @@ async function openPanel(base, opened, { on = "chromium", device = { viewport: {
   const browser = await engine(on);
   const context = await browser.newContext({ locale: "pl-PL", ...(typeof device === "string" ? playwright.devices[device] : device) });
   context.setDefaultTimeout(10000);
+  context.setDefaultNavigationTimeout(30000);
   await context.addInitScript((prefs) => {
     if (!localStorage.getItem("deckly-prefs")) localStorage.setItem("deckly-prefs", JSON.stringify(prefs));
   }, PREFS);
@@ -94,6 +95,11 @@ async function openSettings(page, tab) {
   if (tab) await tabs.filter({ hasText: tab }).first().click();
 }
 
+async function waitForActions(actions, count) {
+  for (const end = Date.now() + 10000; actions.length < count && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(actions.length, count, "liczba wysłanych akcji");
+}
+
 const topDialog = (page) => page.locator("dialog[open]").last();
 
-module.exports = { assert, call, editConfig, openSettings, panelTest, topDialog };
+module.exports = { assert, call, editConfig, openSettings, panelTest, topDialog, waitForActions };

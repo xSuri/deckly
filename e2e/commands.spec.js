@@ -1,6 +1,6 @@
 "use strict";
 
-const { assert, panelTest } = require("./harness");
+const { assert, panelTest, waitForActions } = require("./harness");
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const tile = (id, icon, action, extra = {}) => ({ id, label: id, icon, color: "cyan", size: "1x1", action, ...extra });
@@ -49,7 +49,7 @@ panelTest(
     const sub = () => at(page, "tests").locator(".tile-sub").textContent();
 
     await at(page, "tests").click();
-    assert.equal(actions.length, 1);
+    await waitForActions(actions, 1);
     await task(page, "run", { startedAt: Date.now() });
     assert.match(await sub(), /^Pracuje · 0:0\d$/);
     assert.equal(await has(at(page, "tests"), "is-running"), true);
@@ -58,7 +58,7 @@ panelTest(
     assert.equal(await sub(), "Gotowe · 12 s");
     assert.deepEqual([await has(at(page, "tests"), "is-running"), await has(at(page, "tests"), "is-bad")], [false, false]);
     await at(page, "tests").click();
-    assert.equal(actions.length, 2, "po udanym poleceniu dotknięcie uruchamia je jeszcze raz");
+    await waitForActions(actions, 2);
 
     await task(page, "fail");
     assert.equal(await sub(), "Błąd · 12 s");
@@ -72,7 +72,7 @@ panelTest(
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await at(page, "tests").click();
-    assert.equal(actions.length, 3);
+    await waitForActions(actions, 3);
   },
   { edit: pages }
 );
@@ -92,6 +92,7 @@ panelTest(
     assert.equal(await dialog.locator(".ask-preview").textContent(), "git switch feat/menu");
     await input.press("Enter");
     await dialog.waitFor({ state: "detached" });
+    await waitForActions(actions, 1);
     assert.deepEqual(actions[0].values, { "gałąź": "feat/menu" });
     assert.equal(actions[0].action.command, "git switch {gałąź}");
   },
@@ -105,6 +106,7 @@ panelTest(
     await at(page, "half").click();
     await hold(page, "half");
     await page.waitForTimeout(500);
+    await waitForActions(actions, 2);
     assert.deepEqual(actions.map((a) => [a.buttonId, a.action.place]), [["half", "left"], ["half-hold", "right"]]);
     assert.equal(await page.locator(".menu").count(), 0);
     await at(page, "half").click({ button: "right" });
@@ -113,7 +115,7 @@ panelTest(
     await at(page, "half").focus();
     await page.keyboard.press("Shift+Enter");
     await page.waitForTimeout(200);
-    assert.equal(actions.length, 3);
+    await waitForActions(actions, 3);
     assert.equal(actions[2].buttonId, "half-hold");
   },
   { edit: pages }
@@ -187,6 +189,7 @@ panelTest(
     assert.deepEqual(sent, [{ text: "npm run x" }]);
     await page.locator(".clip-main", { hasText: "hello" }).click();
     await page.waitForTimeout(200);
+    await waitForActions(actions, 1);
     assert.equal(actions[0].action.text, "Dzień dobry");
   },
   { edit: pages }
@@ -280,6 +283,7 @@ panelTest(
       el.click();
     });
     await page.waitForTimeout(300);
+    await waitForActions(actions, 1);
     assert.deepEqual(actions.map((a) => a.buttonId), ["half-hold"]);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     assert.equal(wide, false);

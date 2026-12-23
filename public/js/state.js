@@ -21,6 +21,7 @@ const DEFAULT_PREFS = {
   bgImage: true,
   holdConfirm: false,
   restIdle: 0,
+  restWork: true,
   padSpeed: 1.6,
   strip: true,
   miniFloat: true,
@@ -28,7 +29,7 @@ const DEFAULT_PREFS = {
   sideMini: false,
 };
 
-export const SYNC_KEYS = ["theme", "accent", "density", "labels", "cols", "fit", "iconStyle", "bgImage", "artColor", "motion", "haptics", "sounds", "holdConfirm", "wakeLock", "autoPage", "playerIdle", "restIdle", "strip", "miniFloat", "glow", "sideMini"];
+export const SYNC_KEYS = ["theme", "accent", "density", "labels", "cols", "fit", "iconStyle", "bgImage", "artColor", "motion", "haptics", "sounds", "holdConfirm", "wakeLock", "autoPage", "playerIdle", "restIdle", "restWork", "strip", "miniFloat", "glow", "sideMini"];
 export const DEFAULTS = DEFAULT_PREFS;
 const PROFILE_KEY = "deckly-device-profile";
 const DEVICE_RE = /^d[a-z0-9]{10,24}$/;

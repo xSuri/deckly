@@ -1,6 +1,6 @@
 "use strict";
 
-const { assert, openSettings, panelTest } = require("./harness");
+const { assert, openSettings, panelTest, waitForActions } = require("./harness");
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
 const checks = (state, extra = {}) => ({ state, total: 4, done: state === "run" ? 3 : 4, failed: state === "fail" ? ["Panel"] : [], ms: 0, url: state === "fail" ? "https://github.com/o/shop/actions/runs/5" : "", ...extra });
@@ -37,9 +37,10 @@ panelTest(
     assert.deepEqual(await widget.locator(".pj-name").allTextContents(), ["Popraw literówki", "Koszyk na telefonie", "Nowy cennik", "blog", "notes"]);
     assert.deepEqual(await widget.locator(".pj-branch").allTextContents(), ["shop #9 · ola · testy przeszły", "shop #7 · 3 z 4 gotowe", "shop #6 · testy przeszły", "main · nie przeszło: Panel", "main · bez testów"]);
     await widget.locator(".gh-row .pj-main").nth(1).click();
+    await waitForActions(actions, 1);
     assert.equal(actions[0].action.target, "https://github.com/o/shop/pull/7/checks");
     await widget.locator(".gh-row .pj-main").nth(3).click();
-    await page.waitForTimeout(100);
+    await waitForActions(actions, 2);
     assert.equal(actions[1].action.target, "https://github.com/o/shop/actions/runs/5");
 
     await show(page, { ...full, mine: [pull(7, "Koszyk na telefonie", "fail"), full.mine[1]] });
