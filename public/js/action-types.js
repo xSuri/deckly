@@ -491,6 +491,16 @@ export function actionDetail(a, label = "", { pageName } = {}) {
   return d;
 }
 
+export function contentsText(buttons) {
+  const all = buttons?.length || 0;
+  const w = (buttons || []).filter((b) => b.action?.type === "widget").length;
+  const n = all - w;
+  return [
+    n || !w ? `${n} ${plural(n, "przycisk", "przyciski", "przycisków")}` : "",
+    w ? `${w} ${plural(w, "widżet", "widżety", "widżetów")}` : "",
+  ].filter(Boolean).join(" · ");
+}
+
 export function actionIcon(a) {
   if (!a) return "circle-help";
   if (a.type === "media") return find(MEDIA_KEYS, a.key)?.icon || "music";

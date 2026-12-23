@@ -62,25 +62,37 @@ for (const [name, theme, device] of DEVICES) {
 }
 
 panelTest(
-  "a long session list scrolls with the keyboard",
+  "a long session list shows whole rows and keeps the rest one press away",
   async ({ open }) => {
-    const { page } = await open();
-    const show = (count) =>
-      page.evaluate(async (n) => {
+    const { page } = await open({ socket: () => {} });
+    let claude = {};
+    await page.route("**/api/claude", (route) => route.fulfill({ json: { ok: true, ...claude } }));
+    const show = (n) => {
+      const sessions = Array.from({ length: n }, (_, i) => ({ pid: i + 1, name: `Session ${i + 1}`, project: "demo", status: "idle", startedAt: Date.now() }));
+      claude = { installed: true, on: true, sessions, counts: { busy: 0, waiting: 0, idle: n }, usage: null, tokens: null, account: "off", statusLine: "ours" };
+      return page.evaluate(async (snap) => {
         const { state, emit } = await import("/js/state.js");
-        const sessions = Array.from({ length: n }, (_, i) => ({ pid: i + 1, name: `Session ${i + 1}`, project: "demo", status: "idle", startedAt: Date.now() }));
-        state.live.claude = { ...state.live.claude, installed: true, on: true, sessions, counts: { busy: 0, waiting: 0, idle: n } };
+        state.live.claude = snap;
         emit("live:claude");
-      }, count);
-    const list = page.locator(".w-agent .cl-list");
+      }, claude);
+    };
+    const more = page.locator(".w-agent .cl-more");
     await show(20);
-    await page.waitForFunction(() => document.querySelector(".w-agent .cl-list").tabIndex === 0);
-    await list.focus();
-    await page.keyboard.press("ArrowDown");
-    await page.waitForFunction(() => document.querySelector(".w-agent .cl-list").scrollTop > 0);
-    assert.equal(await list.evaluate((el) => el === document.activeElement), true);
+    await more.waitFor();
+    const { rows, cut } = await page.locator(".w-agent .cl-list").evaluate((list) => {
+      const shown = [...list.children].filter((row) => !row.hidden);
+      const end = list.getBoundingClientRect().bottom;
+      return { rows: shown.length, cut: shown.filter((row) => row.getBoundingClientRect().bottom > end + 0.5).length };
+    });
+    assert.ok(rows > 0, "widać co najmniej jedną sesję");
+    assert.equal(cut, 0, "żaden wiersz nie jest ucięty");
+    assert.equal(await more.innerText(), `jeszcze ${20 - rows}`);
+    await more.press("Enter");
+    await page.locator("dialog[open] .cl-session").nth(19).waitFor();
+    await page.keyboard.press("Escape");
     await show(1);
-    await page.waitForFunction(() => !document.querySelector(".w-agent .cl-list").hasAttribute("tabindex"));
+    await more.waitFor({ state: "hidden" });
+    assert.equal(await page.locator(".w-agent .cl-session:visible").count(), 1);
   },
   {
     edit: (config) => {

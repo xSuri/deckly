@@ -8,7 +8,7 @@ import { createSegmented, toggleRow } from "./ui/controls.js";
 import { setSetting } from "./mutations.js";
 import { onTick, sizeModes, expandBtn, cascadeIn } from "./widget-kit.js";
 import { tr, locale, trx } from "./i18n.js";
-import { onMac } from "./platform.js";
+import { onMac, can } from "./platform.js";
 
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
 const STATUS = {
@@ -17,6 +17,8 @@ const STATUS = {
   idle: { label: tr("gotowe"), cls: "is-idle" },
 };
 const STALE_MS = 30 * 60_000;
+const ROW_GAP = 4;
+const LIST_GAP = 8;
 
 const AGENTS = {
   claude: {
@@ -123,6 +125,16 @@ function limitRow(name) {
 
 const keyOf = (s) => s.key ?? s.pid;
 
+async function showSession(s) {
+  haptic(10);
+  try {
+    const res = await api("/sys/act", { method: "POST", body: { id: `fly:${s.key ? "x" : "s"}:${keyOf(s)}` } });
+    if (!LOCAL) toast(s.name, { type: "ok", icon: "app-window", detail: res.result });
+  } catch (err) {
+    if (!err.pin) toast(tr("Nie udało się przełączyć"), { type: "err", detail: err.message });
+  }
+}
+
 function sessionRow(map, s, voice) {
   let r = map.get(keyOf(s));
   if (!r) {
@@ -131,9 +143,12 @@ function sessionRow(map, s, voice) {
     const sub = h("span", { class: "cl-ssub" });
     const st = h("span", { class: "cl-sstate" });
     const sheen = h("span", { class: "w-sheen", "aria-hidden": "true" });
-    r = { el: h("div", { class: "cl-session w-row fx-card", role: "listitem" }, sheen, dot, h("span", { class: "cl-stext" }, name, sub), st), name, sub, st, status: "" };
+    const inside = [dot, h("span", { class: "cl-stext" }, name, sub), st];
+    const main = can("focus") ? h("button", { class: "cl-main", type: "button", onClick: () => showSession(r.s) }, inside) : h("div", { class: "cl-main" }, inside);
+    r = { el: h("div", { class: "cl-session w-row fx-card", role: "listitem" }, sheen, main), main, name, sub, st, status: "" };
     map.set(keyOf(s), r);
   }
+  r.s = s;
   const meta = STATUS[s.status] || STATUS.idle;
   if (r.status !== s.status) {
     for (const k of Object.values(STATUS)) r.el.classList.remove(k.cls);
@@ -148,7 +163,7 @@ function sessionRow(map, s, voice) {
   setText(r.sub, [s.project || tr("bez folderu"), s.kind === "background" && tr("w tle"), when].filter(Boolean).join(" · "));
   const bg = s.bg > 0 ? tr`${s.bg} ${plural(s.bg, "zadanie", "zadania", "zadań")} w tle` : "";
   setText(r.st, s.status === "waiting" ? s.waiting || meta.label : stale ? tr("bezczynna") : bg || meta.label);
-  r.el.dataset.tip = stale ? voice.stale : bg ? voice.bg : "";
+  r.main.dataset.tip = stale ? voice.stale : (bg && voice.bg) || (can("focus") ? tr("Pokaż okno tej sesji na komputerze") : "");
   return r.el;
 }
 
@@ -179,15 +194,26 @@ export function agentWidget(id) {
   const miniN = h("b", { class: "cl-mini-n" });
   const miniL = h("span", { class: "cl-mini-l" });
   const mini = h("button", { class: "cl-mini fx", type: "button", "aria-label": voice.open, onClick: open }, icon("bot"), miniN, miniL);
-  const el = h("div", { class: "widget w-agent", "data-agent": id }, head, limits, setup, list, empty, mini);
+  const more = h("button", { class: "cl-more fx", type: "button", hidden: true, onClick: () => (haptic(6), open()) });
+  const el = h("div", { class: "widget w-agent", "data-agent": id }, head, limits, setup, list, more, empty, mini);
   const rows = new Map();
-  const reach = () => (list.scrollHeight > list.clientHeight + 1 ? list.setAttribute("tabindex", "0") : list.removeAttribute("tabindex"));
-  let listed = -1;
-  list.addEventListener("keydown", (e) => {
-    if (e.target !== list || state.editing) return;
-    const room = e.key === "ArrowDown" ? list.scrollHeight - list.clientHeight - list.scrollTop : e.key === "ArrowUp" ? list.scrollTop : 0;
-    if (room > 1) e.stopPropagation();
-  });
+  let listed = "";
+
+  function fit() {
+    const els = [...list.children];
+    if (!els.length) more.hidden = true;
+    if (!els.length || !list.clientHeight) return;
+    const room = list.clientHeight + (more.hidden ? 0 : more.offsetHeight + LIST_GAP);
+    els[0].hidden = false;
+    const step = els[0].offsetHeight + ROW_GAP;
+    let shown = els.length;
+    more.hidden = els.length * step - ROW_GAP <= room;
+    if (!more.hidden) shown = Math.max(0, Math.min(els.length - 1, Math.floor((room - more.offsetHeight - LIST_GAP + ROW_GAP) / step)));
+    els.forEach((row, i) => (row.hidden = i >= shown));
+    setText(more, shown ? tr`jeszcze ${els.length - shown}` : tr`Sesje: ${els.length}`);
+    more.setAttribute("aria-label", `${more.textContent}. ${voice.open}`);
+    more.classList.toggle("is-wait", snapOf(id).counts.waiting > shown);
+  }
 
   function paint() {
     const c = snapOf(id);
@@ -200,8 +226,9 @@ export function agentWidget(id) {
     five.set(second.w, second.name, u?.meter);
     week.set(u?.week || null, limitLabel(u?.week, true), u?.meter);
     paintSessions(list, rows, c.sessions, voice);
-    if (listed !== c.sessions.length) requestAnimationFrame(reach);
-    listed = c.sessions.length;
+    const now = c.sessions.map((s) => `${keyOf(s)}:${s.status}`).join();
+    if (listed !== now) fit();
+    listed = now;
     el.classList.toggle("is-empty", !c.sessions.length);
     setText(empty.firstChild, !c.installed ? voice.missing : off ? tr("Codex jest wyłączony w Deckly") : tr("Brak otwartych sesji"));
     const active = c.counts.busy + c.counts.waiting;
@@ -214,7 +241,7 @@ export function agentWidget(id) {
   }
 
   const stopModes = sizeModes(el, (w, hgt) => (w < 170 || hgt < 70 ? "mini" : hgt < 150 ? "bar" : "list"));
-  const resized = new ResizeObserver(reach);
+  const resized = new ResizeObserver(fit);
   resized.observe(list);
   const offs = [on(`live:${id}`, paint), onTick(() => el.isConnected && paint()), stopModes, () => resized.disconnect()];
   paint();

@@ -1,16 +1,17 @@
-import { h, icon, animate, EASE, haptic, isTyping, finePointer, reduceMotion, plural, clamp, flip, stretchMove } from "./utils.js";
+import { h, icon, animate, EASE, haptic, isTyping, finePointer, reduceMotion, clamp, flip, stretchMove } from "./utils.js";
 import { rollText } from "./ui/roll.js";
 import { state, on, emit, pages, viewPages, hiddenHere, currentPage, setPref, findButton, isGuest } from "./state.js";
 import { canTailor, setHiddenHere, setPageHiddenHere, setOrderHere, hasOwnOrder, startPageIndex, listDevices, patchDevice } from "./device.js";
 import { runButton, SERVER_TYPES } from "./run.js";
 import { decorateTile, mountLiveTiles } from "./live-tiles.js";
+import { mountPageMarks } from "./page-marks.js";
 import { slideKind, startSlide, wheelSlide } from "./tile-slider.js";
 import { createWidget } from "./widgets.js";
 import { openMenu, openPopover } from "./ui/popover.js";
 import { dialogOpen } from "./ui/dialog.js";
 import { toast } from "./ui/toast.js";
 import { ripple } from "./ui/effects.js";
-import { accentVar, describeAction, actionDetail, ACTION_TYPES, parseSize, sizeLabel, MAX_SPAN, TERM_SHELLS } from "./action-types.js";
+import { accentVar, contentsText, describeAction, actionDetail, ACTION_TYPES, parseSize, sizeLabel, MAX_SPAN, TERM_SHELLS } from "./action-types.js";
 import { presetActive, presetRestoreDialog } from "./presets.js";
 import { deleteButton, duplicateButton, moveButtonToPage, reorderButtons, resizeButton, placeButtons, movePage } from "./mutations.js";
 import { placeItems, rowsOf, FREE_MIN_COLS } from "./placement.js";
@@ -57,6 +58,7 @@ export function renderTabs() {
     host.replaceChildren(ind, ...tabs, add || "");
     placeIndicator(host, false);
   }
+  emit("tabs-rendered");
 }
 
 function placeIndicator(host, animated = true) {
@@ -386,7 +388,7 @@ function tileFor(b, i) {
     );
     if (a.type === "terminal") tile.dataset.kind = "term";
     if (b.confirm) tile.append(h("span", { class: "tile-badge", "data-tip": tr("Z potwierdzeniem"), "aria-hidden": "true" }, icon("shield-check")));
-    if (a.type === "macro") tile.append(h("span", { class: "tile-badge left", "data-tip": "Preset", "aria-hidden": "true" }, icon("workflow")), h("span", { class: "tile-progress", "aria-hidden": "true" }, h("i")));
+    if (a.type === "macro") tile.append(h("span", { class: "tile-badge left", "data-tip": "Preset", "aria-hidden": "true" }, icon("workflow")));
     if (a.type === "page") tile.append(h("span", { class: "tile-badge", "data-tip": tr("Przejście do strony"), "aria-hidden": "true" }, icon("arrow-right")));
     if (a.type === "media" && a.key === "playpause") tile.append(h("span", { class: "eq", "aria-hidden": "true" }, h("i"), h("i"), h("i")));
     if (i < 9 && finePointer()) tile.append(h("span", { class: "tile-kbd", "aria-hidden": "true", text: String(i + 1) }));
@@ -463,7 +465,7 @@ export function renderGrid({ enter = false } = {}) {
   if (els.pageTitle) {
     els.pageTitle.replaceChildren(...[page ? h("span", { class: "page-title-ico", "aria-hidden": "true" }, icon(pageIconName(page))) : null, h("span", { text: page?.name || "" })].filter(Boolean));
   }
-  if (els.pageCount) rollText(els.pageCount, `${shown.length} ${plural(shown.length, "przycisk", "przyciski", "przycisków")}`);
+  if (els.pageCount) rollText(els.pageCount, contentsText(shown));
   syncEditOverlay();
   requestAnimationFrame(paintGuides);
   emit("grid-rendered", { page });
@@ -1581,14 +1583,8 @@ export function mountDeck({ grid, tabHosts, pageTitle, pageCount }) {
     if (key === "labels" || key === "density" || key === "iconStyle") renderGrid();
   });
 
-  on("ws:progress", ({ buttonId, step, total }) => {
-    const t = buttonId && els.grid.querySelector(`.tile[data-id="${CSS.escape(buttonId)}"]`);
-    if (!t || total < 2) return;
-    t.classList.add("has-progress", "is-running");
-    t.style.setProperty("--p", String(step / total));
-  });
-
   renderTabs();
+  mountPageMarks(tabHosts);
   layoutGrid();
   renderGrid({ enter: true });
 }

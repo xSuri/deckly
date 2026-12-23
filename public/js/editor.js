@@ -14,6 +14,7 @@ import { testAction, SERVER_TYPES } from "./run.js";
 import {
   appIdFromTarget, ACTION_TYPES, TYPE_ORDER, TEMPLATES, TEMPLATE_CATEGORIES, COLORS, WIDGETS,
   defaultAction, describeAction, plainName, actionIcon, accentVar, validateAction, isDangerous, parseSize, sizeLabel, smartDeviceIcon, typeArt,
+  contentsText,
 } from "./action-types.js";
 import { addButton, updateButton, addPage, updatePage, deletePage, movePage } from "./mutations.js";
 import { galleryPicker, exportPage, importPageFile } from "./gallery.js";
@@ -580,7 +581,7 @@ export function openPageDialog(pageId) {
   };
   const dlg = openDialog({
     title: tr("Strona"),
-    subtitle: `${page.buttons.length} ${plural(page.buttons.length, "przycisk", "przyciski", "przycisków")}`,
+    subtitle: contentsText(page.buttons),
     icon: pageIconName(page),
     size: "sm",
     body: [

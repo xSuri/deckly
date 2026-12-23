@@ -1276,7 +1276,6 @@
  "Szybka akcja": "Schnellaktion",
  "strona {0}": "Seite {0}",
  "Przejdź do: {0}": "Gehe zu: {0}",
- "{0} przycisków": "{0} Buttons",
  "Polecenia": "Befehle",
  "Ostatnio": "Zuletzt",
  "Nic nie znaleziono": "Nichts gefunden",
@@ -2417,5 +2416,9 @@
  "Zainstaluj wersję {0}": "Version {0} installieren",
  "Ostatnia próba się nie udała. {0}": "Der letzte Versuch hat nicht geklappt. {0}",
  "Deckly {0} jest gotowy": "Deckly {0} ist bereit",
- "Wersja {0} nie wystartowała. Działa dalej {1}.": "Version {0} ist nicht gestartet. {1} läuft weiter."
+ "Wersja {0} nie wystartowała. Działa dalej {1}.": "Version {0} ist nicht gestartet. {1} läuft weiter.",
+ "Nie udało się przełączyć": "Wechseln hat nicht geklappt",
+ "Pokaż okno tej sesji na komputerze": "Fenster dieser Sitzung auf dem Computer zeigen",
+ "jeszcze {0}": "{0} weitere",
+ "Sesje: {0}": "Sitzungen: {0}"
 }

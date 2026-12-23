@@ -545,6 +545,8 @@ test("Timers: start, przedłużenie, anulowanie, limity", async () => {
   assert.equal(t.cancel(a.id), true);
   assert.equal(t.cancel(a.id), false);
   assert.equal(t.start({ seconds: 5, then: "rm -rf" }).then, "none");
+  assert.equal(t.start({ seconds: 5, from: "b-1" }).from, "b-1");
+  assert.equal("from" in t.start({ seconds: 5, from: "../x" }), false);
   t.stopAll();
 
   let now = 1000;
@@ -556,6 +558,25 @@ test("Timers: start, przedłużenie, anulowanie, limity", async () => {
   assert.equal(done[0].id, b.id);
   assert.equal(done[0]._timer, undefined);
   assert.deepEqual(t2.list(), []);
+});
+
+test("Preset: postęp wskazuje krok, który się nie udał, a minutnik wie, z którego przycisku ruszył", async () => {
+  const { execute } = require("../actions");
+  const { Timers } = require("../lib/timers");
+  const timers = new Timers();
+  const seen = [];
+  const ctx = { timers, buttonId: "b-7", onStep: (...step) => seen.push(step) };
+  const timer = { action: { type: "timer", minutes: 1, then: "none" } };
+  await execute({ type: "macro", steps: [timer, timer] }, ctx);
+  assert.deepEqual(seen, [[0, 2], [1, 2], [2, 2]]);
+  assert.deepEqual(timers.list().map((t) => t.from), ["b-7", "b-7"]);
+  timers.stopAll();
+  seen.length = 0;
+  timers.start = () => {
+    throw new Error("nie teraz");
+  };
+  await assert.rejects(execute({ type: "macro", steps: [timer, timer] }, ctx), /Krok 1: nie teraz/);
+  assert.deepEqual(seen, [[0, 2], [0, 2, true]]);
 });
 
 test("Timers: minutnik, którego czas minął podczas uśpienia komputera, jest spóźniony", (t) => {
