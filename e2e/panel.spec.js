@@ -1,6 +1,6 @@
 "use strict";
 
-const { assert, call, editConfig, openSettings, panelTest, topDialog } = require("./harness");
+const { assert, call, editConfig, openSettings, panelTest, topDialog, waitForActions } = require("./harness");
 
 const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex", "github", "focus"];
 const WHEN = [
@@ -44,7 +44,7 @@ panelTest(
     const { page, actions } = await open();
     await page.locator(".tile[data-id='b-test']").click();
     await page.waitForTimeout(400);
-    assert.equal(actions.length, 1);
+    await waitForActions(actions, 1);
     assert.equal(actions[0].buttonId, "b-test");
     assert.deepEqual(actions[0].action, mediaButton.action);
   },
