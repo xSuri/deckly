@@ -20,6 +20,7 @@ const { DevServers } = require("./lib/devservers");
 const { Projects } = require("./lib/projects");
 const { ClaudeAgents } = require("./lib/claude");
 const { CodexAgents } = require("./lib/codex");
+const { GitHub } = require("./lib/github");
 const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
@@ -610,6 +611,21 @@ api.post("/codex", async (req, res) => {
   setCodex(next, next.on && !was.on && taskbarPrefs().claude ? { codex: true } : null);
   await codex.poll();
   res.json({ ok: true, ...codex.snapshot() });
+});
+
+api.get("/github", async (req, res) => {
+  if (github.on && !github.data) await github.read();
+  res.json({ ok: true, ...github.snapshot() });
+});
+
+api.post("/github", async (req, res) => {
+  if (overLimit(req, res)) return;
+  const was = githubPrefs();
+  const pick = (key) => (typeof req.body?.[key] === "boolean" ? req.body[key] : was[key]);
+  saveSettings({ github: { on: pick("on"), notify: pick("notify") } });
+  if (github.on !== was.on) await github.toggled();
+  else if (req.body?.refresh === true) await github.read();
+  res.json({ ok: true, ...github.snapshot() });
 });
 
 function setCodex(next, bar = null) {
@@ -1359,12 +1375,13 @@ wss.on("connection", (ws, req) => {
     else if (msg && msg.type === "viz" && ws.pingLimiter.take("viz")) viz.want(ws, msg.on === true);
   });
   if (role === "admin") services.poll().catch(() => {});
-  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
+  const snap = { ...liveFor(role), presets: presets.list(), services: services.snapshot(), claude: claude.snapshot(), codex: codex.snapshot(), github: github.snapshot(), notices, viz: viz.available, update: appUpdate.snapshot() };
   if (role === "guest") {
     delete snap.viz;
     delete snap.update;
     delete snap.claude;
     delete snap.codex;
+    delete snap.github;
     delete snap.notices;
     delete snap.presets;
     delete snap.services;
@@ -1872,6 +1889,25 @@ const codex = new CodexAgents({
 });
 codex.start();
 
+const githubPrefs = () => ({ on: config.settings?.github?.on === true, notify: config.settings?.github?.notify === true });
+const github = new GitHub({
+  broadcast,
+  enabled: () => githubPrefs().on,
+  notify: () => githubPrefs().notify,
+  wanted: () => [...wss.clients].some((c) => c.readyState === 1 && c.role === "admin"),
+  onEvent: githubNotice,
+});
+github.start();
+
+function githubNotice({ kind, pull }) {
+  if (!githubPrefs().notify) return;
+  const where = `${pull.repo.split("/").pop()} #${pull.number}`;
+  if (kind === "review") return pushNotice({ kind: "github-review", icon: "eye", title: tr("Ktoś prosi Cię o sprawdzenie zmian"), text: `${where}: ${pull.title}` });
+  const failed = pull.checks.failed.join(", ");
+  if (kind === "ok") return pushNotice({ kind: "github-ok", icon: "circle-check", title: tr("Testy na GitHubie przeszły"), text: `${where}: ${pull.title}` });
+  return pushNotice({ kind: "github-fail", icon: "circle-x", title: tr("Testy na GitHubie nie przeszły"), text: failed ? `${where}: ${failed}` : `${where}: ${pull.title}` });
+}
+
 function agentWatched(agent) {
   return [...wss.clients].some((c) => c.readyState === 1 && c.role === "admin") || onTaskbar(agent) || push.list().length > 0;
 }
@@ -2116,6 +2152,7 @@ function stopAll() {
   gpu.stop();
   viz.stop();
   codex.stop();
+  github.stop();
   secure.stop();
   devices.flush();
 }

@@ -4,7 +4,7 @@ import { state, setPref, isGuest } from "./state.js";
 import { toast } from "./ui/toast.js";
 import { openPopover } from "./ui/popover.js";
 import { openAgent } from "./agents.js";
-import { openTaskWindow } from "./lazy.js";
+import { openGithub, openTaskWindow } from "./lazy.js";
 import { tr } from "./i18n.js";
 
 const ICONS = new Set(["bell", "bot", "check", "thermometer", "clock", "shield", "triangle-alert"]);
@@ -36,7 +36,7 @@ export function setNotices(list) {
 }
 
 const openSecurity = () => import("./settings.js").then((m) => m.openSettings("security"));
-const openerOf = (n) => (agentOf(n) ? () => openAgent(agentOf(n)) : n.kind === "pin" ? openSecurity : n.kind === "task" && n.task ? () => openTaskWindow({ id: n.task }) : null);
+const openerOf = (n) => (agentOf(n) ? () => openAgent(agentOf(n)) : n.kind === "pin" ? openSecurity : /^github-/.test(n.kind) ? () => openGithub() : n.kind === "task" && n.task ? () => openTaskWindow({ id: n.task }) : null);
 const openLabel = (n) => (n.kind === "pin" ? tr("Ustaw PIN") : n.kind === "task" ? tr("Pokaż wynik") : tr("Pokaż"));
 const agentOf = (n) => /^(claude|codex)-/.exec(n.kind || "")?.[1] || "";
 

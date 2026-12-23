@@ -79,6 +79,7 @@ export const WIDGETS = [
   { value: "projects", label: tr("Projekty"), icon: "folder-open", desc: tr("Ostatnie foldery z VS Code z gałęzią Git i liczbą zmian; terminal i Claude Code w folderze"), size: "2x2", color: "blue" },
   { value: "claude", label: "Claude", icon: "bot", desc: tr("Limity Claude Code (5 godzin i tydzień) i sesje: co pracuje, co czeka na Ciebie"), size: "2x2", color: "orange" },
   { value: "codex", label: "Codex", icon: "bot", desc: tr("Limity ChatGPT i sesje Codexa: co pracuje, co czeka na Ciebie"), size: "2x2", color: "violet" },
+  { value: "github", label: "GitHub", icon: "git-pull-request", desc: tr("Twoje PR-y, wyniki testów i prośby o sprawdzenie. Dotknięcie otwiera stronę na komputerze"), size: "2x2", color: "violet" },
 ].filter((w) => canDo({ type: "widget", widget: w.value }));
 
 export const AUDIO_OPS = [
@@ -810,6 +811,7 @@ const ALL_TEMPLATES = [
   T(tr("Programista"), tr("Projekty z VS Code"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
   T(tr("Programista"), tr("Claude: limity i sesje"), "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
   T(tr("Programista"), tr("Codex: limity i sesje"), "bot", "violet", { type: "widget", widget: "codex" }, { size: "2x2" }),
+  T(tr("Programista"), tr("GitHub: PR-y i testy"), "git-pull-request", "violet", { type: "widget", widget: "github" }, { size: "2x2" }),
   T(tr("Programista"), "PostgreSQL", "database", "blue", { type: "service", name: "postgres", op: "toggle" }),
   T(tr("Programista"), "localhost:3000", "globe", "blue", { type: "open", target: "http://localhost:3000" }),
   T(tr("Programista"), tr("Kontenery Docker"), "boxes", "blue", { type: "terminal", shell: "auto", window: "tab", command: "docker ps", run: true }),
@@ -840,6 +842,7 @@ const ALL_TEMPLATES = [
   T(tr("Widżety"), tr("Projekty"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
   T(tr("Widżety"), "Claude", "bot", "orange", { type: "widget", widget: "claude" }, { size: "2x2" }),
   T(tr("Widżety"), "Codex", "bot", "violet", { type: "widget", widget: "codex" }, { size: "2x2" }),
+  T(tr("Widżety"), "GitHub", "git-pull-request", "violet", { type: "widget", widget: "github" }, { size: "2x2" }),
 
   T(tr("Dźwięk i narzędzia"), tr("Mikrofon"), "mic", "rose", { type: "audio", op: "mic", mode: "toggle" }),
   T(tr("Dźwięk i narzędzia"), tr("Następne wyjście"), "headphones", "blue", { type: "audio", op: "cycle" }),

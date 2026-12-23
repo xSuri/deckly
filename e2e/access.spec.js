@@ -4,11 +4,11 @@ const { source } = require("axe-core");
 const { assert, openSettings, panelTest } = require("./harness");
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa", "best-practice"];
-const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex"];
+const WIDGETS = ["nowplaying", "volume", "clock", "stats", "mixer", "timer", "devservers", "projects", "claude", "codex", "github"];
 const WINDOWS = [
   ["connect", "openConnect"], ["mixer", "openMixer"], ["palette", "openPalette"], ["schedules", "openSchedules"], ["timers", "openTimers"], ["history", "openHistory"],
   ["agents", "openAgent"], ["sysmon", "openSysMonitor"], ["clipboard", "openClipboard"], ["apps", "openAppPicker"], ["editor", "openNewPageDialog"], ["diagnostics", "openDiagnostics"], ["update", "openUpdate"],
-  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
+  ["projects", "openProjects"], ["hold-editor", "openHoldEditor"], ["task-window", "openTaskWindow", { id: "none" }], ["github", "openGithub"], ["ask-values", "askValues", { action: { type: "task", command: "git switch {x}" } }],
 ];
 const DEVICES = [
   ["a computer", "dark", { viewport: { width: 1280, height: 800 } }],
