@@ -5,6 +5,7 @@ const { validateAction, ADMIN_SYSTEM_KEYS } = require("./lib/validate");
 const { runService } = require("./lib/services");
 const { processCandidates, closableProcesses } = require("./lib/procs");
 const { TuyaCloud } = require("./lib/tuya");
+const { fillAction } = require("./lib/ask");
 const { SMARTHOME_PATH } = require("./lib/config");
 const { tr, plural } = require("./lib/i18n");
 
@@ -15,6 +16,21 @@ const pc = computer;
 const unsupported = () => Object.assign(new Error(tr("Ta akcja nie działa na tym komputerze")), { status: 409 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const PLACE_TRIES = 8;
+
+async function placeWindow({ app = "", name = "", place }) {
+  if (!pc.can.layout) throw unsupported();
+  let done = await pc.windows.place(app, place);
+  for (let i = 1; app && done === "none" && i < PLACE_TRIES; i++) {
+    await sleep(500);
+    done = await pc.windows.place(app, place);
+  }
+  if (done === "ok") return "OK";
+  if (done === "single") throw new Error(tr("Komputer ma tylko jeden ekran"));
+  if (done === "denied") throw new Error(tr("Windows nie pozwolił przesunąć tego okna. Tak jest z programami uruchomionymi jako administrator"));
+  throw new Error(app ? tr`${name || app}: nie ma otwartego okna` : tr("Nie ma okna, które można przesunąć"));
+}
 
 async function closeProgram(action) {
   const names = closableProcesses(action.target);
@@ -110,6 +126,15 @@ async function run(action, ctx) {
     case "terminal":
       return pc.terminal(action);
 
+    case "task": {
+      if (!ctx.tasks) throw new Error(tr("Polecenia z wynikiem działają tylko w panelu"));
+      await ctx.tasks(action);
+      return tr("Uruchomiono");
+    }
+
+    case "layout":
+      return placeWindow(action);
+
     case "system": {
       const svc = ADMIN_SYSTEM_KEYS[action.key];
       if (svc && !pc.can.admin) throw unsupported();
@@ -139,6 +164,7 @@ async function run(action, ctx) {
         try {
           await run(step.action, ctx);
         } catch (err) {
+          ctx.onStep?.(i, total, true);
           throw new Error(tr`Krok ${i + 1}: ${err.message}`);
         }
         if (step.delay) await sleep(step.delay);
@@ -155,7 +181,7 @@ async function run(action, ctx) {
 
     case "timer": {
       if (!ctx.timers) throw new Error(tr("Minutnik jest niedostępny"));
-      const t = ctx.timers.start({ minutes: action.minutes, then: action.then, button: action.button, label: action.label, source: ctx.source || tr("przycisk") });
+      const t = ctx.timers.start({ minutes: action.minutes, then: action.then, button: action.button, label: action.label, source: ctx.source || tr("przycisk"), from: ctx.buttonId });
       ctx.startedTimers?.push({ id: t.id, minutes: t.minutes, label: t.label });
       return tr`Minutnik: ${t.minutes} min`;
     }
@@ -171,7 +197,7 @@ async function run(action, ctx) {
 }
 
 async function execute(rawAction, ctx = {}) {
-  const action = validateAction(rawAction);
+  const action = fillAction(validateAction(rawAction), ctx.values);
   return run(action, ctx);
 }
 

@@ -2,7 +2,7 @@ import { h, icon, fuzzy, fold, isNarrow } from "./utils.js";
 import { viewPages, allButtons } from "./state.js";
 import { openDialog } from "./ui/dialog.js";
 import { runButton } from "./run.js";
-import { describeAction, accentVar } from "./action-types.js";
+import { describeAction, accentVar, contentsText } from "./action-types.js";
 import { buttonIconName, pageIconName } from "./glyphs.js";
 import { tr } from "./i18n.js";
 
@@ -86,7 +86,7 @@ export function openPalette({ keyboard = false } = {}) {
       const score = fuzzy(q, tr`strona ${p.name}`);
       if (score <= 0) return;
       const key = `p:${p.id}`;
-      out.push({ key, score: score - 5 + (q ? usageBonus(usage[key]) : 0), group: tr("Strony"), label: tr`Przejdź do: ${p.name}`, sub: tr`${p.buttons.length} przycisków`, iconNode: icon(pageIconName(p)), run: () => commands.find((c) => c.id === "goto")?.run(i) });
+      out.push({ key, score: score - 5 + (q ? usageBonus(usage[key]) : 0), group: tr("Strony"), label: tr`Przejdź do: ${p.name}`, sub: contentsText(p.buttons), iconNode: icon(pageIconName(p)), run: () => commands.find((c) => c.id === "goto")?.run(i) });
     });
     for (const c of commands) {
       if (c.hidden || c.parse) continue;

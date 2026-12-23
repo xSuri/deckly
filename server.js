@@ -24,6 +24,9 @@ const { ServiceStates } = require("./lib/services");
 const { AudioViz } = require("./lib/audioviz");
 const sec = require("./lib/security");
 const { Timers } = require("./lib/timers");
+const { Tasks } = require("./lib/tasks");
+const { ClipLog } = require("./lib/cliplog");
+const { wants: asksFirst } = require("./lib/ask");
 const { runningButtonIds } = require("./lib/procs");
 const { createScheduler } = require("./lib/scheduler");
 const { Live } = require("./lib/live");
@@ -183,10 +186,13 @@ function record(entry) {
 }
 
 let inflight = 0;
-async function runAndRecord({ action, label, emoji, icon, color, buttonId, source, quiet = false, client = "", device = "" }) {
+async function runAndRecord({ action, label, emoji, icon, color, buttonId, source, quiet = false, client = "", device = "", values = null }) {
   const started = Date.now();
   const ctx = {
-    onStep: (step, total) => broadcast({ type: "progress", buttonId, step, total }),
+    values,
+    tasks: (task) => tasks.start({ id: buttonId || "test", action: task, label, meta: { emoji, icon, color, buttonId, source, notify: task.notify === true } }),
+    onStep: (step, total, failed = false) => broadcast({ type: "progress", buttonId, step, total, ...(failed && { failed }) }),
+    buttonId,
     timers,
     source,
     startedTimers: [],
@@ -209,7 +215,7 @@ async function runAndRecord({ action, label, emoji, icon, color, buttonId, sourc
       const name = findButton(buttonId)?.label || label;
       setTimeout(() => presets.after(snap, { label: name, timers: ctx.startedTimers }).catch(() => {}), 700);
     }
-    const entry = quiet
+    const entry = quiet || action?.type === "task"
       ? { ms: Date.now() - started }
       : record({ label, emoji, icon, color, buttonId, source, type: action?.type, ok: true, result, ms: Date.now() - started, ...who });
     if (["media", "volume", "macro", "audio"].includes(action?.type)) live.poke(action?.type === "media" ? 200 : 350);
@@ -235,6 +241,22 @@ const timers = new Timers({
   onChange: (list) => broadcast({ type: "timers", now: Date.now(), timers: list }),
   onDone: (t) => timerDone(t),
 });
+
+const tasks = new Tasks({
+  launch: (action) => pc.task(action),
+  onChange: (task) => broadcast({ type: "task", task }),
+  onDone: taskDone,
+});
+
+function taskDone({ id, state, ms, code, label, last, meta: { notify, ...meta } }) {
+  const ok = state === "ok";
+  const took = fmt.duration(ms);
+  const text = ok ? tr`Gotowe w ${took}` : state === "stop" ? tr`Zatrzymane po ${took}` : code === null ? tr`Przerwane po ${took}` : tr`Kod ${code} po ${took}`;
+  record({ label, ...meta, type: "task", ok, ...(ok ? { result: text } : { error: last && state === "fail" ? `${text}: ${last.slice(0, 160)}` : text }), ms });
+  if (notify && state !== "stop") pushNotice({ kind: "task", task: id, icon: ok ? "circle-check" : "circle-x", title: ok ? tr`${label}: gotowe` : tr`${label}: błąd`, text });
+}
+
+const clipLog = new ClipLog({ peek: (seen) => pc.clipboard.peek(seen), on: () => pc.can.cliplog && config.settings?.clipHistory === true });
 
 const TIMER_ACTIONS = {
   pause: { type: "media", key: "pause" },
@@ -521,6 +543,7 @@ api.post("/action", async (req, res) => {
     quiet: body.quiet === true && action?.type === "volume" && action?.key === "set",
     client: /^[\w-]{1,40}$/.test(String(body.client || "")) ? String(body.client) : "",
     device: ["phone", "tablet", "desktop"].includes(body.device) ? body.device : "",
+    values: req.role !== "guest" && body.values && typeof body.values === "object" ? body.values : null,
   });
   const guest = req.role === "guest";
   if (out.ok) return res.json({ ok: true, ...(guest ? {} : { result: out.result }), ms: out.entry.ms });
@@ -817,6 +840,49 @@ api.post("/audio", async (req, res) => {
   }
 });
 
+api.get("/projects/branches", async (req, res) => {
+  if (overLimit(req, res, MANY_ACTIONS)) return;
+  try {
+    res.json({ ok: true, branches: await projects.branches(req.query.id) });
+  } catch (err) {
+    res.status(err.status || 500).json({ ok: false, error: (err.status && err.message) || tr("Nie udało się odczytać gałęzi") });
+  }
+});
+
+const GIT_RECORD = { fetch: ["refresh-cw", N("Git, sprawdzenie zmian")], pull: ["download", N("Git, pobranie zmian")], push: ["upload", N("Git, wysłanie zmian")], switch: ["git-branch", N("Git, zmiana gałęzi")] };
+
+api.post("/projects/git", async (req, res) => {
+  if (overLimit(req, res, MANY_ACTIONS)) return;
+  const { id, op, branch } = req.body || {};
+  const started = Date.now();
+  const [icon, title] = GIT_RECORD[op] || [];
+  const note = (more) => icon && record({ label: tr(title), icon, color: "blue", source: "panel", type: "git", ms: Date.now() - started, ...more });
+  inflight += 1;
+  try {
+    const { name, result, git } = await projects.gitDo(id, String(op || ""), String(branch || ""));
+    note({ ok: true, result: [name, result].filter(Boolean).join(", ") });
+    res.json({ ok: true, git });
+  } catch (err) {
+    const error = (err.status && err.message) || tr("Git zakończył się błędem");
+    note({ ok: false, error });
+    res.status(err.status || 500).json({ ok: false, error });
+  } finally {
+    inflight -= 1;
+  }
+});
+
+api.get("/tasks/:id", (req, res) => {
+  const task = tasks.output(String(req.params.id));
+  if (!task) return res.status(404).json({ ok: false, error: tr("Nie ma już wyniku tego polecenia") });
+  res.json({ ok: true, now: Date.now(), task });
+});
+
+api.delete("/tasks/:id", (req, res) => {
+  if (overLimit(req, res, MANY_ACTIONS)) return;
+  if (!tasks.stop(String(req.params.id))) return res.status(404).json({ ok: false, error: tr("To polecenie już się skończyło") });
+  res.json({ ok: true });
+});
+
 const CLIP_MAX = 20000;
 
 api.get("/clipboard", async (req, res) => {
@@ -838,6 +904,35 @@ api.post("/clipboard", async (req, res) => {
   } catch (err) {
     res.status(503).json({ ok: false, error: tr`Nie udało się zapisać schowka (${err.message})` });
   }
+});
+
+const clipState = () => ({ ok: true, on: config.settings?.clipHistory === true, items: clipLog.list() });
+const noClipLog = (res) => !pc.can.cliplog && res.status(409).json({ ok: false, error: tr("Historia schowka nie działa na tym komputerze") });
+const clipGone = (res) => res.status(404).json({ ok: false, error: tr("Tego tekstu nie ma już w historii") });
+
+api.get("/clipboard/history", (req, res) => noClipLog(res) || res.json(clipState()));
+
+api.post("/clipboard/history", (req, res) => {
+  if (noClipLog(res) || overLimit(req, res)) return;
+  saveSettings({ clipHistory: req.body?.on === true });
+  clipLog.apply();
+  res.json(clipState());
+});
+
+api.get("/clipboard/history/:id", (req, res) => {
+  const text = clipLog.text(String(req.params.id));
+  if (text === null) return clipGone(res);
+  res.json({ ok: true, text });
+});
+
+api.delete("/clipboard/history", (req, res) => {
+  clipLog.clear();
+  res.json(clipState());
+});
+
+api.delete("/clipboard/history/:id", (req, res) => {
+  if (!clipLog.remove(String(req.params.id))) return clipGone(res);
+  res.json(clipState());
 });
 
 api.get("/timers", (req, res) => res.json({ ok: true, now: Date.now(), timers: timers.list() }));
@@ -1275,7 +1370,7 @@ wss.on("connection", (ws, req) => {
     delete snap.services;
   }
   const device = ws.deviceId ? devices.view(devices.get(ws.deviceId), true) : null;
-  ws.send(JSON.stringify({ type: "hello", ...snap, ...configFor(role), timers: timers.list(), role, device, version: pkg.version, build: updater?.build || pkg.version, lang: lang() }));
+  ws.send(JSON.stringify({ type: "hello", ...snap, ...configFor(role), timers: timers.list(), tasks: role === "guest" ? tasks.list().filter((task) => forGuest({ type: "task", task })) : tasks.list(), role, device, version: pkg.version, build: updater?.build || pkg.version, lang: lang() }));
 });
 
 function sendAdmins(msg) {
@@ -1380,7 +1475,7 @@ let trayTaskbar = taskbarPrefs().on;
 let quickIds = [];
 function trayQuick() {
   const list = allButtons()
-    .filter((b) => b.tray && !b.confirm && b.action && !CLIENT_ONLY.includes(b.action.type))
+    .filter((b) => b.tray && !b.confirm && b.action && !CLIENT_ONLY.includes(b.action.type) && !asksFirst(b.action))
     .slice(0, 20);
   quickIds = list.map((b) => b.id);
   return list.map((b, i) => ({ id: `quick:${i}`, text: b.label || tr("Przycisk") }));
@@ -1921,7 +2016,7 @@ function agentNotice(agent, { kind, session }) {
 
 function runQuick(id) {
   const b = id && findButton(id);
-  if (!b?.tray || b.confirm || !b.action || CLIENT_ONLY.includes(b.action.type)) return;
+  if (!b?.tray || b.confirm || !b.action || CLIENT_ONLY.includes(b.action.type) || asksFirst(b.action)) return;
   runAndRecord({ action: b.action, label: b.label || tr("Szybka akcja"), emoji: b.emoji, icon: b.icon, color: b.color, buttonId: b.id, source: "menu ikony" })
     .then((r) => !r.ok && host?.notify(b.label || "Deckly", r.error))
     .catch(() => {});
@@ -1947,10 +2042,10 @@ function restartWhenIdle(files) {
     return;
   }
   clearTimeout(restartWait);
-  const busy = inflight > 0 ? "akcja" : timers.list().length ? "minutnik" : "";
+  const busy = inflight > 0 ? "akcja" : tasks.running().length ? "polecenie" : timers.list().length ? "minutnik" : "";
   if (busy) {
     if (!restartWait) console.log(`   ${tr`Jest nowa wersja serwera, uruchomię ponownie, gdy skończy się ${tr(busy)}.`}`);
-    restartWait = setTimeout(() => restartWhenIdle(files), busy === "akcja" ? 2000 : 30000);
+    restartWait = setTimeout(() => restartWhenIdle(files), busy === "minutnik" ? 30000 : 2000);
     return;
   }
   restartWait = null;
@@ -2016,6 +2111,8 @@ function stopAll() {
   clearTimeout(restartWait);
   pc.stop();
   timers.stopAll();
+  tasks.stopAll();
+  clipLog.stop();
   gpu.stop();
   viz.stop();
   codex.stop();
@@ -2065,6 +2162,7 @@ function onListening() {
   live.start();
   scheduler.start();
   automations.start();
+  clipLog.apply();
   updater?.start();
   appUpdate.start();
   if (host) startTray();

@@ -12,7 +12,7 @@ import { initIconFx } from "./ui/icon-fx.js";
 import { initAppWindow } from "./app-window.js";
 import { initCalm } from "./ui/calm.js";
 import { mountDeck, setEditing, goToPage, settleGrid } from "./deck.js";
-import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp } from "./lazy.js";
+import { openButtonEditor, openNewPageDialog, openSettings, initPushBadge, openHistory, openOnboarding, maybeTour, openTour, openAppPicker, openClipboard, openTouchpad, openSceneDialog, warmUp, loadWindow } from "./lazy.js";
 import { openPalette, setCommands } from "./palette.js";
 import { openSchedules } from "./schedules.js";
 import { askPin, pinOpen, waitForPin } from "./pin.js";
@@ -23,6 +23,7 @@ import { fmtBytes } from "./charts.js";
 import { initAmbient } from "./ambient.js";
 import { mountTimers, openTimers, startTimer } from "./timers.js";
 import { openMixer } from "./mixer.js";
+import { openProjects } from "./projects.js";
 import { watchRest, openRest } from "./rest.js";
 import { morphOpen, morphSide } from "./morph.js";
 import { setMic } from "./audio.js";
@@ -32,6 +33,7 @@ import { runButton } from "./run.js";
 import { openConnect } from "./connect.js";
 import { staleLang } from "./lang-choice.js";
 import { mountPresets } from "./presets.js";
+import { mountTasks } from "./tasks.js";
 import { mountAutoPage } from "./autopage.js";
 import { createQuickPanel } from "./quick.js";
 import { mountSysFlip } from "./side-sys.js";
@@ -609,13 +611,21 @@ function wireLive() {
   });
   on("panel-name", paintName);
 
-  const TOOL_OPEN = { touchpad: openTouchpad, clipboard: openClipboard, timer: () => openTimers(), mixer: openMixer, scene: openSceneDialog };
-  on("open-tool", ({ tool }) => {
+  const TOOL_OPEN = {
+    touchpad: () => loadWindow("touchpad", "openTouchpad"),
+    clipboard: () => loadWindow("clipboard", "openClipboard"),
+    timer: () => openTimers,
+    mixer: () => openMixer,
+    projects: () => openProjects,
+  };
+  on("open-tool", async ({ tool, from }) => {
     if (isGuest()) {
       toast(tr("Tryb gościa: to narzędzie jest niedostępne"), { type: "err", icon: "user" });
       return;
     }
-    TOOL_OPEN[tool]?.();
+    if (tool === "scene") return openSceneDialog();
+    const open = await TOOL_OPEN[tool]?.();
+    if (open) morphOpen(from, "tile-morph", (how) => open(how), (ctrl) => ctrl.panel);
   });
 }
 
@@ -837,6 +847,7 @@ function registerCommands() {
     { label: tr("Mikrofon: włącz lub wycisz"), icon: "mic", keywords: tr("mute mikrofon rozmowa"), run: () => setMic("toggle") },
     { label: tr("Touchpad i klawiatura"), icon: "mouse-pointer-2", keywords: tr("myszka kursor pisanie sterowanie pilot"), run: () => openTouchpad() },
     { label: tr("Schowek"), icon: "clipboard", keywords: tr("kopiuj wklej tekst link telefon"), run: () => openClipboard() },
+    { label: tr("Wybór projektu"), icon: "folder-open", keywords: tr("projekty git gałąź pull push repozytorium"), run: () => openProjects() },
     { label: tr("Minutniki"), icon: "timer", keywords: tr("odliczanie stoper alarm czas"), run: () => openTimers() },
     { label: tr("Wyłącznik czasowy muzyki"), icon: "moon-star", keywords: tr("sen zasypianie pauza stop"), run: () => openTimers({ then: "pause", minutes: 30, label: tr("Wyłącznik") }) },
     { label: tr("Preset z obecnego stanu"), icon: "clapperboard", keywords: tr("scena stan makro preset głośność lampy zapamiętaj"), run: () => openSceneDialog() },
@@ -924,6 +935,7 @@ function openPanel() {
   buildShell();
   wireLive();
   mountPresets();
+  mountTasks();
   mountAutoPage();
   ui.net.start();
   registerCommands();

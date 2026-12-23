@@ -545,6 +545,8 @@ test("Timers: start, przedłużenie, anulowanie, limity", async () => {
   assert.equal(t.cancel(a.id), true);
   assert.equal(t.cancel(a.id), false);
   assert.equal(t.start({ seconds: 5, then: "rm -rf" }).then, "none");
+  assert.equal(t.start({ seconds: 5, from: "b-1" }).from, "b-1");
+  assert.equal("from" in t.start({ seconds: 5, from: "../x" }), false);
   t.stopAll();
 
   let now = 1000;
@@ -556,6 +558,25 @@ test("Timers: start, przedłużenie, anulowanie, limity", async () => {
   assert.equal(done[0].id, b.id);
   assert.equal(done[0]._timer, undefined);
   assert.deepEqual(t2.list(), []);
+});
+
+test("Preset: postęp wskazuje krok, który się nie udał, a minutnik wie, z którego przycisku ruszył", async () => {
+  const { execute } = require("../actions");
+  const { Timers } = require("../lib/timers");
+  const timers = new Timers();
+  const seen = [];
+  const ctx = { timers, buttonId: "b-7", onStep: (...step) => seen.push(step) };
+  const timer = { action: { type: "timer", minutes: 1, then: "none" } };
+  await execute({ type: "macro", steps: [timer, timer] }, ctx);
+  assert.deepEqual(seen, [[0, 2], [1, 2], [2, 2]]);
+  assert.deepEqual(timers.list().map((t) => t.from), ["b-7", "b-7"]);
+  timers.stopAll();
+  seen.length = 0;
+  timers.start = () => {
+    throw new Error("nie teraz");
+  };
+  await assert.rejects(execute({ type: "macro", steps: [timer, timer] }, ctx), /Krok 1: nie teraz/);
+  assert.deepEqual(seen, [[0, 2], [0, 2, true]]);
 });
 
 test("Timers: minutnik, którego czas minął podczas uśpienia komputera, jest spóźniony", (t) => {
@@ -1966,7 +1987,7 @@ test("projekty: folder z adresu VS Code, status git, id bez ścieżki, otwierani
   assert.equal(folderFromUri("vscode-remote://wsl+Ubuntu/home/x"), null, "zdalne foldery pomijamy");
   assert.equal(folderFromUri("file:///%E0%A4%A"), null, "zepsute kodowanie");
   const g = parseGitStatus("# branch.oid abc\n# branch.head feat/x\n# branch.upstream origin/feat/x\n# branch.ab +2 -1\n1 .M N... 100644 100644 100644 a b src/a.js\n2 R. N... 100644 100644 100644 a b R100 n.js\to.js\nu UU N... 1 2 3 4 a b c x.js\n? nowy.txt\n");
-  assert.deepEqual(g, { branch: "feat/x", changes: 4, ahead: 2, behind: 1 });
+  assert.deepEqual(g, { branch: "feat/x", changes: 4, ahead: 2, behind: 1, upstream: true });
   assert.equal(parseGitStatus("# branch.head (detached)\n").branch, "");
   const id = projectId("D:\\CL\\App");
   assert.match(id, /^[0-9a-f]{12}$/);
@@ -3863,4 +3884,127 @@ test("aktualizacja od programu startowego czeka na przycisk, a gość jej nie wi
     host?.destroy();
     pipe.close();
   }
+});
+
+test("pytanie o wartość: nazwy z nawiasów, bezpieczne znaki, tylko w panelu", () => {
+  const { askNames, fillAction } = require("../lib/ask");
+  assert.deepEqual(askNames("git switch {gałąź} {gałąź} {nr 2} ${env} { $_.x }"), ["gałąź", "nr 2"]);
+  const action = validateAction({ type: "terminal", command: "git switch {gałąź}", ask: true });
+  assert.equal(action.ask, true);
+  assert.equal("ask" in validateAction({ type: "terminal", command: "git status", ask: true }), false, "bez miejsca na wartość nie ma pytania");
+  assert.equal(fillAction(action, { "gałąź": " feat/żółw " }).command, "git switch feat/żółw");
+  assert.throws(() => fillAction(action, null), { status: 409 });
+  for (const bad of ["", "x; calc", "x | y", "$(calc)", "`calc`", 'a"b', "a’b", "x\ny", "a%PATH%", "a^b"]) assert.throws(() => fillAction(action, { "gałąź": bad }), { status: 400 }, bad);
+  assert.throws(() => fillAction(action, Object.create({ "gałąź": "main" })), { status: 400 });
+  const text = validateAction({ type: "text", text: "Cześć {imię}!", ask: true });
+  assert.equal(fillAction(text, { "imię": "Ola; \"x\"" }).text, "Cześć Ola; \"x\"!", "tekst to nie polecenie");
+  assert.equal(fillAction(validateAction({ type: "ps", command: "& {Get-Date}" }), null).command, "& {Get-Date}");
+  const macro = validateAction({ type: "macro", steps: [{ action: { type: "ps", command: "echo {x}", ask: true }, delay: 0 }] });
+  assert.equal("ask" in macro.steps[0].action, false);
+});
+
+test("polecenie z wynikiem i układ okna: walidacja, przytrzymanie, gość", () => {
+  assert.deepEqual(validateAction({ type: "task", command: "npm test\n", dir: "D:\\app", notify: true, x: 1 }), { type: "task", command: "npm test", dir: "D:\\app", notify: true });
+  assert.throws(() => validateAction({ type: "task", command: "  " }));
+  assert.throws(() => validateAction({ type: "task", command: "x", dir: "D:\\a|b" }));
+  assert.throws(() => validateAction({ type: "macro", steps: [{ action: { type: "task", command: "x" }, delay: 0 }] }));
+  assert.deepEqual(validateAction({ type: "layout", place: "left", app: "Code.exe", name: "VS Code" }), { type: "layout", place: "left", app: "code", name: "VS Code" });
+  assert.throws(() => validateAction({ type: "layout", place: "obok" }));
+  assert.throws(() => validateAction({ type: "layout", place: "left", app: "x'; calc" }));
+  const button = (id, action, extra = {}) => ({ id, label: id, action, ...extra });
+  const pages = validateConfig({
+    pages: [{
+      id: "p", name: "P",
+      buttons: [
+        button("a", { type: "task", command: "deploy --token x", dir: "D:\\tajne" }, { hold: { type: "open", target: "code" } }),
+        button("b", { type: "terminal", command: "git switch {x}", ask: true }),
+        button("c", { type: "widget", widget: "clock" }, { hold: { type: "open", target: "code" } }),
+        button("d", { type: "timer", minutes: 5, then: "none", ask: true }),
+      ],
+    }],
+  }).pages;
+  assert.deepEqual(pages[0].buttons[0].hold.type, "open");
+  assert.equal("hold" in pages[0].buttons[2], false);
+  assert.throws(() => validateConfig({ pages: [{ id: "p", name: "P", buttons: [button("a", { type: "media", key: "next" }, { hold: { type: "zła" } })] }] }), /przytrzymanie/);
+  const seen = store.guestConfig({ version: 2, settings: {}, pages }).pages[0].buttons;
+  assert.deepEqual(seen.map((b) => b.id), ["a", "c", "d"]);
+  assert.equal("hold" in seen[0], false);
+  assert.doesNotMatch(JSON.stringify(seen), /token|tajne/);
+});
+
+test("polecenia z wynikiem: wiersze bez kolorów, kod błędu, zatrzymanie, limit naraz", async () => {
+  const { EventEmitter } = require("node:events");
+  const { Tasks } = require("../lib/tasks");
+  const jobs = [];
+  const launch = async () => {
+    const child = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), pid: 1 });
+    const job = { child, killed: 0, kill: () => { job.killed += 1; child.emit("close", null); } };
+    jobs.push(job);
+    return job;
+  };
+  const changes = [];
+  const done = [];
+  const tasks = new Tasks({ launch, onChange: (t) => changes.push(t), onDone: (t) => done.push(t) });
+  const start = (id) => tasks.start({ id, action: { type: "task", command: "x" }, label: id, meta: {} });
+  await start("a");
+  jobs[0].child.stdout.emit("data", Buffer.from("\u001b[32mok\u001b[0m 1\r\n10%\r20%\r100%\n"));
+  jobs[0].child.stdout.emit("data", Buffer.from("koniec"));
+  await assert.rejects(start("a"), { status: 409 });
+  jobs[0].child.emit("close", 3);
+  assert.deepEqual([tasks.output("a").state, tasks.output("a").code, tasks.output("a").lines], ["fail", 3, ["ok 1", "100%", "koniec"]]);
+  assert.equal("command" in changes[0], false);
+  assert.equal("lines" in changes.at(-1), false, "treść wyniku nie idzie do wszystkich paneli");
+  await start("b");
+  assert.equal(tasks.stop("b"), true);
+  assert.deepEqual([tasks.output("b").state, jobs[1].killed], ["stop", 1]);
+  for (const id of ["1", "2", "3", "4", "5", "6"]) await start(id);
+  await assert.rejects(start("7"), { status: 429 });
+  tasks.stopAll();
+  assert.equal(tasks.running().length, 0);
+  assert.equal(tasks.stop("a"), false);
+  assert.equal(done[0].last, "koniec");
+});
+
+test("historia schowka: tylko po włączeniu, bez powtórek, znika po wyłączeniu", async () => {
+  const { ClipLog } = require("../lib/cliplog");
+  let on = false;
+  let seq = 1;
+  let text = "sprzed włączenia";
+  let reads = 0;
+  const log = new ClipLog({ peek: async (seen) => ((reads += 1), seen === seq ? { seq, text: null } : { seq, text }), on: () => on, pollMs: 2 });
+  const settle = async () => {
+    const from = reads;
+    while (reads < from + 3) await new Promise((r) => setTimeout(r, 2));
+  };
+  const copy = async (value) => {
+    text = value;
+    seq += 1;
+    await settle();
+  };
+  log.apply();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(reads, 0, "wyłączona historia w ogóle nie czyta schowka");
+  on = true;
+  log.apply();
+  await settle();
+  assert.deepEqual(log.list(), [], "tego, co było w schowku wcześniej, nie zapisujemy");
+  await copy("jeden");
+  await copy("dwa\n  trzy");
+  await copy("jeden");
+  assert.deepEqual(log.list().map((i) => i.preview), ["jeden", "dwa trzy"]);
+  assert.equal(log.text(log.list()[1].id), "dwa\n  trzy");
+  assert.equal(log.remove(log.list()[0].id), true);
+  assert.equal(log.remove("nie-ma"), false);
+  assert.equal(log.text("nie-ma"), null);
+  assert.equal(log.list().length, 1);
+  on = false;
+  log.apply();
+  assert.deepEqual(log.list(), []);
+  log.stop();
+});
+
+test("gałęzie git: lokalne przed zdalnymi, bez powtórek i bez nazw udających przełączniki", () => {
+  const { parseBranches } = require("../lib/projects");
+  const out = parseBranches("refs/heads/main\t*\nrefs/remotes/origin/HEAD\t \nrefs/remotes/origin/main\t \nrefs/remotes/origin/feat/x\t \nrefs/remotes/origin/--upload-pack=x\t \nrefs/heads/fix\t \n");
+  assert.deepEqual(out, [{ name: "main", here: true, remote: false }, { name: "fix", here: false, remote: false }, { name: "feat/x", here: false, remote: true }]);
 });

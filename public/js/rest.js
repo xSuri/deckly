@@ -5,7 +5,7 @@ import { openDialog, dialogOpen } from "./ui/dialog.js";
 import { nextRun } from "./schedules.js";
 import { describeAction } from "./action-types.js";
 import { mediaView } from "./media.js";
-import { timerList, remaining, clockText } from "./timers.js";
+import { timerList, remaining, clockText, timerEnd } from "./timers.js";
 import { playerOpen } from "./player.js";
 import { pinOpen } from "./pin.js";
 import { tr } from "./i18n.js";
@@ -32,9 +32,10 @@ export function openRest() {
   const date = h("div", { class: "rest-date" });
   const sched = h("div", { class: "rest-line", hidden: true });
   const timers = h("div", { class: "rest-line rest-timers", hidden: true });
+  const done = h("div", { class: "rest-line rest-done", role: "status", hidden: true }, icon("alarm-clock"), h("span"));
   const music = h("div", { class: "rest-line rest-music", hidden: true });
   const stats = h("div", { class: "rest-line rest-stats", hidden: true });
-  const stage = h("div", { class: "rest-stage" }, time, date, h("div", { class: "rest-info" }, sched, timers, music, stats));
+  const stage = h("div", { class: "rest-stage" }, time, date, h("div", { class: "rest-info" }, done, sched, timers, music, stats));
   const bg = h("div", { class: "rest-bg", "aria-hidden": "true" });
   const root = h("div", { class: "rest", role: "button", tabindex: "0", "aria-label": tr("Ekran spoczynku. Dotknij, aby wrócić do panelu") }, bg, stage, h("p", { class: "rest-hint", text: tr("Dotknij, aby wrócić") }));
 
@@ -65,6 +66,16 @@ export function openRest() {
     const s = state.live.stats;
     line(stats, "activity", s ? `CPU ${Math.round(s.cpu)}%  ·  RAM ${Math.round(s.ram)}%${s.gpu ? `  ·  GPU ${Math.round(s.gpu.util)}%` : ""}` : "");
   }
+
+  let doneT = 0;
+  const offDone = on("timer-done", (t) => {
+    clearTimeout(doneT);
+    setText(done.lastChild, tr`${t.label || tr("Minutnik")}: czas minął`);
+    done.hidden = false;
+    animate(done, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE.out });
+    timerEnd(stage, { size: Math.min(innerWidth, innerHeight) * 0.62 });
+    doneT = setTimeout(() => (done.hidden = true), 60000);
+  });
 
   let driftT = 0;
   const drift = () => {
@@ -107,6 +118,8 @@ export function openRest() {
     onClose: () => {
       clearInterval(tick);
       clearTimeout(driftT);
+      clearTimeout(doneT);
+      offDone();
       freeScreen();
       open = null;
     },

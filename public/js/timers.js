@@ -111,6 +111,26 @@ function ring() {
   };
 }
 
+export function timerEnd(host, { size = 0, over = null } = {}) {
+  if (reduceMotion() || !host) return Promise.resolve();
+  const r = ring();
+  const wave = h("i", { class: "tm-end-wave" });
+  const el = h("span", { class: "tm-end", "aria-hidden": "true", style: size ? { width: `${size}px`, height: `${size}px` } : null }, wave, r.el);
+  if (over) {
+    const a = host.getBoundingClientRect();
+    const b = over.getBoundingClientRect();
+    const zoom = a.width / host.offsetWidth || 1;
+    el.style.left = `${(b.left + b.width / 2 - a.left) / zoom}px`;
+    el.style.top = `${(b.top + b.height / 2 - a.top) / zoom}px`;
+  }
+  host.append(el);
+  const val = r.el.lastChild;
+  val.animate([{ strokeDashoffset: String(C) }, { strokeDashoffset: "0" }], { duration: 520, easing: EASE.out, fill: "both" });
+  wave.animate([{ transform: "scale(0.92)", opacity: 0 }, { transform: "scale(1)", opacity: 0.9, offset: 0.12 }, { transform: "scale(1.9)", opacity: 0 }], { duration: 1100, delay: 460, easing: EASE.out, fill: "both" });
+  const out = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 320, delay: 1240, easing: "ease-in", fill: "forwards" });
+  return out.finished.catch(() => {}).then(() => el.remove());
+}
+
 export function timerWidget() {
   const r = ring();
   const time = h("b", { class: "tm-time" });
@@ -185,9 +205,17 @@ export function timerWidget() {
     if (list.length > 1) setText(more, `+${list.length - 1}`);
   }
 
+  const onDone = (t) => {
+    const box = face.getBoundingClientRect().height ? face : quick.getBoundingClientRect().height ? quick : miniIdle;
+    const side = Math.min(box.clientHeight, box.clientWidth);
+    el.classList.add("is-done");
+    animate(el, [{ transform: "scale(1)" }, { transform: "scale(1.025)" }, { transform: "scale(1)" }], { duration: 520, delay: 380, easing: EASE.out });
+    timerEnd(el, { size: box === face ? side : clamp(side, 56, 180), over: box }).then(() => el.classList.remove("is-done"));
+  };
+
   const stopModes = sizeModes(el, (w, hgt) => (w < 200 && hgt < 200 ? "mini" : hgt < 190 ? "bar" : "card"));
   paint();
-  const offs = [on("live:timers", paint), onTick(() => cur && paint()), stopModes];
+  const offs = [on("live:timers", paint), on("timer-done", onDone), onTick(() => cur && paint()), stopModes];
   return { el, destroy: () => offs.forEach((f) => f()) };
 }
 
@@ -289,7 +317,7 @@ export function askTimerMinutes({ minutes = 25, label = "", then = "none" } = {}
   });
 }
 
-export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
+export function openTimers({ then = "none", minutes = 10, label = "", instant = false } = {}) {
   let thenV = then;
   let button = "";
 
@@ -367,6 +395,7 @@ export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
   const offs = [on("live:timers", paintList), onTick(paintList)];
   dlg = openDialog({
     title: tr("Minutniki"),
+    instant,
     subtitle: tr("Przeciągnij po tarczy albo wybierz gotowy czas"),
     icon: "timer",
     size: "md",
@@ -375,6 +404,7 @@ export function openTimers({ then = "none", minutes = 10, label = "" } = {}) {
     onClose: () => offs.forEach((f) => f()),
   });
   picker.windUp();
+  return dlg;
 }
 
 export const sleepTimer = () => timerList().find((t) => t.then === "pause");

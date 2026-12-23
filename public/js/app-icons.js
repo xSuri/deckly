@@ -79,6 +79,6 @@ export function appIconEl(src, { size = 96, fallback = "app-window", className =
 export function tileIcon(b) {
   const a = b.action || {};
   if (b.appIcon) return appIconEl({ app: b.appIcon }, { size: 128, fallback: buttonIconName(b), className: "tile-icon is-app" });
-  if (!b.icon && a.type === "media" && a.key === "playpause") return h("span", { class: "tile-icon plate pp", "aria-hidden": "true" }, icon("play"), icon("pause"));
+  if ((!b.icon || b.icon === "play" || b.icon === "pause") && a.type === "media" && a.key === "playpause") return h("span", { class: "tile-icon plate pp", "aria-hidden": "true" }, icon("play"), icon("pause"));
   return h("span", { class: "tile-icon plate", "aria-hidden": "true" }, icon(buttonIconName(b)));
 }

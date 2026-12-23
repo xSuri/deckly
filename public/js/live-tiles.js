@@ -1,9 +1,14 @@
 import { h, icon, animate, EASE, reduceMotion, finePointer } from "./utils.js";
-import { state, on, currentPage, findButton, CLIENT_ID } from "./state.js";
+import { state, on, pages, currentPage, findButton, CLIENT_ID } from "./state.js";
 import { flashTile } from "./run.js";
 import { loadSmartDevices } from "./smarthome.js";
 import { mediaView } from "./media.js";
 import { presetActive } from "./presets.js";
+import { timerList, remaining, clockText } from "./timers.js";
+import { onTick } from "./widget-kit.js";
+import { waitingOn, waitingText } from "./page-marks.js";
+import { showStep, clearSteps } from "./tile-steps.js";
+import { taskOf, taskText } from "./tasks.js";
 import { tr } from "./i18n.js";
 
 let grid = null;
@@ -31,6 +36,16 @@ export function decorateTile(tile, b) {
     tile.prepend(h("span", { class: "tile-glow", "aria-hidden": "true" }));
   } else if (a.type === "media" && a.key === "playpause") {
     tile.dataset.live = "media";
+  } else if (a.type === "volume" && a.key === "mute") {
+    tile.dataset.live = "mute";
+  } else if (a.type === "timer") {
+    tile.dataset.live = "timer";
+  } else if (a.type === "task") {
+    tile.dataset.live = "task";
+    tile.append(h("span", { class: "tile-dot", "aria-hidden": "true" }));
+  } else if (a.type === "page") {
+    tile.dataset.live = "page";
+    tile.dataset.to = a.page;
   } else if (a.type === "macro" && a.restore !== false) {
     tile.dataset.live = "preset";
   } else if (a.type === "service") {
@@ -77,6 +92,24 @@ function paintTile(tile) {
     const playing = Boolean(v?.active && v.playing);
     tile.classList.toggle("is-on", playing);
     setSub(tile, playing ? v.title || tr("Gra") : "", playing ? "accent" : "");
+  } else if (kind === "mute") {
+    const muted = Boolean(state.live.volume?.muted);
+    tile.classList.toggle("is-on", muted);
+    setSub(tile, muted ? tr("Wyciszony") : "", muted ? "alert" : "");
+  } else if (kind === "timer") {
+    const t = timerList().find((x) => x.from === tile.dataset.id);
+    tile.classList.toggle("is-on", Boolean(t));
+    setSub(tile, t ? clockText(remaining(t)) : "", t ? "accent" : "");
+  } else if (kind === "task") {
+    const t = taskOf(tile.dataset.id);
+    tile.classList.toggle("is-running", t?.state === "run");
+    tile.classList.toggle("is-on", t?.state === "run");
+    tile.classList.toggle("is-live", t?.state === "ok" || t?.state === "fail");
+    tile.classList.toggle("is-bad", t?.state === "fail");
+    setSub(tile, taskText(t), { run: "accent", ok: "ok", fail: "alert" }[t?.state] || "");
+  } else if (kind === "page") {
+    const n = waitingOn(pages().find((p) => p.id === tile.dataset.to));
+    setSub(tile, waitingText(n), n ? "alert" : "");
   } else if (kind === "service") {
     const s = state.live.services?.[tile.dataset.service];
     const on = s === "running";
@@ -105,13 +138,23 @@ function paintTile(tile) {
 }
 
 function stopProgress(tile) {
-  tile.classList.remove("is-running", "has-progress");
-  tile.style.removeProperty("--p");
+  tile.classList.remove("is-running");
 }
 
 export function paintLiveTiles() {
   if (!grid) return;
   for (const t of grid.querySelectorAll(".tile[data-live]")) paintTile(t);
+}
+
+function paintKind(kind) {
+  grid?.querySelectorAll(`.tile[data-live="${kind}"]`).forEach(paintTile);
+}
+
+function onProgress({ buttonId, step, total, failed }) {
+  const tile = tileOf(buttonId);
+  if (!tile || total < 2) return;
+  tile.classList.toggle("is-running", !failed && step < total);
+  showStep(tile, findButton(buttonId)?.button?.action?.steps || [], { step, total, failed });
 }
 
 const pageHasLamps = () => (currentPage()?.buttons || []).some((b) => b.action?.type === "smart" && b.action.device);
@@ -177,10 +220,21 @@ function echo(tile, entry) {
 export function mountLiveTiles(gridEl) {
   grid = gridEl;
   on("live:running", paintLiveTiles);
-  on("live:services", () => grid?.querySelectorAll('.tile[data-live="service"]').forEach(paintTile));
+  on("live:services", () => paintKind("service"));
   on("live:mic", paintLiveTiles);
-  on("live:presets", () => grid?.querySelectorAll('.tile[data-live="preset"]').forEach(paintTile));
-  on("live:media", () => grid?.querySelectorAll('.tile[data-live="media"]').forEach(paintTile));
+  on("live:presets", () => paintKind("preset"));
+  on("live:media", () => paintKind("media"));
+  on("live:volume", () => paintKind("mute"));
+  on("live:timers", () => paintKind("timer"));
+  on("live:claude", () => paintKind("page"));
+  on("live:codex", () => paintKind("page"));
+  onTick(() => {
+    paintKind("timer");
+    if (state.live.tasks.some((t) => t.state === "run")) paintKind("task");
+  });
+  on("live:tasks", () => paintKind("task"));
+  on("live:task-done", (t) => t.state !== "stop" && flashTile(tileOf(t.id), t.state === "ok", "task"));
+  on("ws:progress", onProgress);
   on("grid-rendered", () => {
     paintLiveTiles();
     if (pageHasLamps()) pollSmart();
@@ -189,11 +243,16 @@ export function mountLiveTiles(gridEl) {
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && pageHasLamps() && pollSmart());
 
   on("action-done", ({ button }) => smartOptimistic(button?.action));
-  on("ws:hello", () => grid?.querySelectorAll(".tile.has-progress").forEach(stopProgress));
+  on("ws:hello", () =>
+    grid?.querySelectorAll(".tile.has-steps").forEach((tile) => {
+      stopProgress(tile);
+      clearSteps(tile);
+    })
+  );
   on("ws:executed", ({ entry }) => {
     if (!entry?.buttonId) return;
     const tile = tileOf(entry.buttonId);
-    if (!tile) return;
+    if (!tile || entry.type === "task") return;
     stopProgress(tile);
     if (!entry.client && entry.source !== "panel") {
       flashTile(tile, entry.ok, entry.type);

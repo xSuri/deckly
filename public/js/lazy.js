@@ -12,24 +12,24 @@ const LOADERS = {
   touchpad: () => import("./touchpad.js"),
   scenes: () => import("./scenes.js"),
   push: () => import("./push.js"),
+  tasks: () => import("./task-window.js"),
+  ask: () => import("./ask-values.js"),
 };
 
-function call(part, name) {
-  return async (...args) => {
-    let mod;
-    try {
-      mod = await LOADERS[part]();
-    } catch {
-      toast(tr("Nie udało się otworzyć okna"), {
-        type: "err",
-        detail: tr("Sprawdź połączenie z komputerem i odśwież panel."),
-        action: { label: tr("Odśwież"), onClick: () => location.reload() },
-      });
-      return undefined;
-    }
-    return mod[name](...args);
-  };
+export async function loadWindow(part, name) {
+  try {
+    return (await LOADERS[part]())[name];
+  } catch {
+    toast(tr("Nie udało się otworzyć okna"), {
+      type: "err",
+      detail: tr("Sprawdź połączenie z komputerem i odśwież panel."),
+      action: { label: tr("Odśwież"), onClick: () => location.reload() },
+    });
+    return undefined;
+  }
 }
+
+const call = (part, name) => async (...args) => (await loadWindow(part, name))?.(...args);
 
 export const openButtonEditor = call("editor", "openButtonEditor");
 export const openNewPageDialog = call("editor", "openNewPageDialog");
@@ -44,6 +44,8 @@ export const maybeTour = call("tour", "maybeTour");
 export const openClipboard = call("clipboard", "openClipboard");
 export const openTouchpad = call("touchpad", "openTouchpad");
 export const openSceneDialog = call("scenes", "openSceneDialog");
+export const openTaskWindow = call("tasks", "openTaskWindow");
+export const askValues = call("ask", "askValues");
 export const initPushBadge = call("push", "initPushBadge");
 
 export function warmUp(parts) {

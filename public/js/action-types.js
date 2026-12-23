@@ -104,11 +104,28 @@ export const TIMER_THEN = [
   { value: "button", label: tr("Uruchom przycisk"), icon: "mouse-pointer-click" },
 ];
 
+export const PLACES = [
+  { value: "left", label: tr("Lewa połowa"), icon: "panel-left" },
+  { value: "right", label: tr("Prawa połowa"), icon: "panel-right" },
+  { value: "top", label: tr("Górna połowa"), icon: "panel-top" },
+  { value: "bottom", label: tr("Dolna połowa"), icon: "panel-bottom" },
+  { value: "center", label: tr("Na środku"), icon: "app-window" },
+  { value: "max", label: tr("Na cały ekran"), icon: "maximize-2" },
+  { value: "next", label: tr("Na drugi ekran"), icon: "monitor" },
+  { value: "min", label: tr("Schowaj na pasek"), icon: "minus" },
+];
+
+const HOLE = /(\$?)\{([\p{L}\d][\p{L}\d _-]{0,29})\}/gu;
+export const ASK_FIELD = { ps: "command", terminal: "command", task: "command", text: "text" };
+export const askNames = (text) => [...new Set([...String(text || "").matchAll(HOLE)].filter((m) => !m[1]).map((m) => m[2]))].slice(0, 4);
+export const fillHoles = (text, values) => String(text || "").replace(HOLE, (all, code, name) => (code ? all : values[name] || all));
+
 export const TOOLS = [
   { value: "touchpad", label: tr("Touchpad i klawiatura"), icon: "mouse-pointer-2", desc: tr("Steruj kursorem komputera palcem") },
   { value: "clipboard", label: tr("Schowek"), icon: "clipboard", desc: tr("Wyślij tekst lub link na komputer i z powrotem") },
   { value: "timer", label: tr("Nowy minutnik"), icon: "timer", desc: tr("Szybkie odliczanie z akcją na koniec") },
   { value: "mixer", label: tr("Mikser"), icon: "audio-lines", desc: tr("Głośność aplikacji na pełnym ekranie") },
+  { value: "projects", label: tr("Wybór projektu"), icon: "folder-open", desc: tr("Lista projektów z VS Code: otwórz, terminal, Git") },
   { value: "scene", label: tr("Preset z obecnego stanu"), icon: "clapperboard", desc: tr("Obecna głośność, wyjście, światła i programy jako jeden przycisk") },
 ];
 
@@ -137,6 +154,8 @@ export const ACTION_TYPES = {
   tool: { label: tr("Narzędzie"), desc: tr("Touchpad, schowek, preset ze stanu"), icon: "mouse-pointer-2", color: "cyan" },
   page: { label: tr("Przejdź do strony"), desc: tr("Przełącza stronę panelu"), icon: "layers", color: "slate" },
   terminal: { label: "Terminal", desc: onWindows ? tr("PowerShell w folderze z gotowym poleceniem") : tr("Terminal w folderze z gotowym poleceniem"), icon: "terminal", color: "green" },
+  task: { label: tr("Polecenie z wynikiem"), desc: tr("Np. testy albo build: kafelek pokaże, czy się udało i ile trwało"), icon: "list-checks", color: "lime" },
+  layout: { label: tr("Układ okna"), desc: tr("Połowa ekranu, środek, cały ekran, drugi monitor"), icon: "columns-2", color: "violet" },
   ps: { label: onWindows ? tr("PowerShell w tle") : tr("Skrypt w tle"), desc: tr("Skrypt bez okna, wynik w powiadomieniu"), icon: "square-terminal", color: "orange", advanced: true },
 };
 
@@ -147,6 +166,7 @@ export function canDo(a) {
     case "system": return offers("system", a.key);
     case "service": return offers("services", a.name || "");
     case "fans": return can("fans");
+    case "layout": return can("layout");
     case "hotkey":
     case "text": return can("keys");
     case "media": return can("media");
@@ -159,12 +179,12 @@ export function canDo(a) {
 }
 
 const HAS_SERVICES = offers("services", "postgres");
-const offered = (t) => (t !== "fans" || can("fans")) && (t !== "service" || HAS_SERVICES);
+const offered = (t) => (t !== "fans" || can("fans")) && (t !== "service" || HAS_SERVICES) && (t !== "layout" || can("layout"));
 
-export const TYPE_ORDER = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "macro", "widget", "tool", "page", "ps"].filter(offered);
+export const TYPE_ORDER = ["open", "terminal", "task", "service", "media", "volume", "audio", "hotkey", "text", "layout", "system", "fans", "smart", "timer", "macro", "widget", "tool", "page", "ps"].filter(offered);
 const TYPE_ART = new Set(["open", "terminal", "media", "volume", "audio", "hotkey", "text", "system", "smart", "timer", "macro", "widget"]);
 export const typeArt = (t) => (TYPE_ART.has(t) ? `img/types/${t}.png` : null);
-export const MACRO_STEP_TYPES = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "system", "fans", "smart", "timer", "ps"].filter(offered);
+export const MACRO_STEP_TYPES = ["open", "terminal", "service", "media", "volume", "audio", "hotkey", "text", "layout", "system", "fans", "smart", "timer", "ps"].filter(offered);
 
 export const SERVICES = [{ value: "postgres", label: "PostgreSQL", desc: tr("Baza danych"), icon: "database" }];
 export const SERVICE_OPS = [
@@ -347,6 +367,8 @@ export function defaultAction(type) {
     case "widget": return { type, widget: "nowplaying" };
     case "page": return { type, page: "" };
     case "ps": return { type, command: "" };
+    case "task": return { type, command: "" };
+    case "layout": return { type, place: "left" };
     case "terminal": return { type, shell: "auto", window: "tab", command: "", run: false };
     default: return { type: "open", target: "" };
   }
@@ -419,6 +441,11 @@ export function describeAction(a, { pageName } = {}) {
     }
     case "tool": return find(TOOLS, a.tool)?.label || tr("Narzędzie");
     case "widget": return tr`Widżet: ${find(WIDGETS, a.widget)?.label || ""}`;
+    case "task": return tr`Polecenie: ${firstLine(a.command).slice(0, 40)}`;
+    case "layout": {
+      const place = find(PLACES, a.place)?.label || tr("Układ okna");
+      return a.app ? `${a.name || a.app}: ${lowerFirst(place)}` : tr`Okno: ${lowerFirst(place)}`;
+    }
     case "page": return tr`Strona: ${pageName?.(a.page) || "?"}`;
     case "ps": return onWindows ? `PowerShell: ${firstLine(a.command).slice(0, 40)}` : tr`Skrypt: ${firstLine(a.command).slice(0, 40)}`;
     case "terminal": {
@@ -432,7 +459,7 @@ export function describeAction(a, { pageName } = {}) {
   }
 }
 
-const HEADS = [tr`Uruchom: ${""}`, tr`Tekst: ${""}${""}`, tr`Strona: ${""}`, tr`Skrypt: ${""}`, "PowerShell: "];
+const HEADS = [tr`Uruchom: ${""}`, tr`Tekst: ${""}${""}`, tr`Strona: ${""}`, tr`Skrypt: ${""}`, tr`Polecenie: ${""}`, "PowerShell: "];
 export function plainName(a) {
   const text = describeAction(a);
   return text.slice(HEADS.find((head) => text.startsWith(head))?.length || 0);
@@ -451,6 +478,12 @@ export function actionDetail(a, label = "", { pageName } = {}) {
       d = cmd && norm(cmd) !== norm(label) ? { text: `› ${cmd}`, mono: true } : where ? { text: where, mono: true } : null;
       break;
     }
+    case "task":
+      d = firstLine(a.command) && norm(firstLine(a.command)) !== norm(label) ? { text: `› ${firstLine(a.command)}`, mono: true } : a.dir ? { text: folderName(a.dir), mono: true } : null;
+      break;
+    case "layout":
+      d = a.app ? { text: a.name || a.app } : null;
+      break;
     case "ps":
       d = firstLine(a.command) ? { text: firstLine(a.command), mono: true } : null;
       break;
@@ -491,6 +524,16 @@ export function actionDetail(a, label = "", { pageName } = {}) {
   return d;
 }
 
+export function contentsText(buttons) {
+  const all = buttons?.length || 0;
+  const w = (buttons || []).filter((b) => b.action?.type === "widget").length;
+  const n = all - w;
+  return [
+    n || !w ? `${n} ${plural(n, "przycisk", "przyciski", "przycisków")}` : "",
+    w ? `${w} ${plural(w, "widżet", "widżety", "widżetów")}` : "",
+  ].filter(Boolean).join(" · ");
+}
+
 export function actionIcon(a) {
   if (!a) return "circle-help";
   if (a.type === "media") return find(MEDIA_KEYS, a.key)?.icon || "music";
@@ -502,6 +545,7 @@ export function actionIcon(a) {
   if (a.type === "smart") return a.op === "toggle" || a.op === "on" ? "lightbulb" : find(SMART_OPS, a.op)?.icon || "lightbulb";
   if (a.type === "audio") return a.op === "mic" ? (a.mode === "mute" ? "mic-off" : "mic") : a.op === "output" ? "headphones" : find(AUDIO_OPS, a.op)?.icon || "speaker";
   if (a.type === "tool") return find(TOOLS, a.tool)?.icon || "mouse-pointer-2";
+  if (a.type === "layout") return find(PLACES, a.place)?.icon || "columns-2";
   if (a.type === "open" && a.close) return "circle-x";
   return ACTION_TYPES[a.type]?.icon || "circle-help";
 }
@@ -530,6 +574,13 @@ export function validateAction(a, { inMacro = false, pages = [] } = {}) {
     case "ps":
       if (!String(a.command || "").trim()) return onWindows ? tr("Wpisz polecenie PowerShell") : tr("Wpisz polecenie");
       return a.command.length > 8000 ? tr("Polecenie jest za długie") : true;
+    case "task":
+      if (!String(a.command || "").trim()) return tr("Wpisz polecenie");
+      if (/["<>|*?]/.test(String(a.dir || ""))) return tr("Folder zawiera niedozwolone znaki");
+      return a.command.length > 4000 ? tr("Polecenie jest za długie (maks. 4000 znaków)") : true;
+    case "layout":
+      if (!PLACES.some((p) => p.value === a.place)) return tr("Wybierz, gdzie ma stanąć okno");
+      return !a.app || /^[a-z0-9][a-z0-9 ._+-]{0,63}$/i.test(a.app) ? true : tr("Nieprawidłowa nazwa programu");
     case "terminal":
       if (/["<>|*?]/.test(String(a.dir || ""))) return tr("Folder zawiera niedozwolone znaki");
       if (String(a.dir || "").length > 260) return tr("Ścieżka folderu jest za długa");
@@ -752,6 +803,8 @@ const ALL_TEMPLATES = [
   T(tr("Programista"), tr("Terminal (administrator)"), "shield", "rose", { type: "terminal", shell: "auto", window: "window", admin: true }),
   T(tr("Programista"), "git status", "git-branch", "orange", { type: "terminal", shell: "auto", window: "tab", command: "git status", run: false }),
   T(tr("Programista"), "git pull", "git-branch", "orange", { type: "terminal", shell: "auto", window: "tab", command: "git pull", run: true }),
+  T(tr("Programista"), "npm test", "list-checks", "lime", { type: "task", command: "npm test" }),
+  T(tr("Programista"), tr("Zmień gałąź"), "git-branch", "orange", { type: "task", command: `git switch {${tr("gałąź")}}`, ask: true }),
   T(tr("Programista"), "npm run dev", "code", "green", { type: "terminal", shell: "auto", window: "tab", command: "npm run dev", run: true }),
   T(tr("Programista"), tr("Serwery na portach"), "server", "green", { type: "widget", widget: "devservers" }, { size: "2x2" }),
   T(tr("Programista"), tr("Projekty z VS Code"), "folder-open", "blue", { type: "widget", widget: "projects" }, { size: "2x2" }),
@@ -767,6 +820,8 @@ const ALL_TEMPLATES = [
   T(tr("Skróty"), tr("Wklej"), "clipboard-paste", "gold", PASTE),
   T(tr("Skróty"), tr("Cofnij"), "undo-2", "gold", key(CMD, "Z")),
   ...SHORTCUT_TEMPLATES.map(([label, ico, color, combo]) => T(tr("Skróty"), label, ico, color, { type: "hotkey", combo }, ico === "x" ? { confirm: true } : {})),
+
+  ...PLACES.filter((p) => ["left", "right", "max", "next"].includes(p.value)).map((p) => T(tr("Okna"), p.label, p.icon, "violet", { type: "layout", place: p.value })),
 
   T("System", tr("Zablokuj"), "lock", "slate", { type: "system", key: "lock" }),
   T("System", tr("Wyłącz ekran"), "monitor-off", "slate", { type: "system", key: "displayoff" }),
@@ -792,6 +847,7 @@ const ALL_TEMPLATES = [
   T(tr("Dźwięk i narzędzia"), tr("Muzyka stop za 30 min"), "moon-star", "violet", { type: "timer", minutes: 30, then: "pause", label: tr("Wyłącznik") }),
   T(tr("Dźwięk i narzędzia"), "Touchpad", "mouse-pointer-2", "cyan", { type: "tool", tool: "touchpad" }),
   T(tr("Dźwięk i narzędzia"), tr("Schowek"), "clipboard", "lime", { type: "tool", tool: "clipboard" }),
+  T(tr("Dźwięk i narzędzia"), tr("Wybór projektu"), "folder-open", "blue", { type: "tool", tool: "projects" }),
   T(tr("Dźwięk i narzędzia"), tr("Preset ze stanu"), "clapperboard", "pink", { type: "tool", tool: "scene" }),
 
   T(tr("Tekst i skrypty"), tr("Podpis e-mail"), "mail", "lime", { type: "text", text: `${tr("Pozdrawiam serdecznie,")}\n` }),

@@ -1,15 +1,15 @@
-import { h, icon, animate, EASE, haptic, uid, reduceMotion, plural } from "./utils.js";
+import { h, icon, animate, EASE, haptic, uid, reduceMotion } from "./utils.js";
 import { createSelect } from "./ui/select.js";
 import { numberStepper } from "./ui/stepper.js";
 import { createSlider, createSegmented, createSwatches, toggleRow } from "./ui/controls.js";
 import { createHotkeyEditor } from "./ui/hotkey.js";
-import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget } from "./action-types.js";
+import { ACTION_TYPES, MEDIA_KEYS, VOLUME_KEYS, SYSTEM_KEYS, FAN_PROFILES, WIDGETS, MACRO_STEP_TYPES, LIMITS, SMART_OPS, SMART_GROUPS, SMART_COLORS, SMART_COLOR_NAMES, SMART_MOODS, SMART_CYCLE, AUDIO_OPS, MUTE_MODES, TIMER_THEN, SERVICES, SERVICE_OPS, PLACES, askNames, TOOLS, TERM_SHELLS, TERM_WINDOWS, folderName, minutesText, smartDeviceIcon, smartOpSupported, defaultAction, describeAction, actionIcon, accentVar, targetName, appTarget, appIdFromTarget, contentsText } from "./action-types.js";
 import { openAppPicker } from "./apps.js";
 import { appIconEl } from "./app-icons.js";
 import { byOs, can, onWindows } from "./platform.js";
 import { loadSmartDevices, openSmartSettings } from "./smarthome.js";
 import { loadAudio, appName } from "./audio.js";
-import { on, allButtons } from "./state.js";
+import { on, allButtons, state } from "./state.js";
 import { buttonIconName, pageIconName } from "./glyphs.js";
 import { tr, locale } from "./i18n.js";
 
@@ -263,7 +263,38 @@ function volumeForm(a, emit) {
   );
 }
 
-function textForm(a, emit) {
+function askRow(a, name, area, emit, inMacro) {
+  if (inMacro) {
+    delete a.ask;
+    return null;
+  }
+  const row = toggleRow({ title: tr("Zapytaj o wartość przed startem"), desc: " ", iconName: "circle-help", checked: Boolean(a.ask), onChange: (v) => { if (v) a.ask = true; else delete a.ask; emit(); } });
+  const names = row.el.querySelector(".tr-desc");
+  const add = h("button", { class: "chip sm", type: "button", "data-tip": tr("Wstaw w tekst miejsce, o które panel zapyta przy dotknięciu") }, icon("circle-help"), tr("Wstaw pytanie o wartość"));
+  const el = h("div", { class: "ask-row" }, add, row.el);
+  const paint = () => {
+    const list = askNames(a[name]);
+    row.el.hidden = !list.length;
+    add.hidden = list.length > 0;
+    names.textContent = tr`Panel zapyta o: ${list.join(", ")}`;
+  };
+  add.addEventListener("click", () => {
+    const word = tr("wartość");
+    const at = area.selectionStart ?? area.value.length;
+    area.setRangeText(`{${word}}`, at, area.selectionEnd ?? at, "end");
+    a.ask = true;
+    row.set(true);
+    haptic(8);
+    area.dispatchEvent(new Event("input"));
+    area.focus();
+    area.setSelectionRange(at + 1, at + 1 + word.length);
+  });
+  area.addEventListener("input", paint);
+  paint();
+  return el;
+}
+
+function textForm(a, emit, { inMacro } = {}) {
   const id = uid("f");
   const ta = h("textarea", { class: "textarea", id, rows: "4", maxlength: "4000", placeholder: tr("Tekst do wpisania. Polskie znaki działają."), spellcheck: "true" });
   ta.value = a.text || "";
@@ -276,7 +307,7 @@ function textForm(a, emit) {
   });
   paintCount();
   const enter = toggleRow({ title: tr("Naciśnij Enter na końcu"), desc: tr("Np. wysyła wiadomość na czacie"), iconName: "corner-down-left", checked: Boolean(a.enter), onChange: (v) => { if (v) a.enter = true; else delete a.enter; emit(); } });
-  return h("div", { class: "form-stack" }, h("div", { class: "field" }, h("label", { class: "field-label", for: id }, tr("Tekst"), count), ta, h("p", { class: "field-hint", text: tr("Wpisywany w aktywnym oknie na komputerze, tak jakbyś pisał z klawiatury.") })), enter.el);
+  return h("div", { class: "form-stack" }, h("div", { class: "field" }, h("label", { class: "field-label", for: id }, tr("Tekst"), count), ta, h("p", { class: "field-hint", text: tr("Wpisywany w aktywnym oknie na komputerze, tak jakbyś pisał z klawiatury.") })), askRow(a, "text", ta, emit, inMacro), enter.el);
 }
 
 function systemForm(a, emit) {
@@ -836,13 +867,64 @@ function pageForm(a, emit, { pages = [] }) {
     label: tr("Strona"),
     placeholder: tr("Wybierz stronę"),
     value: a.page,
-    options: pages.map((p) => ({ value: p.id, label: p.name, icon: pageIconName(p), desc: `${p.buttons.length} ${plural(p.buttons.length, "przycisk", "przyciski", "przycisków")}` })),
+    options: pages.map((p) => ({ value: p.id, label: p.name, icon: pageIconName(p), desc: contentsText(p.buttons) })),
     onChange: (v) => { a.page = v; emit(); },
   });
   return field(tr("Przejdź do strony"), sel.el, tr("Przycisk przełączy panel na wybraną stronę (tylko na tym urządzeniu)."));
 }
 
-function psForm(a, emit) {
+const PLACE_COLOR = "violet";
+
+function placeCards(opts) {
+  const el = radioCards(opts);
+  el.classList.add("tcards--two");
+  return el;
+}
+
+function layoutForm(a, emit, { inMacro } = {}) {
+  a.place = a.place || "left";
+  const id = uid("f");
+  const input = h("input", { class: "input", id, type: "text", maxlength: "64", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: tr("np. code, chrome, steam"), value: a.app || "" });
+  input.addEventListener("input", () => {
+    a.app = input.value.trim();
+    delete a.name;
+    emit();
+  });
+  const recent = (state.live.recentApps || []).slice(0, 8);
+  const chips = recent.length
+    ? h("div", { class: "chips sm" }, recent.map((r) => h("button", { class: "chip", type: "button", onClick: () => { a.app = r.app; a.name = r.name || r.app; input.value = r.app; haptic(6); emit(); } }, r.name || r.app)))
+    : null;
+  const appField = field(tr("Program (nazwa procesu)"), h("div", { class: "form-stack" }, input, chips), inMacro ? tr("Po kroku, który uruchamia program, poczekam do 4 sekund na jego okno.") : tr("Przesunę ostatnio używane okno tego programu."), { id });
+  const which = createSegmented({
+    label: tr("Które okno"),
+    full: true,
+    value: a.app ? "app" : "front",
+    options: [
+      { value: "front", label: tr("To na wierzchu"), icon: "app-window" },
+      { value: "app", label: tr("Wybrany program"), icon: "rocket" },
+    ],
+    onChange: (v) => {
+      appField.hidden = v !== "app";
+      if (v === "app") a.app = input.value.trim();
+      else {
+        delete a.app;
+        delete a.name;
+      }
+      emit();
+      if (v === "app") animate(appField, [{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 200 });
+    },
+  });
+  appField.hidden = !a.app;
+  return h(
+    "div",
+    { class: "form-stack" },
+    field(tr("Gdzie postawić okno"), placeCards({ options: PLACES.map((p) => ({ ...p, color: PLACE_COLOR })), value: a.place, compact: true, label: tr("Gdzie postawić okno"), onChange: (v) => { a.place = v; emit(); } })),
+    field(tr("Które okno"), which.el),
+    appField
+  );
+}
+
+function psForm(a, emit, { inMacro } = {}) {
   const id = uid("f");
   const ta = h("textarea", { class: "textarea input-mono", id, rows: "6", maxlength: "8000", spellcheck: "false", autocapitalize: "none", placeholder: onWindows ? "Get-Date -Format 'HH:mm'" : "date +%H:%M" });
   ta.value = a.command || "";
@@ -862,7 +944,8 @@ function psForm(a, emit) {
     "div",
     { class: "form-stack" },
     h("div", { class: "note danger" }, icon("shield-alert"), h("div", {}, h("b", { text: tr("Wykonuje dowolny kod na komputerze.") }), " ", tr("Wklejaj tylko polecenia, które rozumiesz. Ustaw PIN w ustawieniach, jeśli panel jest dostępny dla innych w sieci."))),
-    field(onWindows ? tr("Polecenie PowerShell") : tr("Polecenie"), ta, tr("Wynik (pierwsze linie) pokaże się w powiadomieniu. Limit czasu: 20 s."), { id })
+    field(onWindows ? tr("Polecenie PowerShell") : tr("Polecenie"), ta, tr("Wynik (pierwsze linie) pokaże się w powiadomieniu. Limit czasu: 20 s."), { id }),
+    askRow(a, "command", ta, emit, inMacro)
   );
 }
 
@@ -883,13 +966,52 @@ export function rememberTermDir(dir) {
   }
 }
 
-function terminalForm(a, emit) {
-  const cmdId = uid("f");
-  const dirId = uid("f");
-  const ta = h("textarea", { class: "textarea input-mono", id: cmdId, rows: "3", maxlength: "4000", spellcheck: "false", autocapitalize: "none", placeholder: tr("Np. git status, npm run dev, docker compose up") });
-  ta.value = a.command || "";
-  const dir = h("input", { class: "input input-mono", id: dirId, type: "text", maxlength: "260", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: onWindows ? tr("Np. D:\\Projekty\\app albo ~\\dev (puste = folder domowy)") : tr("Np. ~/projekty/app (puste = folder domowy)"), value: a.dir || "" });
+function dirInput(a, emit) {
+  const id = uid("f");
+  const dir = h("input", { class: "input input-mono", id, type: "text", maxlength: "260", autocomplete: "off", spellcheck: "false", autocapitalize: "none", placeholder: onWindows ? tr("Np. D:\\Projekty\\app albo ~\\dev (puste = folder domowy)") : tr("Np. ~/projekty/app (puste = folder domowy)"), value: a.dir || "" });
   const recent = h("div", { class: "chips sm term-dirs" });
+  function paint() {
+    const list = recentDirs().filter((d) => d !== a.dir);
+    recent.replaceChildren(...list.map((d) => h("button", { class: "chip", type: "button", "data-tip": d, onClick: () => { dir.value = d; a.dir = d; paint(); emit(); } }, icon("folder"), h("span", { text: folderName(d) }))));
+    recent.hidden = !list.length;
+  }
+  dir.addEventListener("input", () => { a.dir = dir.value; emit(); });
+  dir.addEventListener("change", () => { a.dir = dir.value.trim(); dir.value = a.dir; if (a.dir) rememberTermDir(a.dir); paint(); emit(); });
+  paint();
+  return field(tr("Folder"), h("div", { class: "form-stack" }, dir, recent), onWindows ? tr("Działa ~ (folder domowy) i zmienne, np. %USERPROFILE%\\Desktop.") : tr("Działa ~ (folder domowy) i zmienne, np. $HOME/projekty."), { id });
+}
+
+function commandArea(a, emit, placeholder) {
+  const id = uid("f");
+  const ta = h("textarea", { class: "textarea input-mono", id, rows: "3", maxlength: "4000", spellcheck: "false", autocapitalize: "none", placeholder });
+  ta.value = a.command || "";
+  ta.addEventListener("input", () => { a.command = ta.value; emit(); });
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) {
+      e.preventDefault();
+      ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end");
+      a.command = ta.value;
+      emit();
+    }
+  });
+  return { ta, id };
+}
+
+function taskForm(a, emit) {
+  const { ta, id } = commandArea(a, emit, tr("Np. npm test, npm run build, git pull"));
+  const notify = toggleRow({ title: tr("Powiadom, gdy się skończy"), desc: tr("Powiadomienie w panelu i na telefonie, jeśli masz je włączone"), iconName: "bell", checked: Boolean(a.notify), onChange: (v) => { if (v) a.notify = true; else delete a.notify; emit(); } });
+  return h(
+    "div",
+    { class: "form-stack" },
+    field(tr("Polecenie"), ta, tr("Działa bez okna. Kafelek liczy czas, a po zakończeniu świeci na zielono albo na czerwono. Najdłużej godzinę."), { id }),
+    askRow(a, "command", ta, emit, false),
+    dirInput(a, emit),
+    notify.el
+  );
+}
+
+function terminalForm(a, emit, { inMacro } = {}) {
+  const { ta, id: cmdId } = commandArea(a, () => { paint(); emit(); }, tr("Np. git status, npm run dev, docker compose up"));
 
   const mode = createSegmented({
     label: tr("Co zrobić z poleceniem"),
@@ -915,21 +1037,7 @@ function terminalForm(a, emit) {
     hint.textContent = a.run
       ? tr("Polecenie uruchomi się w nowym oknie, które zostanie otwarte (Ctrl+C przerywa).")
       : tr("Polecenie czeka wpisane w oknie. Sprawdzasz je i naciskasz Enter. Strzałka w górę też je pamięta.");
-    const list = recentDirs().filter((d) => d !== a.dir);
-    recent.replaceChildren(...list.map((d) => h("button", { class: "chip", type: "button", "data-tip": d, onClick: () => { dir.value = d; a.dir = d; paint(); emit(); } }, icon("folder"), h("span", { text: folderName(d) }))));
-    recent.hidden = !list.length;
   }
-  ta.addEventListener("input", () => { a.command = ta.value; paint(); emit(); });
-  ta.addEventListener("keydown", (e) => {
-    if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey) {
-      e.preventDefault();
-      ta.setRangeText("  ", ta.selectionStart, ta.selectionEnd, "end");
-      a.command = ta.value;
-      emit();
-    }
-  });
-  dir.addEventListener("input", () => { a.dir = dir.value; emit(); });
-  dir.addEventListener("change", () => { a.dir = dir.value.trim(); dir.value = a.dir; if (a.dir) rememberTermDir(a.dir); paint(); emit(); });
   paint();
 
   return h(
@@ -937,7 +1045,8 @@ function terminalForm(a, emit) {
     { class: "form-stack" },
     field(tr("Polecenie (opcjonalnie)"), ta, tr("Puste = sam terminal w wybranym folderze."), { id: cmdId }),
     modeField,
-    field(tr("Folder"), h("div", { class: "form-stack" }, dir, recent), onWindows ? tr("Działa ~ (folder domowy) i zmienne, np. %USERPROFILE%\\Desktop.") : tr("Działa ~ (folder domowy) i zmienne, np. $HOME/projekty."), { id: dirId }),
+    askRow(a, "command", ta, emit, inMacro),
+    dirInput(a, emit),
     field(tr("Powłoka"), shell.el),
     TERM_WINDOWS.length > 1 ? field(tr("Okno"), win) : null,
     can("admin") ? admin.el : null
@@ -952,13 +1061,14 @@ const QUICK_STEPS = [
   { id: "close", label: tr("Zamknij program"), icon: "circle-x" },
   { id: "terminal", label: "Terminal", icon: "terminal" },
   { id: "web", label: tr("Strona WWW"), icon: "globe" },
+  { id: "layout", label: tr("Układ okna"), icon: "columns-2" },
   { id: "volume", label: tr("Głośność"), icon: "volume-2" },
   { id: "audio", label: tr("Dźwięk i mikrofon"), icon: "headphones" },
   { id: "smart", label: tr("Światło"), icon: "lightbulb" },
   { id: "media", label: tr("Muzyka"), icon: "music" },
   { id: "timer", label: tr("Minutnik"), icon: "timer" },
   { id: "more", label: tr("Inny krok"), icon: "plus" },
-];
+].filter((q) => q.id !== "layout" || can("layout"));
 const waitAfter = (act) => (act?.type === "open" && !act.close ? 2000 : act?.type === "terminal" ? 1000 : 300);
 
 function macroForm(a, emit) {
@@ -1139,7 +1249,7 @@ function macroForm(a, emit) {
   );
 }
 
-const FORMS = { open: openForm, media: mediaForm, volume: volumeForm, hotkey: null, text: textForm, system: systemForm, fans: fansForm, smart: smartForm, audio: audioForm, timer: timerForm, service: serviceForm, tool: toolForm, macro: macroForm, widget: widgetForm, page: pageForm, ps: psForm, terminal: terminalForm };
+const FORMS = { open: openForm, media: mediaForm, volume: volumeForm, hotkey: null, text: textForm, system: systemForm, fans: fansForm, smart: smartForm, audio: audioForm, timer: timerForm, service: serviceForm, tool: toolForm, macro: macroForm, widget: widgetForm, page: pageForm, ps: psForm, terminal: terminalForm, task: taskForm, layout: layoutForm };
 
 export function renderActionForm(action, { onChange, pages = [], inMacro = false } = {}) {
   const a = structuredClone(action);
