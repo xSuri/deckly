@@ -59,17 +59,22 @@ test("iCal: śmieci zamiast kalendarza i reguła bez końca nie zatrzymują prog
 test("Kalendarz: złośliwy plik nie zatrzymuje serwera", () => {
   const many = (n, lines) => Array.from({ length: n }, (_, i) => `BEGIN:VEVENT\r\nUID:${i}\r\n${lines(i).join("\r\n")}\r\nEND:VEVENT\r\n`).join("");
   const old = "DTSTART;TZID=Europe/Warsaw:19250101T100000";
+  const stamp = (ms) => `${new Date(ms).toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+  const dates = (key, day) => Array.from({ length: 40 }, (_, i) => `${key}:${Array.from({ length: 1000 }, (_, k) => stamp(at("2026-12-23T09:00:00Z") + day * 864e5 + (i * 1000 + k) * 1000)).join()}`).join("\r\n");
   const files = {
     liczba: many(4000, () => [old, "RRULE:FREQ=YEARLY;COUNT=99999"]),
     wybor: many(400, () => [old, "RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=99999"]),
     dni: many(200, () => [old, `RRULE:FREQ=MONTHLY;COUNT=99999;BYDAY=${Array(4000).fill("5SU").join()}`]),
+    dlugie: many(500, (i) => [`DTSTART;TZID=Europe/Warsaw:19300101T1${i % 10}0000`, "DURATION:P40000D", "RRULE:FREQ=DAILY;UNTIL=20990101T000000Z"]),
+    wyjatki: many(1, () => ["DTSTART:20261224T100000Z", dates("RDATE", 1), dates("EXDATE", 3)]),
     strefa: many(200, () => [`DTSTART;TZID=${"a.".repeat(9000)}:20261224T100000`]),
   };
   const from = at("2026-12-23T09:00:00Z");
   for (const [name, body] of Object.entries(files)) {
-    const began = Date.now();
+    const began = process.cpuUsage();
     expand(parseCalendar(`BEGIN:VCALENDAR\r\n${body}END:VCALENDAR`).events, from, from + 8 * 864e5);
-    assert.ok(Date.now() - began < 3000, `${name}: ${Date.now() - began} ms`);
+    const ms = Math.round(process.cpuUsage(began).user / 1000);
+    assert.ok(ms < 3000, `${name}: ${ms} ms`);
   }
 });
 
